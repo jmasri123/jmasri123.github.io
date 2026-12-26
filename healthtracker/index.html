@@ -13,13 +13,14 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html.home,.home body{height:100vh}.home header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)!important}.home .gym header{padding-top:env(safe-area-inset-top,0px)!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid #ffb300;outline-offset:-3px}
 button:disabled{opacity:.35;cursor:default}
 .in{width:100%;max-width:560px;margin:0 auto;padding-inline:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><script>if(navigator.standalone)document.documentElement.classList.add('home')</script></head><body>
 <style>
 header{background:var(--band);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 6px) 12px;flex:none}
 nav{display:flex;align-items:center;justify-content:space-between}
@@ -249,7 +250,7 @@ async function setOther(v){const n={...eaten(sel)};v?n.oth=v:delete n.oth;
   busy=true;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete();view='plan';mode='kg';buf=null;msg=v?'Other food saved.':'Removed.'}catch(e){fail()}
   busy=false;draw()}
 function plan(){
-  if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Open Results and tap Add results','']}
+  if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
   const w=(PL.once[sel]||{}).w||PL.week[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today();
   const wd=gymDay(sel).filter(x=>x.cat!=='walk')[0];
   $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
