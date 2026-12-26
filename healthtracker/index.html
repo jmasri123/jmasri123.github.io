@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>HealthTracker</title>
-<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=4">
 <meta name="apple-mobile-web-app-title" content="HealthTracker">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -142,7 +142,7 @@ const restore=()=>take(location.hash);
 restore();
 // The weekly plan: F food ids to [text, calories], D1 and D2 every day's foods for the two meals, salad, week (Sunday first), once (single dates).
 const NOP={F:{},D1:[],D2:[],salad:'',week:[...Array(7)].map(()=>({w:{t:'Today',s:''},m:[],d:[]})),once:{},from:'2026-01-05',count:'',review:'',train:0};
-let PL=NOP;const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;const i=D['icon/main']?.src;if(/^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(i||''))document.querySelector('link[rel=apple-touch-icon]').href=i};
+let PL=NOP;const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;};
 usePlan();
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify(D)),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
