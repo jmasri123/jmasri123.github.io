@@ -204,7 +204,7 @@ function results(){
   const ls=dates('labs'),nd=nx.dexaDate&&!dx.some(k=>k>=nx.dexaDate)?short(nx.dexaDate):'',nl=nx.labsFrom&&!ls.some(k=>k>=nx.labsFrom)?nx.labs||'':'',lg=k=>get('labs',k);
   $('note').textContent=msg||(dx.length||ls.length?'Green is in range, pink is not':'Nothing here yet');
   const open=$('res').querySelector('details')?.open;
-  $('res').innerHTML=table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Paste the link Claude gave you here"></textarea>':''}`}
+  $('res').innerHTML=table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
 function added(t){const c=take(t,true);if(!c)return false;pasting=false;told();msg=c>0?'Results added.':'Added.';draw();return true}
 $('res').addEventListener('click',async e=>{if(!e.target.closest('.add'))return;msg='';
   try{if(added(await navigator.clipboard.readText()))return}catch(x){}
@@ -293,7 +293,7 @@ function draw(){
     else if(mode==='cal'&&buf===null)m=sv!==undefined?'Saved':'Type the Move number from your watch';
     else if(buf!==null)m=buf&&!ok&&buf.length>3?'Check the number':'';
     else if(sv!==undefined)m=W[sel].skip?'Not counted in averages':'Saved';
-    else m=Object.keys(D).length?'Type your weight':'Nothing saved here yet. Open your setup link.'}
+    else m=Object.keys(D).length?'Type your weight':'Nothing here yet. Tap Results, then Add results.'}
   n.append(m);
   if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=doUndo;n.append(' ',u)}
   stats();chart()}
