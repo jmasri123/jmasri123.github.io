@@ -95,11 +95,11 @@ body.store #sv{display:block}body.store #home{display:none}
 #pv{display:none}body.pick #pv{display:block}body.pick #home{display:none}
 #cv{display:none}body.chk #cv{display:block}body.chk #home{display:none}
 .shop{display:block;width:calc(100% - 20px);margin:0 10px 11px;padding:12px;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;font-size:16px}
-.ck{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--bd);border-radius:14px;padding:18px 14px;margin-bottom:8px;font-size:21px}
-.ck:before{content:'';flex:none;width:30px;height:30px;border-radius:99px;border:2.5px solid #c9c4b8;background:#fff}
-.ck.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/20px no-repeat;border-color:var(--ac)}
-.ck.on{opacity:.55}
-.ck.lt{padding:13px 14px;font-size:18px;color:#5f5d57}.ck.lt:before{width:24px;height:24px}
+.ck{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin-bottom:6px;font-size:17px}
+.ck:before{content:'';flex:none;width:24px;height:24px;border-radius:99px;border:2px solid #c9c4b8;background:#fff}
+.ck.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac)}
+.ck.on{opacity:.5;padding:4px 12px;margin-bottom:3px;font-size:14px;border-radius:9px;gap:10px}.ck.on:before{width:16px;height:16px;background-size:11px}
+.ck.lt{padding:9px 12px;font-size:15px;color:#5f5d57}.ck.lt:before{width:20px;height:20px}.ck.lt.on{padding:4px 12px;font-size:14px}.ck.lt.on:before{width:16px;height:16px}
 .ck.lt.xo{background:#fef9e3}.ck.lt.xa{background:#f1f8f4}@media (prefers-color-scheme:dark){.ck.lt{color:#b5b2a8}.ck.lt.xo{background:#2c2610}.ck.lt.xa{background:#16241c}}
 .ck.xo{background:#fdf3c8;border-color:#ead58a}.ck.xa{background:#e6f3ec;border-color:#bcdcc9}@media (prefers-color-scheme:dark){.ck.xo{background:#3d3412}.ck.xa{background:#1a2e23}}
 #rv{display:none}body.rec #rv{display:block}body.rec #home{display:none}
@@ -173,7 +173,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261226204058'; // bumped on every publish
+const VER='20261227142643'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
