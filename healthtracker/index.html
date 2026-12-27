@@ -138,6 +138,7 @@ body:not(.other) #of{display:none}
 .go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
 #sa{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line);font-size:18px}#sa b{font-weight:800;flex:1}#sa span{display:flex;gap:6px}#sa span button{min-width:42px;height:38px;border-radius:10px;background:var(--key);font-size:16px;font-weight:600}#sa small{font-size:15px;color:var(--mute)}
 #act{border:2px solid light-dark(#1c46c9,#7d9bff);border-radius:14px;padding:0 12px;margin:12px 0 14px;background:light-dark(#f3f6ff,#161c33)}#act #sa{border:0}#act .lv li{border:0;border-bottom:1px solid var(--line);font-size:18px;font-weight:800;min-height:52px}#act #sa span button{background:light-dark(#dfe6fb,#2a3355);min-width:38px}
+.warnbox.tip:not([hidden]){display:flex;align-items:center;gap:12px}.th{flex:none;width:40px;height:40px}.th.up{fill:#0b7a3b;fill:light-dark(#0b7a3b,#4cc27f)}.th.dn{fill:#d11a2a;fill:light-dark(#d11a2a,#ff6b6b);transform:scaleY(-1)}
 .warnbox.tip{background:var(--key);color:var(--ink)}
 #wr{padding:4px 0 10px;border-bottom:1px solid var(--line)}
 .res nav{justify-content:center}.res h1{font-size:24px;font-weight:800;line-height:44px}
@@ -462,6 +463,7 @@ function sodium(){
   const r10=v=>num(Math.round(v/10)*10);
   R.t=say.length?'<b>'+(liv?'Electrolyte drink today':'Salty day')+', so for dinner:</b> '+esc(say.join('; '))+'. Sodium ends near '+r10(end)+' instead of '+r10(t)+' mg.'+(end>2415?' Add nothing salty tonight.':''):
     t>2325?'<b>Sodium is high today:</b> about '+r10(end)+' of 2,300 mg. Add nothing salty tonight.':'<b>Electrolyte drink today:</b> dinner can stay as it is. Sodium ends near '+r10(t)+' of 2,300 mg.';
+  R.good=!say.length&&t<=2325;
   if(!left.some(x=>(R.o[x]||o[x])?.[0]!==0))R.t=''; // dinner is done
   return R}
 const dinnerCuts=()=>({...(adjust()?.o||{}),...(sodium()?.o||{})});
@@ -472,6 +474,8 @@ function paintSauna(){
   el.innerHTML=v===undefined?'<b>Sauna?</b><span>'+[0,10,15,20,30].map(n=>`<button data-m="${n}">${n||'No'}</button>`).join('')+'</span><small>min</small>':`<b>Sauna: ${v?num(v)+' min':'no'}</b><button class="go" data-m="x">Change</button>`;
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const put=async n=>{msg='';undo=null;try{await store.doc('sauna/'+sel).set({min:Math.round(n)})}catch(x){fail()}draw()};
     b.dataset.m==='x'?openEd({t:'1 min sauna',c:0,f:v||0,max:300,st:5,save:put,reset:null}):put(+b.dataset.m)}}
+// Green thumbs up: dinner is fine as planned. Red thumbs down: it needs a change.
+const thumb=ok=>`<svg class="th ${ok?'up':'dn'}" viewBox="0 0 24 24" role="img" aria-label="${ok?'Good':'Not good'}"><path d="M1 21h4V9H1v12zm22-11a2 2 0 0 0-2-2h-6.3l1-4.600v-.3c0-.4-.2-.8-.4-1.100L14.200 1 7.600 7.600C7.200 8 7 8.500 7 9v10a2 2 0 0 0 2 2h9c.8 0 1.500-.5 1.800-1.200l3-7.100c.1-.2.2-.5.2-.7v-2z"/></svg>`;
 const warnIn=(el,t)=>{if(el){el.innerHTML=t;el.hidden=!t}};
 // Calories burned (resting + Move) minus eaten. Before today's Move is entered it is expected: usual Move, and the rest of the plan eaten.
 const moveAvg=()=>{const a=Object.keys(M).filter(k=>k<today()).sort().slice(-7).map(k=>M[k]);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0};
@@ -531,7 +535,7 @@ function plan(){
       const nm=c=>`<span>${h}${t||c?`<small class="tm">${[t&&hour12(t),c].filter(Boolean).join(', ')}</small>`:''}</span>`;
       if(shut(k))return`${sk}<h2 class="cl">${nm('closed')}<b>${num(x0+z.reduce((q,x)=>q+(+ate[x]||0),0))}</b><button class="go" data-open="${k}">Reopen</button></h2>`;
       return`${sk}<h2>${nm('')}${pill(a,esc('Ate all of '+h),x0)}</h2><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${!fut&&(rows.length||z.some(x=>x in ate))?`<button class="done" data-close="${k}">Done with ${h}</button>`:''}`}).join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>');const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
-  bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t||'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}paintSauna();review();paintLog();
+  bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}paintSauna();review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
   hold.back();return[w.s,'']}
