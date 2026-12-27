@@ -323,13 +323,13 @@ const nq=v=>{const w=Math.floor(v+.001),f=v-w,k=Object.keys(HV).find(h=>Math.abs
 // Reads the amount at the start of a food's text. null: it has none, or several, and is changed as a share of the portion.
 function amount(t){
   if(/,| or |\+ ?\d/.test(t))return null;const m=t.match(/^(\d+(?:\.\d+)?)?([¼½¾⅓⅔])? ?(.*)/),v=(+m[1]||0)+(HV[m[2]]||0);if(!v||!m[3])return null;
-  const u=m[3].match(/^(g|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|sticks?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule)/.test(u)?.5:1;
+  const u=m[3].match(/^(g|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|sticks?|pinch(?:es)?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule|pinch)/.test(u)?.5:1;
   return{v,rest:m[3],units:[{u:u||m[3].replace(/^(a|an|of) /,''),v,st},...(p?[{u:'g',v:+p[1],st:5}]:[])]}}
 function scaled(t,f){
   if(Math.abs(f-1)<.001)return t;if(!f)return'Skip '+plainName(t);const a=amount(t);if(!a)return nq(f)+' × '+t;const v=a.v*f,g=a.units[0].u==='g';
   let z=a.rest.replace(' (half portion)','').replace(/\((\d+) g\)/,(_,n)=>'('+Math.round(n*f)+' g)');
   if(a.units[1]&&/\.\d/.test(nq(v)))return Math.round(a.units[1].v*f)+' g '+a.rest.replace(/^\w+ \(.*?\) /,''); // an odd share of a cup reads better in grams
-  if(!g)z=v>1?z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)\b/,'$1s'):z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)s\b/,'$1');
+  if(!g)z=v>1?z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)\b/,'$1s').replace(/\bpinch\b/,'pinches'):z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)s\b/,'$1').replace(/\bpinches\b/,'pinch');
   return(g?Math.round(v):nq(v))+' '+z}
 const cust=(x,k=sel)=>{const f=D['eaten/'+k]?.q?.[x];return f===undefined||!PL.F[x]?null:[Math.round(cal0(x)*f/5)*5,scaled(PL.F[x][0],f),f]},full=(x,k=sel)=>cust(x,k)?.[0]??cal0(x);
 function portions(x,main){
@@ -371,14 +371,18 @@ function warning(extra=0){
     (extra?'If you save this, dinner becomes: ':'I made dinner smaller: ')+list+'. '+
     (d.end-d.B>50?'Even so, you pass your plan by '+num(d.end-d.B)+' cal. Eat nothing beyond this.':'Eat only this and you end at '+num(d.end)+' of '+num(d.B)+' cal.')}
 // On a day with an electrolyte drink (a checked supplement with 200 mg or more of sodium), says which salty salad parts to leave out so the day stays under 2,300 mg.
-const SALTY=['kimchi','sauerkraut'],naOf=k=>{const p=PL.salad.split(',').find(y=>y.includes(k));return p&&window.nutrients?estimate(p).reduce((a,y)=>a+(y.n?.[10]||0),0):0};
+const SALTY=['salt','kimchi','sauerkraut'],naOf=k=>{const p=PL.salad.split(',').find(y=>y.includes(k));return p&&window.nutrients?estimate(p).reduce((a,y)=>a+(y.n?.[10]||0),0):0};
 const left0=k=>D['eaten/'+k]?.s||[];
 const drink=x=>SU[x]?.n?.[10]>=200;
 function salty(t){
-  const e=eaten(sel),ids=mealsOf(sel).flatMap(m=>m[1]);if(sel!==today()||!ids.includes('salad')||'salad'in e||!Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200))return null;
-  const over=t-2300,[k,s]=SALTY.map(naOf),o=over<=0?[]:k>=over?['kimchi']:s>=over?['sauerkraut']:[...SALTY],end=t-o.reduce((a,x)=>a+naOf(x),0),has=SALTY.filter(x=>naOf(x));
-  if(!has.length)return null;const r10=v=>num(Math.round(v/10)*10);
-  return{o,t:o.length?'<b>Electrolyte drink today: skip '+(o.length>1?'both the sauerkraut and the kimchi':'the '+o[0])+' tonight.</b> Sodium ends near '+r10(end)+' instead of '+r10(t)+' mg.'+(end>2300?' That is still over 2,300, so add no salt.':''):'<b>Electrolyte drink today:</b> you can keep both the sauerkraut and the kimchi. Sodium ends near '+r10(t)+' of 2,300 mg.'}}
+  const e=eaten(sel),ids=mealsOf(sel).flatMap(m=>m[1]);if(sel!==today()||!ids.includes('salad')||'salad'in e)return null;
+  const liv=Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200);if(!liv&&t<=2325)return null;
+  // Fewest parts to leave out, the salt first.
+  const over=t-2300,has=SALTY.filter(x=>naOf(x)),cut=o=>o.reduce((a,x)=>a+naOf(x),0);if(!has.length)return null;
+  const sets=[...Array(1<<has.length)].map((_,b)=>has.filter((_,i)=>b>>i&1)),cost=o=>o.length*1000-(o.includes('salt')?600:0)+cut(o)/10;
+  const o=over<=25?[]:sets.filter(q=>cut(q)>=over-25).sort((a,b)=>cost(a)-cost(b))[0]||has,end=t-cut(o),r10=v=>num(Math.round(v/10)*10);
+  const list=o.map(x=>'the '+(x==='salt'?'salt':x)),said=list.length>2?list.slice(0,-1).join(', ')+' and '+list[list.length-1]:list.join(' and ');
+  return{o,t:'<b>'+(liv?'Electrolyte drink today: ':'Salty dinner: ')+(o.length?'leave '+said+' out of the salad.</b> Sodium ends near '+r10(end)+' instead of '+r10(t)+' mg.'+(end>2325?' Still a little over 2,300, so add nothing salty.':''):'keep the salad as it is.</b> Sodium ends near '+r10(t)+' of 2,300 mg.')}}
 let SK=null;
 // Sauna: asked every day until answered. sauna/DATE {min}, 0 for no.
 function paintSauna(){
@@ -430,7 +434,7 @@ function plan(){
   $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
   if($('plan').dataset.k!==dk){
     const top=($('plan').dataset.k||'').startsWith(sel+fut)?$('plan').scrollTop:0;$('plan').dataset.k=dk;
-    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>SU[x])?'':num(a.reduce((t,x)=>t+now(x)[0],0))}</span></button>`;
+    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])?'':num(a.reduce((t,x)=>t+now(x)[0],0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
     $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="skw" class="warnbox tip" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>')+ms.map(([h,a,n])=>[h,a.filter(x=>!(AD[x]&&!AD[x][0])),n,a]).map(([h,a,n,z])=>a.length?`<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}</ul>`:'').join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>');$('plan').scrollTop=top}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t||'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.o||[];if(z)z.textContent=o.length?', no '+o.join(' or '):''}paintSauna();review();paintLog();
