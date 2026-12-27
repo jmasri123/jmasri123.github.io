@@ -220,6 +220,7 @@ function variants(cat,gym){
     ids.sort((a,b)=>{const ra=(/^cf_/.test(a)===lastWasCF)?1:0,rb=(/^cf_/.test(b)===lastWasCF)?1:0;return ra-rb})}
   if(cat==='strength'&&ids.length>1){const h=hist(),li=id=>{for(let i=h.length-1;i>=0;i--)if(h[i].wid===id)return i;return -1};
     ids.sort((a,b)=>li(a)-li(b))} // Upper and Lower alternate: least recent first
+  const top=id=>id==='full'||/^cf_/.test(id)?0:1;ids.sort((a,b)=>top(a)-top(b)); // his first choices: Full Body for strength, CrossFit for HIIT
   return ids;
 }
 const gymOK=(e,g)=>e.gyms?e.gyms.includes(g):!(g==='altis'&&/landmine/i.test(e.name)); // no landmine at Altis

@@ -286,7 +286,9 @@ const gyms=()=>{try{return(JSON.parse(localStorage.getItem('workout.v1'))||{}).s
 const gymDay=k=>gyms().filter(x=>x.date===k);
 const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' cal',(w.bavg||w.bmax)&&(w.bavg||'–')+' avg, '+(w.bmax||'–')+' max BPM'].filter(Boolean).join(' · ');
 // The workout app asks this which kind of training today's plan calls for.
-window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[(PL.once[today()]?.w||PL.week[new Date().getDay()].w).t]||'';
+// Never the same kind two days in a row: if strength was done the day before, a strength day becomes HIIT, and the other way around.
+const trainOf=k=>{const w=PL.once[k]?.w||PL.week[dt(k).getDay()].w,o={Strength:'HIIT',HIIT:'Strength'}[w.t];return o&&gymDay(add(k,-1)).some(x=>CAT[x.cat]===w.t)?{...w,t:o}:w};
+window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
 function paintLog(){
   const z=$('todo'),h=new Date().getHours(),t=today();
   if(z){const w=sel===t&&h>=4&&h<12&&!W[t],k=calDay(),m=sel===t&&(h>=20||h<4)&&!M[k];z.hidden=!(w||m);
@@ -532,7 +534,7 @@ function keepPlace(){
   return{open:same&&!!p.querySelector('details')?.open,back(){p.scrollTop=top;const b=k&&find(k);if(b)p.scrollTop+=b.getBoundingClientRect().top-y;placeTop=p.scrollTop;tapped=''}}}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
-  const w=(PL.once[sel]||{}).w||PL.week[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today(),AD=dinnerCuts(),ate=eaten(sel);SK=sodium();
+  const w=trainOf(sel),ms=mealsOf(sel),fut=sel>today(),AD=dinnerCuts(),ate=eaten(sel);SK=sodium();
   const now=x=>cust(x)||AD[x]||(x in ate&&ate[x]!==cal0(x)&&portions(x,true).concat(portions(x)).find(p=>p[0]===ate[x]))||[cal0(x),PL.F[x][0]],dk=sel+fut+JSON.stringify(ms.flatMap(m=>m[1]).concat(Object.keys(SU)).map(now));
   const hold=keepPlace();
   const wd=gymDay(sel).filter(x=>x.cat!=='walk')[0];
