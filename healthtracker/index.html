@@ -80,7 +80,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #bars{padding:8px 0 9px;border-bottom:1px solid var(--line)}#bars .g{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px}
 #bars .g>div{display:grid;grid-template-columns:1fr auto;gap:2px 4px;font-size:13.5px;line-height:1.25;white-space:nowrap;min-width:0}#bars b{font-weight:800}#bars .b{color:var(--bad)}
 #bars i{grid-column:1/3;height:7px;border-radius:4px;background:var(--key);overflow:hidden}#bars s{display:block;height:100%;border-radius:4px}
-#bars .mi{margin-top:9px;gap:3px 16px}#bars .mi>div{grid-template-columns:72px 1fr 36px;align-items:center;gap:6px}#bars .mi i{grid-column:auto;height:5px}#bars .mi b{text-align:right}
+#bars .mi{margin-top:9px;gap:3px 16px}#bars .mi>div{grid-template-columns:72px 1fr 40px;align-items:center;gap:6px}#bars .mi i{grid-column:auto;height:5px;display:flex}#bars .mi s{border-radius:0}#bars .mi b{text-align:right}
 #bars .df{font-size:15px;margin-bottom:6px}#bars .ok{color:var(--good)}
 #plan #bars p{margin:6px 0 0;font-size:12.5px;line-height:1.3}
 #plan ul{list-style:none;margin:0;padding:0;font-size:16px;line-height:1.25}
@@ -151,7 +151,7 @@ body:not(.other) #of{display:none}
 const LS='weight-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
-const OKKEY=/^((weights|moves|eaten|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|icon\/main)$/;
+const OKKEY=/^((weights|moves|eaten|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
 // The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
 function takeGym(g,paste){
   if(!Array.isArray(g.templates)||!g.templates.length||!Array.isArray(g.sessions))return false;
@@ -164,14 +164,16 @@ function takeGym(g,paste){
 function take(t,paste){
   const m=String(t).match(/#b=([\w-]+)/);if(!m)return 0;
   try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),n={...D};let c=0;
-    for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(labs|dexa|results|plan|macro|icon)/.test(k);if(/^(labs|dexa)/.test(k))c++;
+    for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(labs|dexa|results|plan|macro|supp|icon)/.test(k);if(/^(labs|dexa)/.test(k))c++;
       n[k]=k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
     if(JSON.stringify(n)!==JSON.stringify(D))keep(n);const g=o['workout/main'];if(g&&takeGym(g,paste))c=c||-1;return c||-1}catch(e){return 0}}
 const restore=()=>take(location.hash);
 restore();
 // The weekly plan: F food ids to [text, calories], D1 and D2 every day's foods for the two meals, salad, week (Sunday first), once (single dates).
 const NOP={F:{},D1:[],D2:[],salad:'',week:[...Array(7)].map(()=>({w:{t:'Today',s:''},m:[],d:[]})),once:{},from:'2026-01-05',count:'',review:'',train:0};
-let PL=NOP;const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;};
+let PL=NOP,SU={};const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;
+  // Supplements come with the private data: supp/main {from, list: {id: {t: text, n: [amounts in the order of MIN's columns]}}}. They are checked like foods, with 0 calories.
+  SU={};if(PL!==NOP){const l=D['supp/main']?.list||{};PL.F={...PL.F};for(const k in l){SU['s_'+k]=l[k];PL.F['s_'+k]=[l[k].t,0]}}};
 usePlan();
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify((()=>{let g=null;try{g=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}return g?{...D,'workout/main':{...g,cur:null}}:D})())),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -324,14 +326,14 @@ function bars4(ms){
   const X=D['macro/main'],m=X?.m||{},ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
   const add=(a,b)=>a.map((v,i)=>v+(+b?.[i]||0)),pl=ids.reduce((a,x)=>add(a,m[x]),[0,0,0]);
   let v=Object.keys(e).filter(x=>x!=='oth').reduce((a,x)=>add(a,m[x]),[0,0,0]),no=0;
-  let mi=Array(10).fill(0);const NU=window.nutrients||(()=>null),addN=x=>{if(x)mi=mi.map((q,i)=>q+x.n[i])};
-  for(const x of Object.keys(e))if(x!=='oth'&&PL.F[x])addN(NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10));
+  let mi=Array(10).fill(0),su=Array(10).fill(0);const NU=window.nutrients||(()=>null),addN=x=>{if(x)mi=mi.map((q,i)=>q+x.n[i])};
+  for(const x of Object.keys(e))if(SU[x])su=su.map((q,i)=>q+(+SU[x].n?.[i]||0));else if(x!=='oth'&&PL.F[x])addN(NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10));
   for(const o of others(sel)){const x=NU(o[0],+o[1]);addN(x);if(o.length>4)v=add(v,o.slice(2));else if(x)v=add(v,x.m);else no+=+o[1]||0}
   const T=PL.once[sel]?.M||!X?.t?pl:[X.t.p,X.t.c,X.t.f].map(Number),L=[['Calories',sum(e),all,'','#e8794c',1]];
   if(X)L.push(['Protein',v[0],T[0],'g','#4fae67',0],['Net carbs',v[1],T[1],'g','#3fa9bd',1],['Fat',v[2],T[2],'g','#a06cc0',1]);
   const df=deficit(sel);
   $('bars').innerHTML=(df?`<div class="df"><b class="${df.v<0?'b':'ok'}">${defWord(df)}</b> ${df.est?'if you follow the plan':'burned '+num(df.out)+', ate '+num(df.n)}</div>`:'')+'<div class="g">'+L.map(([n,a,t,u,c,cap])=>{const q=t?Math.round(a/t*100):0;return`<div><span><b>${n}</b> ${num(Math.round(a))}/${num(Math.round(t))}${u&&' '+u}</span><b class="${cap&&q>105?'b':''}">${q}%</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i></div>`}).join('')+'</div><div class="g mi">'+
-    MIN.map(([n,t,i])=>{const q=Math.round(mi[i]/t*100);return`<div><span>${n.replace('Vitamin','Vit.')}</span><i><s style="width:${Math.min(q,100)}%;background:${i<5?'#7d8bd9':'#e0a63a'}"></s></i><b>${q}%</b></div>`}).join('')+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:'')}
+    MIN.map(([n,t,i])=>{const f=Math.min(100,mi[i]/t*100),q=Math.round((mi[i]+su[i])/t*100),c=i<5?'#7d8bd9':'#e0a63a';return`<div><span>${n.replace('Vitamin','Vit.')}</span><i><s style="width:${f}%;background:${c}"></s>${su[i]?`<s style="width:${Math.min(100-f,su[i]/t*100)}%;background:${c};opacity:.5"></s>`:''}</i><b>${q}%</b></div>`}).join('')+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:'')}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
   const w=(PL.once[sel]||{}).w||PL.week[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today();
@@ -339,9 +341,9 @@ function plan(){
   $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
   if($('plan').dataset.k!==sel+fut){
     $('plan').dataset.k=sel+fut;$('plan').scrollTop=0;
-    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${num(a.reduce((t,x)=>t+(+PL.F[x][1]||0),0))}</span></button>`;
+    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>SU[x])?'':num(a.reduce((t,x)=>t+(+PL.F[x][1]||0),0))}</span></button>`;
     const row=(x,b)=>`<li${b?' class="x"':''}>${x==='salad'?`<details><summary>Salad</summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(PL.F[x][0])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><button id="wk"></button>')+ms.map(([h,a,n])=>`<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')+(fut?'':'<button id="oth"></button>')}
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><button id="wk"></button>')+ms.map(([h,a,n])=>`<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')+(Object.keys(SU).length&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>')}
   bars4(ms);warnIn($('warn'),warning());review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
