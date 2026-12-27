@@ -246,7 +246,10 @@ const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Num
 const mealsOf=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
   // Two meals a day, whatever the hours: Meal 1, then Dinner.
   if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
-  return[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],pk(d.d).length]]};
+  const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
+  return[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
+// What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap.
+const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
 // Meal 1 is 1 and Dinner is 2. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Meal 1 is closed, so what is unchecked in it was not eaten.
 const shut=(i,k=sel)=>!!D['eaten/'+k]?.cl?.[i],MEAL={1:'Meal 1',2:'Dinner'},mealNo=(ms,j)=>j===ms.length-1?2:1;
 const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},hour12=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
@@ -287,7 +290,9 @@ const gymDay=k=>gyms().filter(x=>x.date===k);
 const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' cal',(w.bavg||w.bmax)&&(w.bavg||'–')+' avg, '+(w.bmax||'–')+' max BPM'].filter(Boolean).join(' · ');
 // The workout app asks this which kind of training today's plan calls for.
 // Never the same kind two days in a row: if strength was done the day before, a strength day becomes HIIT, and the other way around.
-const trainOf=k=>{const w=PL.once[k]?.w||PL.week[dt(k).getDay()].w,o={Strength:'HIIT',HIIT:'Strength'}[w.t];return o&&gymDay(add(k,-1)).some(x=>CAT[x.cat]===w.t)?{...w,t:o}:w};
+const trainOf=k=>{const w=PL.once[k]?.w||PL.week[dt(k).getDay()].w,o={Strength:'HIIT',HIIT:'Strength'}[w.t];if(!o)return w;
+  const y=add(k,-1),g=gymDay(y).filter(x=>x.cat!=='walk'&&x.cat!=='burpee').map(x=>CAT[x.cat]),was=g.length?g:y>=today()?[trainOf(y).t]:[]; // not done yet: what that day calls for
+  return was.includes(w.t)?{...w,t:o}:w};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
 function paintLog(){
   const z=$('todo'),h=new Date().getHours(),t=today();
