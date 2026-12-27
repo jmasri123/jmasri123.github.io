@@ -295,7 +295,7 @@ function one(seg,after){
   const z=/\b(extra large|xl|huge)\b/.test(src)?1.6:/\b(large|big|venti)\b/.test(src)?1.35:/\b(small|little|mini)\b/.test(src)?.7:1;
   if(u&&typeof u[1]==='number'&&q===null)q=1;
   const x=g*(q??1)*(u&&typeof u[1]==='number'?1:z)/100,c=f.k*x;
-  return{t:label,c:c<3?0:Math.max(5,Math.round(c/5)*5),m:f.pcf.map(v=>Math.round(v*x*10)/10),raw:c,n:f.mic.map(v=>v*x)}}
+  return{t:label,c:c<3?0:Math.max(5,Math.round(c/5)*5),m:f.pcf.map(v=>Math.round(v*x*10)/10),raw:c,n:f.mic.map(v=>v*x),wt:x*100,vol:f.cup}}
 window.estimate=text=>{
   let t=' '+String(text).toLowerCase()+' ';
   t=t.replace(/(\d)\s*([½¼¾⅓⅔])/g,(_,a,b)=>a+FR[b].slice(0)).replace(/[½¼¾⅓⅔]/g,x=>'0'+FR[x]).replace(/(\d),(\d{3})\b/g,'$1$2').replace(/(\d)(g|gr|kg|ml|oz|lb|lbs|cal|kcal|tbsp|tsp)\b/g,'$1 $2').replace(/[’'"!?()]/g,'').replace(/\b(\w+) and a half\b/g,'$1 half').replace(/half and half/g,'creamer').replace(/mac(aroni)? (and|n|&) cheese/g,'mac~and~cheese').replace(/\ba lot\b/g,'large').replace(/half (a )?dozen/g,'6').replace(/\bhalf (of )?(a|an|the)\b/g,'half').replace(/\.(?=\s)/g,',');

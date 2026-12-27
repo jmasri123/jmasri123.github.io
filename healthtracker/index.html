@@ -95,7 +95,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #ed p{margin:0 0 12px;font-size:18px;line-height:1.3;color:var(--mute)}#ed p b{color:var(--ink);font-weight:800}
 #er{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}#er button{height:60px;border-radius:12px;background:var(--key);font-size:28px;font-weight:600}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
-#eu{display:flex;justify-content:center;gap:8px;margin:8px 0 12px}#eu button{min-height:36px;padding:0 14px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
+#eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
 #es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#es:disabled{opacity:.4}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
@@ -311,7 +311,7 @@ function describe(){
   const g=(window.estimate?estimate(t):[]).map(x=>({...x,e:x.c}));$('oq').blur();if(!g.length)return;
   od=od.concat(g);$('oq').value='';os=od.findIndex(r=>r.c===null);buf=null;msg='';draw()}
 async function setOther(list,done){const o=list.map(r=>[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(r.length>4?r.slice(2,5).map(r1x):[])]),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
-  busy=true;try{const d=store.doc('eaten/'+sel);const q=D['eaten/'+sel]?.q,z={i:n,...(o.length?{o}:{}),...(q?{q}:{}),...(D['eaten/'+sel]?.s?{s:D['eaten/'+sel].s}:{})};Object.keys(n).length||q?await d.set(z):await d.delete();
+  busy=true;try{const d=store.doc('eaten/'+sel);const q=D['eaten/'+sel]?.q,z={i:n,...(o.length?{o}:{}),...(q?{q}:{}),...(D['eaten/'+sel]?.qu?{qu:D['eaten/'+sel].qu}:{}),...(D['eaten/'+sel]?.s?{s:D['eaten/'+sel].s}:{})};Object.keys(n).length||q?await d.set(z):await d.delete();
     if(done){view='plan';mode='kg';od=[];os=-1;msg='Other food saved.'}else msg='Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
 // Food eaten beyond the plan before dinner makes today's dinner smaller by itself, so the day still ends on its calories.
@@ -331,7 +331,24 @@ function scaled(t,f){
   if(a.units[1]&&/\.\d/.test(nq(v)))return Math.round(a.units[1].v*f)+' g '+a.rest.replace(/^\w+ \(.*?\) /,''); // an odd share of a cup reads better in grams
   if(!g)z=v>1?z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)\b/,'$1s').replace(/\bpinch\b/,'pinches'):z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)s\b/,'$1').replace(/\bpinches\b/,'pinch');
   return(g?Math.round(v):nq(v))+' '+z}
-const cust=(x,k=sel)=>{const f=D['eaten/'+k]?.q?.[x];return f===undefined||!PL.F[x]?null:[Math.round(cal0(x)*f/5)*5,scaled(PL.F[x][0],f),f]},full=(x,k=sel)=>cust(x,k)?.[0]??cal0(x);
+// Every way to enter one food's amount: its own unit, then grams, ounces, cups and spoons where the weight is known. v is the amount in the plan's portion.
+// Weight: macro/main {g: {id: grams}} from the labels, else the text's own "(26 g)", else the usual weights in foods.js.
+const unitMemo={};
+function unitsOf(t,cal,own){
+  const key=t+'|'+cal+'|'+own;if(unitMemo[key])return unitMemo[key];
+  const a=amount(t),U=a?[a.units[0]]:[{u:'portion',v:1,st:.25}],mixed=/,|\+ ?\d/.test(t),e=mixed||!window.estimate?[]:estimate(t.replace(/ in .*/,'').replace(/ or .*/,'').replace(/\(.*?\)/g,''));
+  const z=e.length===1&&e[0].wt>0?e[0]:null,nu=U[0].u;let W=own||a?.units[1]?.v||(nu==='g'?a.v:0)||(z?(a||!cal||!z.raw?z.wt:z.wt*cal/z.raw):0);
+  if(W>=1&&!mixed){const vn={cup:1,cups:1,tbsp:16,tsp:48}[nu],D=vn?W/a.v*vn:z?.vol&&!/\bRAW\b|\bcans?\b|chicken|beef|broil|\bdate|egg|walnut|slice|pizza|bread/i.test(t)?z.vol:0,put=(u,v,st)=>{if(u!==nu&&!(u==='cup'&&nu==='cups'))U.push({u,v,st})};
+    put('g',W,W>=100?10:W>=20?5:W>=5?1:.5);if(W>=25)put('oz',W/28.35,.5);
+    if(D){if(W/D>=.2)put('cup',W/D,.25);if(W/D<.8)put('tbsp',W/D*16,1);if(W/D<.13)put('tsp',W/D*48,.25)}}
+  return unitMemo[key]=U}
+const bare=t=>t.replace(/^[\d¼½¾⅓⅔.]+ ?((g|cups?|cans?|scoops?|tbsp|tsp|pinch(es)?|slices?|pieces?|bowls?|glass(es)?|servings?|portions?)\b)? ?/,'').replace(/^of /,'').replace(/ ?\((\d+ g|half portion)\)/g,'').trim();
+// The food's text for a share f of its portion, in the unit it was entered in.
+function textIn(t,f,u,U){
+  const w=u&&U.find(x=>x.u===u);if(!w||w===U[0]||!f)return scaled(t,f);const v=w.v*f;
+  return(u==='g'?(v<10?Math.round(v*10)/10:Math.round(v)):u==='oz'?Math.round(v*10)/10:nq(v))+' '+(u==='cup'&&v>1.01?'cups':u)+' '+(/^[\d¼½¾⅓⅔]/.test(t)?bare(t):t.charAt(0).toLowerCase()+t.slice(1))}
+const ownG=x=>D['macro/main']?.g?.[x]||0,unitsFor=x=>x==='salad'?[{u:'portion',v:1,st:.25}]:unitsOf(PL.F[x][0],cal0(x),ownG(x));
+const cust=(x,k=sel)=>{const f=D['eaten/'+k]?.q?.[x];return f===undefined||!PL.F[x]?null:[Math.round(cal0(x)*f/5)*5,textIn(PL.F[x][0],f,D['eaten/'+k]?.qu?.[x],unitsFor(x)),f]},full=(x,k=sel)=>cust(x,k)?.[0]??cal0(x);
 function portions(x,main){
   if(cust(x))return[cust(x)];
   const[t,c]=PL.F[x],out=[[c,t]],put=(f,q)=>out.push([Math.round(c*f/5)*5,q]);let q;
@@ -467,25 +484,25 @@ function plan(){
 // Press and hold a food to change its amount for that day.
 let ed=null;
 function openEd(o){
-  const a=amount(o.t),U=o.st?[{u:'min',v:1,st:o.st}]:a?a.units:[{u:'portion',v:1,st:.25}],c=document.createElement('div');let k=0,f=o.f;c.id='ed';
+  const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===o.u)),f=o.f;c.id='ed';
   c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div><button id="es">Save</button><div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
-  const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):scaled(o.t,f);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*100)/100);c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('#es').disabled=!(f>=0&&f<=(o.max||20))};
+  const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('#es').disabled=!(f>=0&&f<=(o.max||20))};
   const close=()=>{c.remove();ed=null};
   inp.oninput=()=>{const v=parseFloat(inp.value.replace(',','.'));f=v>=0?v/U[k].v:NaN;if(f>=0)show(true);else q('#es').disabled=true};
   c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return close();if(!b)return;
     if(b.dataset.d){const u=U[k],v=(f>=0?f:0)*u.v,s=u.st,d=+b.dataset.d;f=Math.max(0,d>0?Math.floor(v/s+.001)*s+s:Math.ceil(v/s-.001)*s-s)/u.v;show()}
     else if(b.dataset.u){k=+b.dataset.u;if(!(f>=0))f=1;show()}
-    else if(b.id==='ez'){close();o.reset()}else if(b.id==='es'){close();o.save(f)}};
+    else if(b.id==='ez'){close();o.reset()}else if(b.id==='es'){close();o.save(f,k?U[k].u:null)}};
   show()}
 function editFood(x){
-  const put=async f=>{const d=D['eaten/'+sel]||{},q={...d.q},i={...d.i};if(f===null)delete q[x];else q[x]=Math.round(f*1e4)/1e4;
-    if(x in i)i[x]=f===null?cal0(x):Math.round(cal0(x)*f/5)*5;const n={...d,i,q};if(!Object.keys(q).length)delete n.q;msg='';undo=null;
+  const put=async(f,u)=>{const d=D['eaten/'+sel]||{},q={...d.q},qu={...d.qu},i={...d.i};delete qu[x];if(f===null)delete q[x];else{q[x]=Math.round(f*1e4)/1e4;if(u)qu[x]=u}
+    if(x in i)i[x]=f===null?cal0(x):Math.round(cal0(x)*f/5)*5;const n={...d,i,q,qu};if(!Object.keys(q).length)delete n.q;if(!Object.keys(qu).length)delete n.qu;msg='';undo=null;
     try{const s=store.doc('eaten/'+sel);Object.keys(i).length||n.q?await s.set(n):await s.delete()}catch(e){fail()}draw()};
   const c=cal0(x),v=cust(x)?.[2]??(c?(x in eaten(sel)?eaten(sel)[x]:adjust()?.o[x]?.[0]??c)/c:1);
-  openEd({t:PL.F[x][0],c,f:v,save:put,reset:cust(x)?()=>put(null):null})}
+  openEd({t:PL.F[x][0],c,f:v,units:unitsFor(x),u:D['eaten/'+sel]?.qu?.[x],save:put,reset:cust(x)?()=>put(null):null})}
 function editOther(i){const h=others(sel),r=h[i];if(!r)return;
-  openEd({t:String(r[0]),c:+r[1],f:1,save:f=>setOther(f?h.map((z,k)=>k===i?[scaled(String(z[0]),f),z[1]*f,...z.slice(2).map(v=>v*f)]:z):h.filter((_,k)=>k!==i),false)})}
+  const U=unitsOf(String(r[0]),+r[1],0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,save:(f,u)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...z.slice(2).map(v=>v*f)]:z):h.filter((_,k)=>k!==i),false)})}
 {let tm=0,at=null,held=false;const stop=()=>{clearTimeout(tm);tm=0};
   for(const id of['plan','ol']){const el=$(id);
     el.addEventListener('pointerdown',e=>{stop();held=false;const li=e.target.closest(id==='plan'?'li[data-x]':'[data-i]');if(!li||e.button>0||e.target.closest('.x:not(li)'))return;at=[e.clientX,e.clientY];
