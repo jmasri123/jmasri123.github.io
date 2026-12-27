@@ -320,7 +320,7 @@ function other(){
   od.forEach((r,i)=>row(r.t,r.c===null?'?':num(r.c),r.c===null?'q':'',i===os,()=>{os=os===i?-1:i;buf=null;msg='';draw()},()=>{od.splice(i,1);os=-1;msg='';draw()}));
   if(have.length){const p=document.createElement('p');p.textContent='Saved';l.append(p);have.forEach((r,i)=>{row(String(r[0]),num(+r[1]||0),'',false,null,()=>setOther(have.filter((_,k)=>k!==i),false));l.lastChild.dataset.i=i})}}
 // Foods to pick: his plan's foods with their label numbers, then foods he added before, then the list in foods.js.
-let picks=[];
+let picks=[];const HANDFUL={pecan:'8 pecan halves'}; // offered as a handful: one piece is too small to count on its own
 const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
 function myFoods(){
   const ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)],day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
@@ -335,7 +335,7 @@ function suggest(){
   $('oe').hidden=!raw.trim();el.className=raw.trim()?'typed':'';picks=[];
   if(term){const w=term.split(/\s+/),hit=t=>{const n=t.toLowerCase().split(/[^a-zé]+/);return w.every(x=>n.some(y=>y.startsWith(x)))},have=new Set();
     picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
-    if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const e=estimate(f.n)[0];if(e&&e.c!==null)picks.push({t:f.n,c:e.c,m:e.m})}}}
+    if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const t=HANDFUL[f.n]||f.n,e=estimate(t)[0];if(e&&e.c!==null)picks.push({t,c:e.c,m:e.m})}}}
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
   el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
 // Closed meals are not offered. With one meal open there is nothing to ask.
@@ -382,7 +382,7 @@ function unitsOf(t,cal,own){
   const key=t+'|'+cal+'|'+own;if(unitMemo[key])return unitMemo[key];
   const a=amount(t),U=a?[a.units[0]]:[{u:'portion',v:1,st:.25}],mixed=/,|\+ ?\d/.test(t),e=mixed||!window.estimate?[]:estimate(t.replace(/ in .*/,'').replace(/ or .*/,'').replace(/\(.*?\)/g,''));
   const z=e.length===1&&e[0].wt>0?e[0]:null,nu=U[0].u;let W=own||a?.units[1]?.v||(nu==='g'?a.v:0)||(z?(a||!cal||!z.raw?z.wt:z.wt*cal/z.raw):0);
-  if(W>=1&&!mixed){const vn={cup:1,cups:1,tbsp:16,tsp:48}[nu],D=vn?W/a.v*vn:z?.vol&&!/\bRAW\b|\bcans?\b|chicken|beef|broil|\bdate|egg|walnut|slice|pizza|bread/i.test(t)?z.vol:0,put=(u,v,st)=>{if(u!==nu&&!(u==='cup'&&nu==='cups'))U.push({u,v,st})};
+  if(W>=1&&!mixed){const vn={cup:1,cups:1,tbsp:16,tsp:48}[nu],D=vn?W/a.v*vn:z?.vol&&!/\bRAW\b|\bcans?\b|chicken|beef|broil|\bdate|egg|walnut|pecan|slice|pizza|bread/i.test(t)?z.vol:0,put=(u,v,st)=>{if(u!==nu&&!(u==='cup'&&nu==='cups'))U.push({u,v,st})};
     put('g',W,W>=100?10:W>=20?5:W>=5?1:.5);if(W>=25)put('oz',W/28.35,.5);
     if(D){if(W/D>=.2)put('cup',W/D,.25);if(W/D<.8)put('tbsp',W/D*16,1);if(W/D<.13)put('tsp',W/D*48,.25)}}
   return unitMemo[key]=U}
