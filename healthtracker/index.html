@@ -150,13 +150,21 @@ const LS='weight-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
 const OKKEY=/^((weights|moves|eaten|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|icon\/main)$/;
+// The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
+function takeGym(g,paste){
+  if(!Array.isArray(g.templates)||!g.templates.length||!Array.isArray(g.sessions))return false;
+  let h=null;try{h=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}
+  if(h&&!paste)return false;
+  const have=new Set((h?.sessions||[]).map(x=>x.id)),n={...(h||{}),...g,cur:h?.cur||null,sessions:[...(h?.sessions||[]),...g.sessions.filter(x=>x&&!have.has(x.id))]};
+  localStorage.setItem('workout.v1',JSON.stringify(n));
+  const f=document.getElementById('gym');if(f?.getAttribute('src'))f.contentWindow.location.reload();return true}
 // Fills in what is missing. Only results pasted by hand may replace results already here.
 function take(t,paste){
   const m=String(t).match(/#b=([\w-]+)/);if(!m)return 0;
   try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),n={...D};let c=0;
     for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(labs|dexa|results|plan|macro|icon)/.test(k);if(/^(labs|dexa)/.test(k))c++;
       n[k]=k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
-    if(JSON.stringify(n)!==JSON.stringify(D))keep(n);return c||-1}catch(e){return 0}}
+    if(JSON.stringify(n)!==JSON.stringify(D))keep(n);const g=o['workout/main'];if(g&&takeGym(g,paste))c=c||-1;return c||-1}catch(e){return 0}}
 const restore=()=>take(location.hash);
 restore();
 // The weekly plan: F food ids to [text, calories], D1 and D2 every day's foods for the two meals, salad, week (Sunday first), once (single dates).
@@ -164,7 +172,7 @@ const NOP={F:{},D1:[],D2:[],salad:'',week:[...Array(7)].map(()=>({w:{t:'Today',s
 let PL=NOP;const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;};
 usePlan();
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify(D)),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify((()=>{let g=null;try{g=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}return g?{...D,'workout/main':{...g,cur:null}}:D})())),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>{usePlan();delete document.getElementById('plan').dataset.k;subs.forEach(f=>f())};
 const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
   collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(D).filter(k=>k.startsWith(c+'/')).map(snap)});subs.push(g);g()}})};
