@@ -180,6 +180,7 @@ function load(){
 const planToday=()=>S.plan&&S.plan.date===today()&&!S.sessions.some(x=>x.date===today()&&x.cat!=='walk')?S.plan:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const T=id=>S.templates.find(t=>t.id===id);
+const sled=t=>t.cat==='strength'&&(t.id==='lower'||t.ex.some(e=>e.kind==='count')); // sets differ per exercise, so they are shown
 const clone=o=>JSON.parse(JSON.stringify(o));
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -237,8 +238,10 @@ function fit(t,avail){
       if(r.pair)exs.forEach(x=>{if(x.pair===r.pair)x.sets=Math.max(x.min,Math.min(x.sets,r.sets))}); // paired moves keep the same sets
       continue}
     const main=exs.filter(e=>!e.warm);if(main.length<=2)return null;
-    const drop=main.filter(e=>!e.leg).pop()||main.pop();
-    for(const d of drop.pair?exs.filter(x=>x.pair===drop.pair):[drop]){dropped.push(d.name);exs.splice(exs.indexOf(d),1)}
+    // e.cut: what a mixed workout gives up first when time is short (highest first). Otherwise the last exercise goes.
+    const top=Math.max(...main.map(e=>e.cut||0)),drop=top?main.filter(e=>e.cut===top).pop():main.filter(e=>!e.leg).pop()||main.pop();
+    let out=drop.pair?exs.filter(x=>x.pair===drop.pair&&x.cut===drop.cut):[drop];if(main.every(e=>out.includes(e)))out=[drop]; // never the whole workout
+    for(const d of out){dropped.push(d.name);exs.splice(exs.indexOf(d),1)}
   }
   return {t,exs,est:est(t,exs),dropped};
 }
@@ -292,7 +295,7 @@ function homeView(){
     const trimmed=p.exs.some(e=>e.sets<e.max)||p.dropped.length;
     h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?(cur.o.planned?' · planned today':' · next up'):''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div></div>
     <h2>${esc(t.name)}</h2><div class="mut">~${Math.round(p.est)} min · done ~${hm(end)}${trimmed?' · trimmed to fit':''}</div>
-    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+(e.sets>1?'s':''):'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
+    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+(e.sets>1?e.rl==='push'?'es':'s':''):'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
     ${p.dropped.length?`<li class="mut"><span>Skipped to fit: ${esc(p.dropped.join(', '))}</span></li>`:''}</ul>
     <button class="big" data-act="start" data-v="${t.id}">Start ${esc(t.name)}</button></div>`;
     const others=P.list.filter(x=>x!==cur);
@@ -381,8 +384,8 @@ function tplView(){
    <div class="row mut" style="margin:6px 0;flex-wrap:wrap">${Object.entries(GYMS).map(([g,l])=>`<label class="row" style="gap:3px"><input type="checkbox" data-tg="${g}" data-t="${ti}" ${t.gyms.includes(g)?'checked':''}>${l}</label>`).join('')}
 
    ${true?`<label class="row" style="gap:3px"><input type="checkbox" data-tp="1" data-t="${ti}" ${t.paused?'checked':''}>Paused</label>`:''}</div>
-   <div class="er ${t.id==='lower'?'s5w':t.cat==='strength'?'s5':''} mut" style="font-size:11px"><span></span><span>Exercise${t.cat==='strength'&&t.id!=='lower'?' · all 5×5':''}</span>${t.id==='lower'?'<span>Walk</span>':t.cat==='strength'?'':'<span>Sets</span><span>Reps</span>'}<span>Load</span><span></span></div>
-   ${t.ex.map((e,ei)=>`<div class="er ${t.id==='lower'?'s5w':t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${t.id==='lower'?`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}">`:t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input ${e.loads?'type="text" inputmode="decimal"':'type="number" step="any"'} data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.loads?e.loads.join(','):e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
+   <div class="er ${sled(t)?'s5w':t.cat==='strength'?'s5':''} mut" style="font-size:11px"><span></span><span>Exercise${t.cat==='strength'&&!sled(t)?' · all 5×5':''}</span>${sled(t)?`<span>${t.id==='lower'?'Walk':'Sets'}</span>`:t.cat==='strength'?'':'<span>Sets</span><span>Reps</span>'}<span>Load</span><span></span></div>
+   ${t.ex.map((e,ei)=>`<div class="er ${sled(t)?'s5w':t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${sled(t)?`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}">`:t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input ${e.loads?'type="text" inputmode="decimal"':'type="number" step="any"'} data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.loads?e.loads.join(','):e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
    <div class="row tbar"><button class="ghost" data-act="tadd" data-t="${ti}">+ Exercise</button><button class="ghost" data-act="sim" data-t="${ti}" ${t.ex.length?'':'disabled'}>▶ Simulate</button><button class="ghost x" data-act="tdel" data-t="${ti}">${delArm==='T'+t.id?'Tap again to delete':'Delete workout'}</button></div></div>`).join('')+
    `<p class="mut">Changes here apply from the next session. Reps column shows seconds for timed moves.</p>`;
 }

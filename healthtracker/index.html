@@ -175,6 +175,14 @@ const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delet
 const OKKEY=/^((weights|moves|eaten|sauna|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
 // The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
 function takeGym(g,paste){
+  // {join: {id, name, cat, gyms, from: [ids or names], cut: {exercise: n}}, set: {workout: {exercise: {...}}}}: adds one workout made of others, with the loads on this phone. Nothing else changes, and doing it twice changes nothing.
+  if(g.join){let h=null;try{h=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}
+    if(!paste||!h?.templates)return false;const j=g.join,get=x=>h.templates.find(t=>t.id===x)||h.templates.find(t=>t.name===x);if(get(j.id))return true;
+    const src=j.from.map(a=>[a].flat().map(get).find(Boolean));if(!src.every(Boolean))return false;
+    for(const w in g.set||{})for(const e of get(w)?.ex||[])Object.assign(e,g.set[w][e.id]);
+    const ids=new Set(),ex=src.flatMap(t=>JSON.parse(JSON.stringify(t.ex)).map(e=>{while(ids.has(e.id))e.id+='2';ids.add(e.id);if(j.cut?.[e.id])e.cut=j.cut[e.id];return e}));
+    h.templates.splice(h.templates.indexOf(src[src.length-1])+1,0,{id:j.id,name:j.name,cat:j.cat,gyms:j.gyms,ex});localStorage.setItem('workout.v1',JSON.stringify(h));
+    const f=document.getElementById('gym');if(f?.getAttribute('src'))f.contentWindow.location.reload();return true}
   if(!Array.isArray(g.templates)||!g.templates.length||!Array.isArray(g.sessions))return false;
   let h=null;try{h=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}
   if(h&&!paste)return false;
