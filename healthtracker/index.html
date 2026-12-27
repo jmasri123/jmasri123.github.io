@@ -174,14 +174,16 @@ try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
 const OKKEY=/^((weights|moves|eaten|sauna|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
 // The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
+let gymMsg='';
 function takeGym(g,paste){
+  gymMsg='';
   // {join: {id, name, cat, gyms, from: [ids or names], cut: {exercise: n}}, set: {workout: {exercise: {...}}}}: adds one workout made of others, with the loads on this phone. Nothing else changes, and doing it twice changes nothing.
   if(g.join){let h=null;try{h=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}
-    if(!paste||!h?.templates)return false;const j=g.join,get=x=>h.templates.find(t=>t.id===x)||h.templates.find(t=>t.name===x);if(get(j.id))return true;
-    const src=j.from.map(a=>[a].flat().map(get).find(Boolean));if(!src.every(Boolean))return false;
+    if(!paste)return false;const j=g.join;if(!h?.templates){gymMsg='Not added: open the Workout tab once, then paste again.';return false}const get=x=>h.templates.find(t=>t.id===x)||h.templates.find(t=>t.name.trim().toLowerCase()===String(x).toLowerCase());if(get(j.id)){gymMsg=j.name+' is already in your workouts.';return true}
+    const src=j.from.map(a=>[a].flat().map(get).find(Boolean));if(!src.every(Boolean)){gymMsg='Not added: '+j.from.filter((a,i)=>!src[i]).map(a=>[a].flat().pop()).join(' and ')+' is not in your workouts.';return false}
     for(const w in g.set||{})for(const e of get(w)?.ex||[])Object.assign(e,g.set[w][e.id]);
     const ids=new Set(),ex=src.flatMap(t=>JSON.parse(JSON.stringify(t.ex)).map(e=>{while(ids.has(e.id))e.id+='2';ids.add(e.id);if(j.cut?.[e.id])e.cut=j.cut[e.id];return e}));
-    h.templates.splice(h.templates.indexOf(src[src.length-1])+1,0,{id:j.id,name:j.name,cat:j.cat,gyms:j.gyms,ex});localStorage.setItem('workout.v1',JSON.stringify(h));
+    h.templates.splice(h.templates.indexOf(src[src.length-1])+1,0,{id:j.id,name:j.name,cat:j.cat,gyms:j.gyms,ex});localStorage.setItem('workout.v1',JSON.stringify(h));gymMsg=j.name+' added. Find it in Workout, under Workouts.';
     const f=document.getElementById('gym');if(f?.getAttribute('src'))f.contentWindow.location.reload();return true}
   if(!Array.isArray(g.templates)||!g.templates.length||!Array.isArray(g.sessions))return false;
   let h=null;try{h=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}
@@ -271,7 +273,7 @@ function results(){
   $('note').textContent=msg||(dx.length||ls.length?'Green is in range, pink is not':'Nothing here yet');
   const open=$('res').querySelector('details')?.open;
   $('res').innerHTML=table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
-function added(t){const c=take(t,true);if(!c)return false;pasting=false;told();msg=c>0?'Results added.':'Added.';draw();return true}
+function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(c>0?'Results added.':'Added.');draw();return true}
 $('res').addEventListener('click',async e=>{if(!e.target.closest('.add'))return;msg='';
   try{if(added(await navigator.clipboard.readText()))return}catch(x){}
   pasting=true;draw();msg='';$('pb').focus();$('pb').scrollIntoView()});
