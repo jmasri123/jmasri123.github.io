@@ -367,13 +367,13 @@ const nq=v=>{const w=Math.floor(v+.001),f=v-w,k=Object.keys(HV).find(h=>Math.abs
 // Reads the amount at the start of a food's text. null: it has none, or several, and is changed as a share of the portion.
 function amount(t){
   if(/,| or |\+ ?\d/.test(t))return null;const m=t.match(/^(\d+(?:\.\d+)?)?([¼½¾⅓⅔])? ?(.*)/),v=(+m[1]||0)+(HV[m[2]]||0);if(!v||!m[3])return null;
-  const u=m[3].match(/^(g|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|sticks?|pinch(?:es)?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule|pinch)/.test(u)?.5:1;
+  const u=m[3].match(/^(g|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|softgels?|sticks?|pinch(?:es)?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule|softgel|pinch)/.test(u)?.5:1;
   return{v,rest:m[3],units:[{u:u||m[3].replace(/^(a|an|of) /,''),v,st},...(p?[{u:'g',v:+p[1],st:5}]:[])]}}
 function scaled(t,f){
   if(Math.abs(f-1)<.001)return t;if(!f)return'Skip '+plainName(t);const a=amount(t);if(!a)return nq(f)+' × '+t;const v=a.v*f,g=a.units[0].u==='g';
   let z=a.rest.replace(' (half portion)','').replace(/\((\d+) g\)/,(_,n)=>'('+Math.round(n*f)+' g)');
   if(a.units[1]&&/\.\d/.test(nq(v)))return Math.round(a.units[1].v*f)+' g '+a.rest.replace(/^\w+ \(.*?\) /,''); // an odd share of a cup reads better in grams
-  if(!g)z=v>1?z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)\b/,'$1s').replace(/\bpinch\b/,'pinches'):z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|stick)s\b/,'$1').replace(/\bpinches\b/,'pinch');
+  if(!g)z=v>1?z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|softgel|stick)\b/,'$1s').replace(/\bpinch\b/,'pinches'):z.replace(/\b(cup|can|scoop|egg|date|slice|piece|tablet|capsule|softgel|stick)s\b/,'$1').replace(/\bpinches\b/,'pinch');
   return(g?Math.round(v):nq(v))+' '+z}
 // Every way to enter one food's amount: its own unit, then grams, ounces, cups and spoons where the weight is known. v is the amount in the plan's portion.
 // Weight: macro/main {g: {id: grams}} from the labels, else the text's own "(26 g)", else the usual weights in foods.js.
