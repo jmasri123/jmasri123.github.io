@@ -22,7 +22,7 @@ button:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script>if(navigator.standalone)document.documentElement.classList.add('home')</script></head><body>
 <style>
-header{background:var(--band);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 6px) 12px;flex:none}
+header{background:light-dark(#0b7a3e,#0a5c30);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 6px) 12px;flex:none}
 nav{display:flex;align-items:center;justify-content:space-between}
 nav button{width:48px;height:44px;font-size:28px;line-height:1}
 h1{font-size:17px;font-weight:600;margin:0;text-align:center}
@@ -116,6 +116,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .ck:disabled{opacity:1}.ck:disabled i{display:none}
 #gym{flex:1;width:100%;border:0;display:block}
 .gym header{padding-bottom:0;padding-top:env(safe-area-inset-top,0px)}
+[data-when=past] header{background:light-dark(#5a6272,#3d4452)}[data-when=next] header{background:#000}
 body:not(.other) #of{display:none}
 .other #pad{order:5}.other #tabs{order:6}
 #of{flex:1;overflow-y:auto;padding-block:10px 4px;min-height:0}
@@ -555,7 +556,7 @@ function plan(){
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}paintSauna();review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
-  hold.back();return[w.s,'']}
+  hold.back();return[wd?'':w.s,'']}
 // Press and hold a food to change its amount for that day.
 let ed=null;
 function openEd(o){
@@ -599,7 +600,8 @@ async function tick(b){
 async function closeMeal(i,on){const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
   try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 function draw(){
-  document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
+  document.body.className=view;document.body.dataset.when=view==='gym'||view==='res'||sel===today()?'now':sel<today()?'past':'next'; // header: green today, gray past, black ahead
+  $('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
   if(view==='gym')return;if(view==='res')return results();if(view==='other')return other();
   if(view==='plan'){const t=today();
     $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
