@@ -95,7 +95,19 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .ck:disabled{opacity:1}.ck:disabled i{display:none}
 #gym{flex:1;width:100%;border:0;display:block}
 .gym header{padding-bottom:0;padding-top:env(safe-area-inset-top,0px)}
-.other #pad{margin-top:auto}
+body:not(.other) #of{display:none}
+.other #pad{order:5}.other #tabs{order:6}
+#of{flex:1;overflow-y:auto;padding-block:10px 4px;min-height:0}
+#oq{display:block;width:100%;height:64px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:17px;line-height:1.35;padding:9px 11px;resize:none}
+#oe{width:100%;height:46px;margin:8px 0 2px;border-radius:10px;background:var(--key);font-weight:600}
+#ol>div{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);min-height:46px;font-size:17px}
+#ol>div:first-child{border-top:0}
+#ol .r{flex:1;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:4px 6px;text-align:left;border-radius:8px}
+#ol .r[aria-pressed=true]{background:var(--key);outline:2px solid light-dark(#1c46c9,#7d9bff);outline-offset:-2px}
+#ol .r b{white-space:nowrap}#ol .q b{color:var(--bad)}
+#ol .x{flex:none;width:40px;height:44px;font-size:22px;color:var(--mute)}
+#ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
+#oth small{display:block;font-size:15px;color:var(--mute)}
 #wk,#oth{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
 #wk{border-bottom:1px solid var(--line)}#oth{border-top:1px solid var(--line);margin-top:12px}
 #wk small{display:block;font-size:15px;color:var(--mute)}#wk b,#oth b{font-weight:800}
@@ -112,7 +124,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #res td{font-weight:800;font-size:19px}#res td.g{color:var(--good)}#res td.b{color:var(--bad)}#res td.n{color:var(--mute);font-weight:400}
 #res summary{cursor:pointer;color:var(--good);padding:14px 0;text-decoration:underline;text-underline-offset:3px}
 #res .add{width:100%;height:48px;margin-top:18px;border-radius:10px;background:var(--band);color:#fff;font-weight:600}
-#res textarea{width:100%;height:96px;margin-top:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.4 inherit;padding:10px}
+#res textarea{width:100%;height:96px;margin-top:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.4;padding:10px}
 #tabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
 #tabs button{height:48px;padding:0;font-size:15px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
@@ -120,10 +132,12 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .res .st,.res #cw,.res #pad,.res #read,.res nav button,body:not(.res) #res,.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
+<div class="in" id="of"><textarea id="oq" aria-label="Describe what you ate" placeholder="Or describe it: 2 slices of pizza and a small coffee with milk"></textarea><button id="oe">Estimate calories</button><div id="ol"></div></div>
 <div class="in" id="plan"></div>
 <div class="in" id="res"></div>
 <iframe id="gym" title="Workout"></iframe>
 <div id="tabs"><button id="tp">Plan</button><button id="tg">Workout</button><button id="tw">Weight</button><button id="tm">Move</button><button id="tr">Results</button></div>
+<script src="foods.js"></script>
 <script>{
 // Everything is saved on this device only, the meal plan included. Nothing personal belongs in this file: the repository is public.
 // A backup link carries the data after the #, which browsers never send to the server.
@@ -225,7 +239,7 @@ function paintLog(){
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):'Workout';m.textContent=w?line(w):'';a.append(t,m)}
   b.lastChild.textContent=g.length?'Open':sel===today()?'Start':'None logged';
-  o.innerHTML='<b></b><span class="go"></span>';o.firstChild.textContent='Other food'+(x?': '+num(x)+' cal':'');o.lastChild.textContent='Add'}
+  o.innerHTML='<span><b></b><small></small></span><span class="go"></span>';o.querySelector('b').textContent='Other food'+(x?': '+num(x)+' cal':'');o.querySelector('small').textContent=others(sel).map(r=>r[0]).filter(t=>t!=='Other food').join(', ');o.lastChild.textContent='Add'}
 // Sundays: the week that just ended, Monday to Sunday.
 function review(){
   const el=$('wr'),a=add(sel,-6);el.hidden=true;
@@ -239,15 +253,28 @@ function review(){
   const g=gyms().filter(x=>x.date>=a&&x.date<=sel&&x.cat!=='walk'&&x.cat!=='burpee'),t=g.reduce((x,y)=>x+(+y.dur||0),0),bp=g.map(x=>+x.bavg).filter(Boolean);
   L.push('Workouts: '+g.length+(PL.train?' of '+PL.train:'')+(t?', '+t+' min':'')+(bp.length?', '+Math.round(av(bp))+' average BPM':''));
   el.innerHTML='<h2>Your week</h2><ul></ul>';for(const x of L){const i=document.createElement('li');i.textContent=x;el.lastChild.append(i)}el.hidden=false}
+// Other food: typed calories, or a description that foods.js estimates. Saved foods are o: [[text, calories]], their total is i.oth.
+let od=[],os=-1;
+const others=k=>{const e=D['eaten/'+k],x=Number(e?.i?.oth)||0;return Array.isArray(e?.o)?e.o.filter(q=>Array.isArray(q)):x?[['Other food',x]]:[]};
 function other(){
-  const x=Number(eaten(sel).oth)||0,q=$('read'),n=$('note');
+  const have=others(sel),q=$('read'),n=$('note'),tot=od.reduce((a,r)=>a+(r.c||0),0),v=od.length?tot:buf;
   $('day').textContent='Other food, '+nice(sel);$('next').disabled=sel>=today();
-  q.className=buf?'':'empty';q.firstChild.textContent=buf||'---';q.lastChild.textContent='cal';
-  $('save').textContent=x?'Add':'Save';$('save').className='';$('save').disabled=busy||!(+buf>0&&+buf<=5000);
-  n.textContent=msg||(x?num(x)+' cal already added':'Calories of anything not on the plan');
-  if(x){const u=document.createElement('button');u.textContent='Remove';u.onclick=()=>setOther(0);n.append(' ',u)}}
-async function setOther(v){const n={...eaten(sel)};v?n.oth=v:delete n.oth;
-  busy=true;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete();view='plan';mode='kg';buf=null;msg=v?'Other food saved.':'Removed.'}catch(e){fail()}
+  q.className=v||od.length?'':'empty';q.firstChild.textContent=od.length?num(tot):buf||'---';q.lastChild.textContent='cal';
+  const miss=od.findIndex(r=>r.c===null);
+  $('save').textContent='Save';$('save').className='';$('save').disabled=busy||(od.length?miss>=0||!od.length:!(+buf>0&&+buf<=5000));
+  n.textContent=msg||(miss>=0?'Type the calories for the food marked ?':od.length?'Estimates. Tap a food to correct it':'Type the calories, or describe the food');
+  const l=$('ol');l.textContent='';
+  const row=(t,c,cls,on,tap,del)=>{const d=document.createElement('div'),b=document.createElement(tap?'button':'span'),a=document.createElement('span'),e=document.createElement('b'),x=document.createElement('button');
+    b.className='r '+cls;if(tap){b.setAttribute('aria-pressed',on);b.onclick=tap}a.textContent=t.charAt(0).toUpperCase()+t.slice(1);e.textContent=c;b.append(a,e);x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove '+t);x.onclick=del;d.append(b,x);l.append(d)};
+  od.forEach((r,i)=>row(r.t,r.c===null?'?':num(r.c),r.c===null?'q':'',i===os,()=>{os=os===i?-1:i;buf=null;msg='';draw()},()=>{od.splice(i,1);os=-1;msg='';draw()}));
+  if(have.length){const p=document.createElement('p');p.textContent='Saved';l.append(p);have.forEach((r,i)=>row(String(r[0]),num(+r[1]||0),'',false,null,()=>setOther(have.filter((_,k)=>k!==i),false)))}}
+function describe(){
+  const t=$('oq').value.trim();if(!t){$('oq').focus();return}
+  const g=window.estimate?estimate(t):[];$('oq').blur();if(!g.length)return;
+  od=od.concat(g);$('oq').value='';os=od.findIndex(r=>r.c===null);buf=null;msg='';draw()}
+async function setOther(list,done){const o=list.map(r=>[String(r[0]).slice(0,80),Math.round(+r[1]||0)]),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
+  busy=true;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set(o.length?{i:n,o}:{i:n}):await d.delete();
+    if(done){view='plan';mode='kg';od=[];os=-1;msg='Other food saved.'}else msg='Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
@@ -267,7 +294,7 @@ function plan(){
 async function tick(b){
   const a=b.dataset.ids.split(' '),n={...eaten(sel)},on=a.every(x=>x in n);
   for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=PL.F[x][1];
-  msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete()}catch(e){fail()}draw()}
+  msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({...D['eaten/'+sel],i:n}):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
   if(view==='gym')return;if(view==='res')return results();if(view==='other')return other();
@@ -364,6 +391,9 @@ function chart(){
 
 function go(k){sel=view!=='plan'&&k>today()?today():k;buf=null;sure=false;msg='';undo=null;draw()}
 function press(k){
+  if(mode==='o'&&od.length&&!busy){if(os<0){msg='Tap a food first, then type its calories';return draw()}
+    let v=buf;v=k==='c'?'':k==='x'?String(v??od[os].c??'').slice(0,-1):k==='.'?(v||''):((v||'')+k).replace(/^0+(?=\d)/,'').slice(0,4);
+    buf=v;od[os].c=v===''?null:+v;msg='';return draw()}
   if(busy)return;msg='';undo=null;sure=false;
   let b=buf;
   if(k==='c')b='';
@@ -380,7 +410,7 @@ const fail=()=>{msg='Not saved. This browser is blocking storage.';undo=null};
 async function put(k,doc){const d=db.doc('weights/'+k);if(doc)await d.set(doc);else await d.delete();if(doc)W[k]=doc;else delete W[k]}
 async function putM(k,v){const d=db.doc('moves/'+k);if(v)await d.set({cal:v});else await d.delete();if(v)M[k]=v;else delete M[k]}
 async function save(){
-  if($('save').disabled)return;if(mode==='o')return setOther((Number(eaten(sel).oth)||0)+Math.round(+buf));
+  if($('save').disabled)return;if(mode==='o')return setOther(others(sel).concat(od.length?od.map(r=>[r.t,r.c]):[['Other food',+buf]]),true);
   const rm=buf==='',v=parseFloat(buf);
   if(mode==='fat'){
     const old=S.dexa||null,nx={...S};if(rm)delete nx.dexa;else nx.dexa={date:sel,pct:v};
@@ -405,16 +435,17 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
-$('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();if(e.target.closest('#oth')){view='other';mode='o';return go(sel)}
+$('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();if(e.target.closest('#oth')){view='other';mode='o';od=[];os=-1;$('oq').value='';return go(sel)}
   const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
 function openGym(){const f=$('gym');if(!f.getAttribute('src'))f.src='../workout/';view='gym';mode='kg';sel=today();buf=null;msg='';undo=null;draw()}
 $('tg').onclick=openGym;
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
+$('oe').onclick=describe;
 $('tr').onclick=()=>{view='res';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
-addEventListener('keydown',e=>{if(view==='plan'||view==='gym'||view==='res'||e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||view==='plan'||view==='gym'||view==='res'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
