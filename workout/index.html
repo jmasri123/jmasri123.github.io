@@ -358,6 +358,7 @@ function sessionView(){
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
     if(!nextSame)h+=`</div>`;
   });
+  {const g=repGroup(c);if(g)h+=`<button class="ghost" style="width:100%;padding:12px;margin-bottom:10px;font-weight:700" data-act="repgroup">${lastRep(c)?'Remove this repeat':'↻ Repeat '+g.map(e=>esc(e.name)).join(' → ')}</button>`}
   h+=`<button class="ghost" style="width:100%;padding:12px" data-act="addex">+ Add exercise</button>`;
   if(IV)h+=`<div style="height:120px"></div><div class="bbar ivbar ${IV.idx>=0&&IV.P[IV.idx]?IV.P[IV.idx].t:'ready'}" id="ivbar"><div><div id="ivlab" class="ivlab">Get set</div><div class="mut" id="ivsub"></div></div><span id="ivnum" class="ivnum">5</span><button class="ghost" data-act="ivstop">Stop</button></div>`;
   else if(RT)h+=`<div style="height:120px"></div><div class="bbar ivbar rest"><div><div class="ivlab">Rest</div><div class="mut">${RT.next?'next: '+esc(RT.next):'last set done'}</div></div><span id="rtnum" class="ivnum">${Math.max(0,Math.ceil((RT.end-Date.now())/1000))}</span><button class="ghost" data-act="rtskip">Skip</button></div>`;
@@ -473,6 +474,16 @@ setInterval(ivTick,200);
 
 /* ---------- rest between paired sets (Upper Body): 1 min, bells for the last 5 s, whistle to go ---------- */
 let RT=null;
+// A mixed workout can repeat its rotating group at the end (upper, lower, upper again). Copies carry rep, so they are logged but never saved into the workout itself.
+function repGroup(c){
+  const t=T(c.wid);if(!t)return null;const pr=(t.ex.find(e=>e.seq)||{}).pair;if(!pr||t.ex.every(e=>e.pair===pr))return null;
+  const now=c.exs.filter(e=>!e.rep&&e.seq&&e.pair===pr);return now.length?now:buildExs(t).filter(e=>e.pair===pr)}
+const lastRep=c=>{const n=Math.max(0,...c.exs.map(e=>e.rep||0)),l=c.exs.filter(e=>n&&e.rep===n);return l.length&&!l.some(e=>e.done.some(d=>d.some(Boolean)))?n:0}; // not started yet: can be taken back
+function repeatGroup(){
+  const c=S.cur,u=lastRep(c);if(u)c.exs=c.exs.filter(e=>e.rep!==u);
+  else{const g=repGroup(c);if(!g)return;const n=Math.max(0,...c.exs.map(e=>e.rep||0))+1;
+    c.exs.push(...g.map(e=>{const x=clone(e);x.rep=n;x.pair=e.pair+'~'+n;x.max=x.sets;x.orig={load:x.load};x.done=Array.from({length:x.sets},()=>Array(bubbles(x,c.burpees)).fill(false));return x}))}
+  save();render();if(!u)[...document.querySelectorAll('.card.ex')].pop()?.scrollIntoView({block:'center',behavior:'smooth'})}
 function groupSteps(c,pair){ // the full ordered list of sets in a group; with a hub (Dip) it goes spoke, hub, spoke, hub...
   const idx=c.exs.map((x,i)=>i).filter(i=>c.exs[i].pair===pair);if(!idx.length)return [];
   const hub=idx.find(i=>c.exs[i].hub),spokes=idx.filter(i=>i!==hub);
@@ -518,7 +529,7 @@ function finishDialog(){
 }
 function keepChanges(c,t){
   const old=t.ex,away=old.filter(e=>!gymOK(e,c.gym));
-  t.ex=c.exs.filter(e=>e.src===t.id&&!e.leg).map(e=>{const o=old.find(x=>x.id===e.id);
+  t.ex=c.exs.filter(e=>e.src===t.id&&!e.leg&&!e.rep).map(e=>{const o=old.find(x=>x.id===e.id);
     const n={...(o||{}),id:e.id,name:e.name,sets:e.setsEdited||!o?e.sets:o.sets,reps:e.reps,load:o&&!c.sim?o.load:e.load,unit:e.unit,step:e.step,kind:e.kind,note:e.note};
     if(c.sim&&o&&o.loads&&e.load!==o.load)delete n.loads;
     if(e.secs)n.secs=e.secs;if(e.rl)n.rl=e.rl;if(e.warm)n.warm=true;if(e.sides!=null)n.sides=e.sides;return n}).concat(away)}
@@ -531,7 +542,7 @@ function saveSession(){
   const bmin=(c.bsecs||0)/60+((c.bsets||0)-(c.btimed||0))*BURP_MIN; // optional burpees don't count toward the workout's pace
   if(raw>=5){const f=Math.max(1,dur-bmin)/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
   // carry loads forward
-  for(const e of c.exs){const src=T(e.src);const te=src&&src.ex.find(x=>x.id===e.id);
+  for(const e of c.exs){if(e.rep)continue;const src=T(e.src);const te=src&&src.ex.find(x=>x.id===e.id);
     if(te){te.load=e.load;if(e.next==='up')te.load=+(e.load+e.step).toFixed(1)}}
   if(keep&&t)keepChanges(c,t);
   const leg=c.exs.find(e=>e.leg&&doneSets(e)>0);
@@ -643,6 +654,7 @@ document.addEventListener('click',ev=>{
     case 'tmv':{const t=S.templates[+b.dataset.t],x=+b.dataset.e,j=x+(+b.dataset.d);if(j<0||j>=t.ex.length)break;[t.ex[x],t.ex[j]]=[t.ex[j],t.ex[x]];save();render();break}
     case 'rm':c.exs.splice(i,1);c.edited=true;save();render();break;
     case 'addex':addExDialog();break;
+    case 'repgroup':repeatGroup();break;
     case 'addok':addExOk();break;
     case 'finish':finishDialog();break;
     case 'save':saveSession();break;
