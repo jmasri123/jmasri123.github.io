@@ -96,7 +96,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #er{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}#er button{height:60px;border-radius:12px;background:var(--key);font-size:28px;font-weight:600}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
 #eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
-#es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#es:disabled{opacity:.4}
+#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
@@ -105,6 +105,9 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #plan h2{display:flex;justify-content:space-between;align-items:center}
 #plan li:has(.ck){display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}
 #plan li>:first-child{flex:1}
+#plan .tm{font-size:15px;font-weight:400;color:var(--mute);margin-left:8px}#plan h2.cl{min-height:52px;border-bottom:1px solid var(--line);gap:12px}#plan h2.cl span{flex:1}#plan h2.cl b{color:var(--good)}#plan h2.cl .go{font-size:17px;font-weight:600;min-height:44px}
+#plan li.ad{display:flex;align-items:center;padding:0;min-height:41px}#plan li.ad b{font-weight:700;color:var(--good)}#plan li .x{width:40px;height:41px;font-size:22px;color:var(--mute);text-align:right;padding-right:7px}
+#plan .done{width:100%;height:44px;margin:8px 0 6px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px}
 .ck{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:84px;height:40px;padding:0;font-size:15px;font-weight:600;color:var(--mute)}
 .ck i{order:2;width:25px;height:25px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
 .ck[aria-pressed=true]{color:var(--good)}
@@ -230,7 +233,14 @@ const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;mode='kg';sel=today();view=Object.keys(D).length?'plan':''}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
 const mealsOf=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
-  return o.M||[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],pk(d.d).length]]};
+  // Two meals a day, whatever the hours: Meal 1, then Dinner.
+  if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
+  return[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],pk(d.d).length]]};
+// Meal 1 is 1 and Dinner is 2. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Meal 1 is closed, so what is unchecked in it was not eaten.
+const shut=(i,k=sel)=>!!D['eaten/'+k]?.cl?.[i],MEAL={1:'Meal 1',2:'Dinner'},mealNo=(ms,j)=>j===ms.length-1?2:1;
+const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},hour12=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
+const rowMeal=x=>+x[7]===2?2:1,mealRows=(k,i)=>others(k).map((x,j)=>[x,j]).filter(([x])=>mealsOf(k).length<2||rowMeal(x)===i);
+const mealTime=(k,i,ids)=>{const d=D['eaten/'+k]||{};return[...ids.filter(x=>x in(d.i||{})).map(x=>d.ts?.[x]),...mealRows(k,i).map(([x])=>x[8])].filter(Boolean).sort().pop()||''};
 // Results. Only names and usual limits live here; the numbers are saved on the device. [key, name, unit, low, high]
 const SCAN=[['bf','Body fat','%'],['fat','Fat','kg'],['lean','Lean mass','kg'],['vat','Visceral fat','lb',0,1],['trunk','Trunk fat','%'],['ag','Belly to hip fat ratio','',0,1],['kg','Weight','kg'],['t','Bone density','',-1,999]];
 const LAB=[['ldl','LDL','mg/dL',0,99],['a1c','A1c','%',0,5.6],['glu','Fasting glucose','mg/dL',65,99],['hdl','HDL','mg/dL',40,999],['tg','Triglycerides','mg/dL',0,149],['tc','Total cholesterol','mg/dL',0,199],['nhdl','Non-HDL cholesterol','mg/dL',0,129],['lpa','Lipoprotein(a)','nmol/L',0,74]];
@@ -274,7 +284,7 @@ function paintLog(){
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):'Workout';m.textContent=w?line(w):'';a.append(t,m)}
   b.lastChild.textContent=g.length?'Open':sel===today()?'Start':'None logged';
-  o.innerHTML='<span><b></b><small></small></span><span class="go"></span>';o.querySelector('b').textContent='Other food'+(x?': '+num(x)+' cal':'');o.querySelector('small').textContent=others(sel).map(r=>r[0]).filter(t=>t!=='Other food').join(', ');o.lastChild.textContent='Add'}
+  o.innerHTML='<b>Other food</b><span class="go">Add</span>'}
 // Sundays: the week that just ended, Monday to Sunday.
 function review(){
   const el=$('wr'),a=add(sel,-6);el.hidden=true;
@@ -317,7 +327,7 @@ function myFoods(){
     seen.add(k);out.push({id,t,c:cal0(id),m:D['macro/main']?.m?.[id],in:day.some(x=>foodKey(PL.F[x][0])===k)})}
   return out.sort((a,b)=>a.in-b.in)}
 function before(){const seen=new Set(['other food']),out=[];
-  for(const k of Object.keys(D).filter(k=>k.startsWith('eaten/')).sort().reverse())for(const r of others(k.slice(6))){const t=String(r[0]),l=t.toLowerCase();if(PL.F[r[5]]||seen.has(l))continue;seen.add(l);out.push({t,c:+r[1]||0,m:r.length>4?r.slice(2,5):null})}
+  for(const k of Object.keys(D).filter(k=>k.startsWith('eaten/')).sort().reverse())for(const r of others(k.slice(6))){const t=String(r[0]),l=t.toLowerCase();if(PL.F[r[5]]||seen.has(l))continue;seen.add(l);out.push({t,c:+r[1]||0,m:r[2]!=null?r.slice(2,5):null})}
   return out.slice(0,10)}
 function suggest(){
   const el=$('sg'),raw=$('oq').value,term=raw.toLowerCase().split(/[,;+\n]| and | with /).pop().replace(/[\d½¼¾⅓⅔.\/]+/g,' ').replace(/\b(an?|the|of|some|half|g|gr|grams?|oz|ounces?|cups?|tbsp|tsp|cans?|scoops?|slices?|pieces?)\b/g,' ').trim();
@@ -327,17 +337,25 @@ function suggest(){
     if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const e=estimate(f.n)[0];if(e&&e.c!==null)picks.push({t:f.n,c:e.c,m:e.m})}}}
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
   el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
+// Closed meals are not offered. With one meal open there is nothing to ask.
+const openMeals=()=>{if(mealsOf(sel).length<2)return[2];const o=[1,2].filter(i=>!shut(i));return o.length?o:[1,2]};
+function askMeal(go){
+  const o=openMeals();if(o.length===1)return go(o[0]);const c=document.createElement('div');c.id='ed';
+  c.innerHTML='<div role="dialog" aria-modal="true" aria-label="Which meal"><p><b>Add to which meal?</b></p>'+o.map(i=>`<button class="es" data-meal="${i}">${MEAL[i]}</button>`).join('')+'<div id="eb"><button id="ex">Cancel</button></div></div>';
+  c.onclick=e=>{const b=e.target.closest('button');if(e.target!==c&&!b)return;c.remove();if(b?.dataset.meal)go(+b.dataset.meal)};document.body.append(c)}
 function pick1(i){
   const x=picks[i],U=x.id?unitsFor(x.id):unitsOf(x.t,x.c,0);$('oq').blur();
-  openEd({t:x.t,c:x.c,f:1,units:U,btn:'Add',save:(f,u)=>{if(!f)return;$('oq').value='';
-    setOther(others(sel).concat([[textIn(x.t,f,u,U),x.c*f,...(x.m?x.m.map(v=>v*f):[]),...(x.id&&x.m?[x.id,f]:[])]]),false,'Added.')}})}
+  openEd({t:x.t,c:x.c,f:1,units:U,meals:openMeals(),save:(f,u,meal)=>{if(!f)return;$('oq').value='';
+    setOther(others(sel).concat([addedRow(textIn(x.t,f,u,U),x.c*f,x.m&&x.m.map(v=>v*f),x.m&&x.id,f,meal)]),false,'Added to '+MEAL[meal]+'.')}})}
 function describe(){
   const t=$('oq').value.trim();if(!t){$('oq').focus();return}
   const g=(window.estimate?estimate(t):[]).map(x=>({...x,e:x.c}));$('oq').blur();if(!g.length)return;
   od=od.concat(g);$('oq').value='';os=od.findIndex(r=>r.c===null);buf=null;msg='';draw()}
-async function setOther(list,done,note){const o=list.map(r=>[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(r.length>4?r.slice(2,5).map(r1x):[]),...(r.length>6&&PL.F[r[5]]?[String(r[5]),Math.round(r[6]*1e4)/1e4]:[])]),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
-  busy=true;try{const d=store.doc('eaten/'+sel);const q=D['eaten/'+sel]?.q,z={i:n,...(o.length?{o}:{}),...(q?{q}:{}),...(D['eaten/'+sel]?.qu?{qu:D['eaten/'+sel].qu}:{}),...(D['eaten/'+sel]?.s?{s:D['eaten/'+sel].s}:{})};Object.keys(n).length||q?await d.set(z):await d.delete();
-    if(done){view='plan';mode='kg';od=[];os=-1;msg='Other food saved.'}else msg=note||'Removed.';buf=null}catch(e){fail()}
+const addedRow=(t,c,m,id,f,meal)=>[t,c,...(m||[null,null,null]),id||null,id?f:null,meal,sel===today()?clock():null];
+async function setOther(list,done,note){
+  const o=list.map(r=>{const m=r[2]!=null,k=PL.F[r[5]];return[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(m?r.slice(2,5).map(r1x):[null,null,null]),k?String(r[5]):null,k?Math.round(r[6]*1e4)/1e4:null,r[7]||null,r[8]||null]}),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
+  busy=true;try{const d=store.doc('eaten/'+sel),z={...D['eaten/'+sel],i:n};if(o.length)z.o=o;else delete z.o;Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete();
+    if(done){view='plan';mode='kg';od=[];os=-1;msg=note||'Food added.'}else msg=note||'Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
 // Food eaten beyond the plan before dinner makes today's dinner smaller by itself, so the day still ends on its calories.
 // Portions a food can shrink to: [calories, text]. The full portion comes first; [0, ''] leaves it out.
@@ -388,7 +406,7 @@ const plainName=t=>t.replace(/^[\d¼½¾.]+ ?(g|cup|cans?|tbsp)?\b ?/,'').replac
 function adjust(extra=0){
   const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),B=ids.reduce((t,x)=>t+cal0(x),0),now=sum(e)+extra;
   if(sel!==today()||ms.length<2||B<1000||!now)return null; // short days, such as the evening after a fast, have no real budget
-  const din=ms[ms.length-1][1],late=new Date().getHours()>=15||din.some(x=>x in e),left=din.filter(x=>!(x in e));
+  const din=ms[ms.length-1][1],late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e),left=shut(2)?[]:din.filter(x=>!(x in e));
   // Earlier foods still unchecked by 3 pm were not eaten.
   const end=now+(late?0:ids.filter(x=>!din.includes(x)&&!(x in e)).reduce((t,x)=>t+full(x),0))+left.reduce((t,x)=>t+full(x),0),over=end-B,R={B,now,end,over,o:{},left};
   if(over<50||!left.length)return R;
@@ -421,13 +439,13 @@ const halfOf=k=>{const p=saladPart(k);return/^¼ cup /.test(p)?'2 tbsp '+p.slice
 const drink=x=>SU[x]?.n?.[10]>=200;
 const naFood=x=>+(D['macro/main']?.n?.[x]?.[10]??window.nutrients?.(x==='salad'?PL.salad:PL.F[x][0],cal0(x))?.n?.[10])||0;
 function sodium(){
-  if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=ms[ms.length-1]?.[1]||[],o=adjust()?.o||{},late=new Date().getHours()>=15||din.some(x=>x in e);
+  if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=ms[ms.length-1]?.[1]||[],o=adjust()?.o||{},late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e);
   let t='salad'in e?-cutNa(left0(sel))*part('salad'):0;
   for(const x in e)if(SU[x])t+=(+SU[x].n?.[10]||0)*part(x);else if(x!=='oth'&&PL.F[x])t+=naFood(x)*part(x);
   for(const q of others(sel))t+=PL.F[q[5]]?naFood(q[5])*q[6]:window.nutrients?.(q[0],+q[1])?.n?.[10]||0;
   const sh=x=>{const c=cal0(x);return c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1};
-  for(const x of ids)if(!(x in e)&&(!late||din.includes(x)))t+=naFood(x)*sh(x);
-  const liv=Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200),left=din.filter(x=>!(x in e)),R={sal:[],o:{},t:''};
+  for(const x of ids)if(!(x in e)&&(din.includes(x)?!shut(2):!late))t+=naFood(x)*sh(x);
+  const liv=Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200),left=shut(2)?[]:din.filter(x=>!(x in e)),R={sal:[],o:{},t:''};
   if(!left.length||(!liv&&t<=2325))return R;
   let end=t;const say=[];
   if(left.includes('salad')&&t>2325){const f=sh('salad'),K=SALTY.filter(k=>naOf(k)),W={salt:.3,kimchi:1,sauerkraut:1};let best=null;
@@ -461,7 +479,7 @@ function deficit(k){
   if(!S.rest||k>today())return null;const e=eaten(k),n=sum(e);
   if(M[k])return n?{v:S.rest+M[k]-n,out:S.rest+M[k],n}:null;
   const u=moveAvg();if(k!==today()||!u)return null;
-  return{v:Math.round((S.rest+u-(sel===k&&adjust()?.end||n+mealsOf(k).flatMap(x=>x[1]).reduce((t,x)=>t+(x in e?0:full(x,k)),0)))/10)*10,est:true}}
+  return{v:Math.round((S.rest+u-(sel===k&&adjust()?.end||n+mealsOf(k).flatMap((x,j,a)=>shut(mealNo(a,j),k)?[]:x[1]).reduce((t,x)=>t+(x in e?0:full(x,k)),0)))/10)*10,est:true}}
 const defWord=d=>(d.v<0?'Surplus':'Deficit')+' '+(d.est?'about ':'')+num(Math.abs(Math.round(d.v)))+' cal';
 // Bars for the day: eaten against the target. Foods' protein, net carbs and fat, and the targets, come with the private data: macro/main {m: {id: [p, c, f]}, t: {p, c, f}}.
 // Sodium is a limit, not a target: 2,300 mg a day (FDA). Salt added at the table or in cooking is not known.
@@ -478,11 +496,11 @@ function bars4(ms){
   const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10)?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
   for(const x of Object.keys(e))if(SU[x])su=su.map((q,i)=>q+(+SU[x].n?.[i]||0)*part(x));else if(x!=='oth'&&PL.F[x]){const n=vec(x),f=part(x);mi=mi.map((q,i)=>q+n[i]*f)}
   // What is still to come if the plan is followed: foods not checked yet, in today's portions, and the daily supplements. An electrolyte drink counts once it is checked.
-  if(sel>=today()){const din=ms[ms.length-1]?.[1]||[],late=sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
-    for(const x of ids)if(!(x in e)&&(!late||din.includes(x))){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f)}
+  if(sel>=today()){const din=ms[ms.length-1]?.[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
+    for(const x of ids)if(!(x in e)&&(din.includes(x)?!shut(2):!late)){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f)}
     for(const x in SU)if(!(x in e)&&!drink(x)&&sel>=(D['supp/main'].from||''))rest=rest.map((q,i)=>q+(+SU[x].n?.[i]||0)*(cust(x)?.[2]??1))}
   if('salad'in e)mi[10]-=cutNa(left0(sel))*part('salad');
-  for(const o of others(sel)){const x=PL.F[o[5]]?{n:vec(o[5]).map(q=>q*o[6])}:NU(o[0],+o[1]);addN(x);if(o.length>4)v=add(v,o.slice(2,5));else if(x)v=add(v,x.m);else no+=+o[1]||0}
+  for(const o of others(sel)){const x=PL.F[o[5]]?{n:vec(o[5]).map(q=>q*o[6])}:NU(o[0],+o[1]);addN(x);if(o[2]!=null)v=add(v,o.slice(2,5));else if(x)v=add(v,x.m);else no+=+o[1]||0}
   const T=PL.once[sel]?.M||!X?.t?pl:[X.t.p,X.t.c,X.t.f].map(Number),L=[['Calories',sum(e),all,'','#e8794c',1]];
   if(X)L.push(['Protein',v[0],T[0],'g','#4fae67',0],['Net carbs',v[1],T[1],'g','#3fa9bd',1],['Fat',v[2],T[2],'g','#a06cc0',1]);
   const ret=su[5]+others(sel).filter(o=>/liver/i.test(o[0])).reduce((a,o)=>a+(NU(o[0],+o[1])?.n[5]||0),0); // the vitamin A limit is for supplements and liver, not for the kind in vegetables
@@ -507,9 +525,12 @@ function plan(){
   $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
   if($('plan').dataset.k!==dk){
     $('plan').dataset.k=dk;
-    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])?'':num(a.reduce((t,x)=>t+now(x)[0],0))}</span></button>`;
+    const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>')+ms.map(([h,a,n])=>[h,a.filter(x=>!(AD[x]&&!AD[x][0])),n,a]).map(([h,a,n,z])=>a.length?`${z===ms[ms.length-1][1]&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':''}<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}</ul>`:'').join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>');const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>')+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),a=z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),x0=rows.reduce((q,[x])=>q+(+x[1]||0),0),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'';
+      const nm=c=>`<span>${h}${t||c?`<small class="tm">${[t&&hour12(t),c].filter(Boolean).join(', ')}</small>`:''}</span>`;
+      if(shut(k))return`${sk}<h2 class="cl">${nm('closed')}<b>${num(x0+z.reduce((q,x)=>q+(+ate[x]||0),0))}</b><button class="go" data-open="${k}">Reopen</button></h2>`;
+      return`${sk}<h2>${nm('')}${pill(a,esc('Ate all of '+h),x0)}</h2><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${!fut&&(rows.length||z.some(x=>x in ate))?`<button class="done" data-close="${k}">Done with ${h}</button>`:''}`}).join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>');const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t||'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}paintSauna();review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
@@ -518,32 +539,32 @@ function plan(){
 let ed=null;
 function openEd(o){
   const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===o.u)),f=o.f;c.id='ed';
-  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div><button id="es">${o.btn||'Save'}</button><div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
+  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}<div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
-  const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('#es').disabled=!(f>=0&&f<=(o.max||20))};
+  const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));c.querySelectorAll('.es').forEach(b=>b.disabled=!(f>=0&&f<=(o.max||20)))};
   const close=()=>{c.remove();ed=null};
-  inp.oninput=()=>{const v=parseFloat(inp.value.replace(',','.'));f=v>=0?v/U[k].v:NaN;if(f>=0)show(true);else q('#es').disabled=true};
+  inp.oninput=()=>{const v=parseFloat(inp.value.replace(',','.'));f=v>=0?v/U[k].v:NaN;if(f>=0)show(true);else c.querySelectorAll('.es').forEach(b=>b.disabled=true)};
   c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return close();if(!b)return;
     if(b.dataset.d){const u=U[k],v=(f>=0?f:0)*u.v,s=u.st,d=+b.dataset.d;f=Math.max(0,d>0?Math.floor(v/s+.001)*s+s:Math.ceil(v/s-.001)*s-s)/u.v;show()}
     else if(b.dataset.u){k=+b.dataset.u;if(!(f>=0))f=1;show()}
-    else if(b.id==='ez'){close();o.reset()}else if(b.id==='es'){close();o.save(f,k?U[k].u:null)}};
+    else if(b.id==='ez'){close();o.reset()}else if(b.className==='es'){close();o.save(f,k?U[k].u:null,+b.dataset.meal)}};
   show()}
 function editFood(x){
   tapped=x;
   const put=async(f,u)=>{const d=D['eaten/'+sel]||{},q={...d.q},qu={...d.qu},i={...d.i};delete qu[x];if(f===null)delete q[x];else{q[x]=Math.round(f*1e4)/1e4;if(u)qu[x]=u}
     if(x in i)i[x]=f===null?cal0(x):Math.round(cal0(x)*f/5)*5;const n={...d,i,q,qu};if(!Object.keys(q).length)delete n.q;if(!Object.keys(qu).length)delete n.qu;msg='';undo=null;
-    try{const s=store.doc('eaten/'+sel);Object.keys(i).length||n.q?await s.set(n):await s.delete()}catch(e){fail()}draw()};
+    try{const s=store.doc('eaten/'+sel);Object.keys(i).length||n.q||n.cl?await s.set(n):await s.delete()}catch(e){fail()}draw()};
   const c=cal0(x),v=cust(x)?.[2]??(c?(x in eaten(sel)?eaten(sel)[x]:adjust()?.o[x]?.[0]??c)/c:1);
   openEd({t:PL.F[x][0],c,f:v,units:unitsFor(x),u:D['eaten/'+sel]?.qu?.[x],save:put,reset:cust(x)?()=>put(null):null})}
 function editOther(i){const h=others(sel),r=h[i];if(!r)return;
-  const U=unitsOf(String(r[0]),+r[1],PL.F[r[5]]?ownG(r[5])*r[6]:0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,save:(f,u)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...z.slice(2,5).map(v=>v*f),...(z.length>6?[z[5],z[6]*f]:[])]:z):h.filter((_,k)=>k!==i),false,f&&'Changed.')})}
+  const U=unitsOf(String(r[0]),+r[1],PL.F[r[5]]?ownG(r[5])*r[6]:0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,save:(f,u)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...[2,3,4].map(j=>z[j]==null?null:z[j]*f),z[5],z[6]==null?null:z[6]*f,z[7],z[8]]:z):h.filter((_,k)=>k!==i),false,f&&'Changed.')})}
 {let tm=0,at=null,held=false;const stop=()=>{clearTimeout(tm);tm=0};
   for(const id of['plan','ol']){const el=$(id);
-    el.addEventListener('pointerdown',e=>{stop();held=false;const li=e.target.closest(id==='plan'?'li[data-x]':'[data-i]');if(!li||e.button>0||e.target.closest('.x:not(li)'))return;at=[e.clientX,e.clientY];
-      tm=setTimeout(()=>{tm=0;held=true;id==='plan'?editFood(li.dataset.x):editOther(+li.dataset.i)},480)});
+    el.addEventListener('pointerdown',e=>{stop();held=false;const li=e.target.closest(id==='plan'?'li[data-x],li[data-o]':'[data-i]');if(!li||e.button>0||e.target.closest('.x:not(li)'))return;at=[e.clientX,e.clientY];
+      tm=setTimeout(()=>{tm=0;held=true;li.dataset.x?editFood(li.dataset.x):editOther(+(li.dataset.o??li.dataset.i))},480)});
     el.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-at[0],e.clientY-at[1])>10)stop()});
     for(const n of['pointerup','pointercancel','pointerleave','scroll'])el.addEventListener(n,stop);
-    el.addEventListener('contextmenu',e=>{if(e.target.closest('li[data-x],[data-i]'))e.preventDefault()});}
+    el.addEventListener('contextmenu',e=>{if(e.target.closest('li[data-x],li[data-o],[data-i]'))e.preventDefault()});}
   // The finger lifting after a long press must not also check the food or press a button.
   addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);addEventListener('pointerdown',()=>{held=false},true)}
 async function tick(b){
@@ -551,8 +572,11 @@ async function tick(b){
   const sk=(SK?.sal||[]).map(q=>q.join(':'));
   const a=b.dataset.ids.split(' '),n={...eaten(sel)},on=a.every(x=>x in n),AD=dinnerCuts();
   for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=AD[x]?AD[x][0]:full(x);
-  msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n};if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
-    Object.keys(n).length||z.q?await d.set(z):await d.delete()}catch(e){fail()}draw()}
+  const ts={...D['eaten/'+sel]?.ts};for(const x of a)if(on)delete ts[x];else if(sel===today()&&!ts[x])ts[x]=clock();
+  msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
+    Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
+async function closeMeal(i,on){const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
+  try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
   if(view==='gym')return;if(view==='res')return results();if(view==='other')return other();
@@ -673,7 +697,7 @@ const fail=()=>{msg='Not saved. This browser is blocking storage.';undo=null};
 async function put(k,doc){const d=db.doc('weights/'+k);if(doc)await d.set(doc);else await d.delete();if(doc)W[k]=doc;else delete W[k]}
 async function putM(k,v){const d=db.doc('moves/'+k);if(v)await d.set({cal:v});else await d.delete();if(v)M[k]=v;else delete M[k]}
 async function save(){
-  if($('save').disabled)return;if(mode==='o')return setOther(others(sel).concat(od.length?od.map(r=>{const k=r.e?r.c/r.e:1;return r.m&&(r.e||!r.c)?[r.t,r.c,...r.m.map(v=>v*k)]:[r.t,r.c]}):[['Other food',+buf]]),true);
+  if($('save').disabled)return;if(mode==='o')return askMeal(meal=>setOther(others(sel).concat(od.length?od.map(r=>{const k=r.e?r.c/r.e:1;return addedRow(r.t,r.c,r.m&&(r.e||!r.c)?r.m.map(v=>v*k):null,null,0,meal)}):[addedRow('Other food',+buf,null,null,0,meal)]),true,'Added to '+MEAL[meal]+'.'));
   const rm=buf==='',v=parseFloat(buf);
   if(mode==='fat'){
     const old=S.dexa||null,nx={...S};if(rm)delete nx.dexa;else nx.dexa={date:sel,pct:v};
@@ -699,6 +723,8 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
 $('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();if(e.target.closest('#oth')){view='other';mode='o';od=[];os=-1;$('oq').value='';return go(sel)}
+  const c=e.target.closest('[data-close],[data-open]');if(c)return closeMeal(c.dataset.close||c.dataset.open,!!c.dataset.close);
+  const x=e.target.closest('[data-rm]');if(x)return setOther(others(sel).filter((_,k)=>k!==+x.dataset.rm),false);
   const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
 function openGym(){const f=$('gym');if(!f.getAttribute('src'))f.src='../workout/';view='gym';mode='kg';sel=today();buf=null;msg='';undo=null;draw()}
 $('tg').onclick=openGym;
