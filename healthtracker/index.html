@@ -124,6 +124,8 @@ body:not(.other) #of{display:none}
 #ol .r[aria-pressed=true]{background:var(--key);outline:2px solid light-dark(#1c46c9,#7d9bff);outline-offset:-2px}
 #ol .r b{white-space:nowrap}#ol .q b{color:var(--bad)}
 #ol .x{flex:none;width:40px;height:44px;font-size:22px;color:var(--mute)}
+#of{display:flex;flex-direction:column}#of>*{flex:none}#sg{order:5}#sg.typed{order:0}
+#sg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 6px;text-align:left;font-size:17px;border-bottom:1px solid var(--line)}#sg small{font-size:14px;color:var(--mute)}
 #ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
   .warnbox{margin:10px 0;padding:11px 13px;border-radius:10px;font-size:16px;line-height:1.35;background:light-dark(#fce4ef,#43182c);color:light-dark(#8c1049,#ffc4dc)}.warnbox b{font-weight:800}
 #oth small{display:block;font-size:15px;color:var(--mute)}
@@ -154,7 +156,7 @@ body:not(.other) #of{display:none}
 .res .st,.res #cw,.res #pad,.res #read,.res nav button,body:not(.res) #res,.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
-<div class="in" id="of"><textarea id="oq" aria-label="Describe what you ate" placeholder="Or describe it: 2 slices of pizza and a small coffee with milk"></textarea><button id="oe">Estimate calories</button><div id="ow" class="warnbox" role="alert" hidden></div><div id="ol"></div></div>
+<div class="in" id="of"><textarea id="oq" aria-label="Describe what you ate" placeholder="Search or describe: collagen, 2 slices of pizza"></textarea><div id="sg"></div><button id="oe">Estimate calories</button><div id="ow" class="warnbox" role="alert" hidden></div><div id="ol"></div></div>
 <div class="in" id="plan"></div>
 <div class="in" id="res"></div>
 <iframe id="gym" title="Workout"></iframe>
@@ -299,20 +301,43 @@ function other(){
   q.className=v||od.length?'':'empty';q.firstChild.textContent=od.length?num(tot):buf||'---';q.lastChild.textContent='cal';
   const miss=od.findIndex(r=>r.c===null);
   $('save').textContent='Save';$('save').className='';$('save').disabled=busy||(od.length?miss>=0||!od.length:!(+buf>0&&+buf<=5000));
-  n.textContent=msg||(miss>=0?'Type the calories for the food marked ?':od.length?'Estimates. Tap a food to correct it':'Type the calories, or describe the food');
-  warnIn($('ow'),v?warning(+v||0):'');
+  n.textContent=msg||(miss>=0?'Type the calories for the food marked ?':od.length?'Estimates. Tap a food to correct it':'Pick a food, describe it, or type calories');
+  warnIn($('ow'),v?warning(+v||0):'');suggest();
   const l=$('ol');l.textContent='';
   const row=(t,c,cls,on,tap,del)=>{const d=document.createElement('div'),b=document.createElement(tap?'button':'span'),a=document.createElement('span'),e=document.createElement('b'),x=document.createElement('button');
     b.className='r '+cls;if(tap){b.setAttribute('aria-pressed',on);b.onclick=tap}a.textContent=t.charAt(0).toUpperCase()+t.slice(1);e.textContent=c;b.append(a,e);x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove '+t);x.onclick=del;d.append(b,x);l.append(d)};
   od.forEach((r,i)=>row(r.t,r.c===null?'?':num(r.c),r.c===null?'q':'',i===os,()=>{os=os===i?-1:i;buf=null;msg='';draw()},()=>{od.splice(i,1);os=-1;msg='';draw()}));
   if(have.length){const p=document.createElement('p');p.textContent='Saved';l.append(p);have.forEach((r,i)=>{row(String(r[0]),num(+r[1]||0),'',false,null,()=>setOther(have.filter((_,k)=>k!==i),false));l.lastChild.dataset.i=i})}}
+// Foods to pick: his plan's foods with their label numbers, then foods he added before, then the list in foods.js.
+let picks=[];
+const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
+function myFoods(){
+  const ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)],day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
+  for(const id of ids){if(SU[id]||!PL.F[id]||out.some(x=>x.id===id))continue;const t=PL.F[id][0].replace(' (half portion)',''),k=foodKey(t);if(/ or |\+ ?\d|^\d+–/.test(t)||seen.has(k))continue;
+    seen.add(k);out.push({id,t,c:cal0(id),m:D['macro/main']?.m?.[id],in:day.some(x=>foodKey(PL.F[x][0])===k)})}
+  return out.sort((a,b)=>a.in-b.in)}
+function before(){const seen=new Set(['other food']),out=[];
+  for(const k of Object.keys(D).filter(k=>k.startsWith('eaten/')).sort().reverse())for(const r of others(k.slice(6))){const t=String(r[0]),l=t.toLowerCase();if(PL.F[r[5]]||seen.has(l))continue;seen.add(l);out.push({t,c:+r[1]||0,m:r.length>4?r.slice(2,5):null})}
+  return out.slice(0,10)}
+function suggest(){
+  const el=$('sg'),raw=$('oq').value,term=raw.toLowerCase().split(/[,;+\n]| and | with /).pop().replace(/[\d½¼¾⅓⅔.\/]+/g,' ').replace(/\b(an?|the|of|some|half|g|gr|grams?|oz|ounces?|cups?|tbsp|tsp|cans?|scoops?|slices?|pieces?)\b/g,' ').trim();
+  $('oe').hidden=!raw.trim();el.className=raw.trim()?'typed':'';picks=[];
+  if(term){const w=term.split(/\s+/),hit=t=>{const n=t.toLowerCase().split(/[^a-zé]+/);return w.every(x=>n.some(y=>y.startsWith(x)))},have=new Set();
+    picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
+    if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const e=estimate(f.n)[0];if(e&&e.c!==null)picks.push({t:f.n,c:e.c,m:e.m})}}}
+  else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
+  el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
+function pick1(i){
+  const x=picks[i],U=x.id?unitsFor(x.id):unitsOf(x.t,x.c,0);$('oq').blur();
+  openEd({t:x.t,c:x.c,f:1,units:U,btn:'Add',save:(f,u)=>{if(!f)return;$('oq').value='';
+    setOther(others(sel).concat([[textIn(x.t,f,u,U),x.c*f,...(x.m?x.m.map(v=>v*f):[]),...(x.id&&x.m?[x.id,f]:[])]]),false,'Added.')}})}
 function describe(){
   const t=$('oq').value.trim();if(!t){$('oq').focus();return}
   const g=(window.estimate?estimate(t):[]).map(x=>({...x,e:x.c}));$('oq').blur();if(!g.length)return;
   od=od.concat(g);$('oq').value='';os=od.findIndex(r=>r.c===null);buf=null;msg='';draw()}
-async function setOther(list,done){const o=list.map(r=>[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(r.length>4?r.slice(2,5).map(r1x):[])]),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
+async function setOther(list,done,note){const o=list.map(r=>[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(r.length>4?r.slice(2,5).map(r1x):[]),...(r.length>6&&PL.F[r[5]]?[String(r[5]),Math.round(r[6]*1e4)/1e4]:[])]),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
   busy=true;try{const d=store.doc('eaten/'+sel);const q=D['eaten/'+sel]?.q,z={i:n,...(o.length?{o}:{}),...(q?{q}:{}),...(D['eaten/'+sel]?.qu?{qu:D['eaten/'+sel].qu}:{}),...(D['eaten/'+sel]?.s?{s:D['eaten/'+sel].s}:{})};Object.keys(n).length||q?await d.set(z):await d.delete();
-    if(done){view='plan';mode='kg';od=[];os=-1;msg='Other food saved.'}else msg='Removed.';buf=null}catch(e){fail()}
+    if(done){view='plan';mode='kg';od=[];os=-1;msg='Other food saved.'}else msg=note||'Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
 // Food eaten beyond the plan before dinner makes today's dinner smaller by itself, so the day still ends on its calories.
 // Portions a food can shrink to: [calories, text]. The full portion comes first; [0, ''] leaves it out.
@@ -399,7 +424,7 @@ function sodium(){
   if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=ms[ms.length-1]?.[1]||[],o=adjust()?.o||{},late=new Date().getHours()>=15||din.some(x=>x in e);
   let t='salad'in e?-cutNa(left0(sel))*part('salad'):0;
   for(const x in e)if(SU[x])t+=(+SU[x].n?.[10]||0)*part(x);else if(x!=='oth'&&PL.F[x])t+=naFood(x)*part(x);
-  for(const q of others(sel))t+=window.nutrients?.(q[0],+q[1])?.n?.[10]||0;
+  for(const q of others(sel))t+=PL.F[q[5]]?naFood(q[5])*q[6]:window.nutrients?.(q[0],+q[1])?.n?.[10]||0;
   const sh=x=>{const c=cal0(x);return c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1};
   for(const x of ids)if(!(x in e)&&(!late||din.includes(x)))t+=naFood(x)*sh(x);
   const liv=Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200),left=din.filter(x=>!(x in e)),R={sal:[],o:{},t:''};
@@ -457,7 +482,7 @@ function bars4(ms){
     for(const x of ids)if(!(x in e)&&(!late||din.includes(x))){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f)}
     for(const x in SU)if(!(x in e)&&!drink(x)&&sel>=(D['supp/main'].from||''))rest=rest.map((q,i)=>q+(+SU[x].n?.[i]||0)*(cust(x)?.[2]??1))}
   if('salad'in e)mi[10]-=cutNa(left0(sel))*part('salad');
-  for(const o of others(sel)){const x=NU(o[0],+o[1]);addN(x);if(o.length>4)v=add(v,o.slice(2));else if(x)v=add(v,x.m);else no+=+o[1]||0}
+  for(const o of others(sel)){const x=PL.F[o[5]]?{n:vec(o[5]).map(q=>q*o[6])}:NU(o[0],+o[1]);addN(x);if(o.length>4)v=add(v,o.slice(2,5));else if(x)v=add(v,x.m);else no+=+o[1]||0}
   const T=PL.once[sel]?.M||!X?.t?pl:[X.t.p,X.t.c,X.t.f].map(Number),L=[['Calories',sum(e),all,'','#e8794c',1]];
   if(X)L.push(['Protein',v[0],T[0],'g','#4fae67',0],['Net carbs',v[1],T[1],'g','#3fa9bd',1],['Fat',v[2],T[2],'g','#a06cc0',1]);
   const ret=su[5]+others(sel).filter(o=>/liver/i.test(o[0])).reduce((a,o)=>a+(NU(o[0],+o[1])?.n[5]||0),0); // the vitamin A limit is for supplements and liver, not for the kind in vegetables
@@ -493,7 +518,7 @@ function plan(){
 let ed=null;
 function openEd(o){
   const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===o.u)),f=o.f;c.id='ed';
-  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div><button id="es">Save</button><div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
+  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div><button id="es">${o.btn||'Save'}</button><div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
   const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('#es').disabled=!(f>=0&&f<=(o.max||20))};
   const close=()=>{c.remove();ed=null};
@@ -511,7 +536,7 @@ function editFood(x){
   const c=cal0(x),v=cust(x)?.[2]??(c?(x in eaten(sel)?eaten(sel)[x]:adjust()?.o[x]?.[0]??c)/c:1);
   openEd({t:PL.F[x][0],c,f:v,units:unitsFor(x),u:D['eaten/'+sel]?.qu?.[x],save:put,reset:cust(x)?()=>put(null):null})}
 function editOther(i){const h=others(sel),r=h[i];if(!r)return;
-  const U=unitsOf(String(r[0]),+r[1],0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,save:(f,u)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...z.slice(2).map(v=>v*f)]:z):h.filter((_,k)=>k!==i),false)})}
+  const U=unitsOf(String(r[0]),+r[1],PL.F[r[5]]?ownG(r[5])*r[6]:0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,save:(f,u)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...z.slice(2,5).map(v=>v*f),...(z.length>6?[z[5],z[6]*f]:[])]:z):h.filter((_,k)=>k!==i),false,f&&'Changed.')})}
 {let tm=0,at=null,held=false;const stop=()=>{clearTimeout(tm);tm=0};
   for(const id of['plan','ol']){const el=$(id);
     el.addEventListener('pointerdown',e=>{stop();held=false;const li=e.target.closest(id==='plan'?'li[data-x]':'[data-i]');if(!li||e.button>0||e.target.closest('.x:not(li)'))return;at=[e.clientX,e.clientY];
@@ -680,7 +705,7 @@ $('tg').onclick=openGym;
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
-$('oe').onclick=describe;
+$('oe').onclick=describe;$('oq').addEventListener('input',suggest);
 $('tr').onclick=()=>{view='res';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
 addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||view==='plan'||view==='gym'||view==='res'||e.metaKey||e.ctrlKey||e.altKey)return;
