@@ -112,8 +112,8 @@ body:not(.other) #of{display:none}
 #ol .x{flex:none;width:40px;height:44px;font-size:22px;color:var(--mute)}
 #ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
 #oth small{display:block;font-size:15px;color:var(--mute)}
-#wk,#oth{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
-#wk{border-bottom:1px solid var(--line)}#oth{border-top:1px solid var(--line);margin-top:12px}
+#wk,#oth,#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
+#wk,#todo{border-bottom:1px solid var(--line)}#oth{border-top:1px solid var(--line);margin-top:12px}
 #wk small{display:block;font-size:15px;color:var(--mute)}#wk b,#oth b{font-weight:800}
 .go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
 #wr{padding:4px 0 10px;border-bottom:1px solid var(--line)}
@@ -194,12 +194,10 @@ function goal(){
   return S.goalLow?{lo:S.goalLow,hi:S.goalHigh}:null}
 const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date===sel?S.dexa.pct:undefined);
 
-// Morning opens on the weight until it is saved, 8 pm on opens on today's Move, and the rest of the day on the plan.
+// Always opens on the plan. What is still missing (morning weight, evening Move) is a line there.
 let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
-function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;const h=new Date().getHours(),k=calDay();
-  if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]){mode='cal';sel=k;view='move'}
-  else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
+function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;mode='kg';sel=today();view=Object.keys(D).length?'plan':''}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
 const mealsOf=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
   return o.M||[['Meal 1',[...pk(d.m),...PL.D1],d.m.length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],d.d.length]]};
@@ -239,6 +237,9 @@ const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' ca
 // The workout app asks this which kind of training today's plan calls for.
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[(PL.once[today()]?.w||PL.week[new Date().getDay()].w).t]||'';
 function paintLog(){
+  const z=$('todo'),h=new Date().getHours(),t=today();
+  if(z){const w=sel===t&&h>=4&&h<12&&!W[t],k=calDay(),m=sel===t&&(h>=20||h<4)&&!M[k];z.hidden=!(w||m);
+    if(w||m){z.innerHTML='<b></b><span class="go">Add</span>';z.firstChild.textContent=w?'Morning weight':'Move calories';z.onclick=()=>$(w?'tw':'tm').click()}}
   const b=$('wk'),o=$('oth');if(!b)return;const g=gymDay(sel),x=Number(eaten(sel).oth)||0;
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):'Workout';m.textContent=w?line(w):'';a.append(t,m)}
@@ -299,7 +300,7 @@ function plan(){
     $('plan').dataset.k=sel+fut;$('plan').scrollTop=0;
     const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${num(a.reduce((t,x)=>t+(+PL.F[x][1]||0),0))}</span></button>`;
     const row=(x,b)=>`<li${b?' class="x"':''}>${x==='salad'?`<details><summary>Salad</summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(PL.F[x][0])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="wr" hidden></div>'+(fut?'':'<button id="wk"></button>')+ms.map(([h,a,n])=>`<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')+(fut?'':'<button id="oth"></button>')}
+    $('plan').innerHTML='<div id="bars"></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><button id="wk"></button>')+ms.map(([h,a,n])=>`<h2><span>${esc(h)}</span>${pill(a,esc('Ate all of '+h))}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')+(fut?'':'<button id="oth"></button>')}
   bars4(ms);review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
