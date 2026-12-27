@@ -77,10 +77,12 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 <style>
 #plan{flex:1;overflow-y:auto;padding-block:4px 16px}
 #plan h2{font-size:20px;font-weight:800;margin:10px 0 0}
-#bars{display:grid;gap:9px;padding:10px 0 12px;border-bottom:1px solid var(--line)}
-#bars>div{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:15px;line-height:1.25}#bars b{font-weight:800}#bars .b{color:var(--bad)}
-#bars i{grid-column:1/3;height:11px;border-radius:6px;background:var(--key);overflow:hidden}#bars s{display:block;height:100%;border-radius:6px}
-#plan #bars p{margin:0;font-size:14px}
+#bars{padding:8px 0 9px;border-bottom:1px solid var(--line)}#bars .g{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px}
+#bars .g>div{display:grid;grid-template-columns:1fr auto;gap:2px 4px;font-size:13.5px;line-height:1.25;white-space:nowrap;min-width:0}#bars b{font-weight:800}#bars .b{color:var(--bad)}
+#bars i{grid-column:1/3;height:7px;border-radius:4px;background:var(--key);overflow:hidden}#bars s{display:block;height:100%;border-radius:4px}
+#bars .mi{margin-top:9px;gap:3px 16px}#bars .mi>div{grid-template-columns:72px 1fr 36px;align-items:center;gap:6px}#bars .mi i{grid-column:auto;height:5px}#bars .mi b{text-align:right}
+#bars .df{font-size:15px;margin-bottom:6px}#bars .ok{color:var(--good)}
+#plan #bars p{margin:6px 0 0;font-size:12.5px;line-height:1.3}
 #plan ul{list-style:none;margin:0;padding:0;font-size:16px;line-height:1.25}
 #plan li{padding:7px 0;border-top:1px solid var(--line)}
 #plan li:first-child{border-top:0}
@@ -264,6 +266,8 @@ function review(){
   const e=days.map(k=>sum(eaten(k))).filter(x=>x>=800),m=days.map(k=>M[k]).filter(Boolean),q=[];
   if(e.length)q.push(num(Math.round(av(e)/10)*10)+' eaten');if(m.length&&S.rest)q.push(num(Math.round((av(m)+S.rest)/10)*10)+' burned');
   if(q.length)L.push('Calories a day: '+q.join(', '));
+  const ds=days.map(k=>sum(eaten(k))>=800&&M[k]?deficit(k):null).filter(Boolean).map(d=>d.v);
+  if(ds.length>2){const a=Math.round(av(ds)/10)*10;L.push(a<0?'Surplus: '+num(-a)+' cal a day':'Deficit: '+num(a)+' cal a day, about '+f1(a*7/7700)+' kg of fat a week')}
   const g=gyms().filter(x=>x.date>=a&&x.date<=sel&&x.cat!=='walk'&&x.cat!=='burpee'),t=g.reduce((x,y)=>x+(+y.dur||0),0),bp=g.map(x=>+x.bavg).filter(Boolean);
   L.push('Workouts: '+g.length+(PL.train?' of '+PL.train:'')+(t?', '+t+' min':'')+(bp.length?', '+Math.round(av(bp))+' average BPM':''));
   el.innerHTML='<h2>Your week</h2><ul></ul>';for(const x of L){const i=document.createElement('li');i.textContent=x;el.lastChild.append(i)}el.hidden=false}
@@ -305,15 +309,29 @@ function warning(extra=0){
   if(one){cut=[one];t=cal(one)}else for(const x of c){if(t>=over||cut.length>2)break;cut.push(x);t+=cal(x)}
   return'<b>You are eating too much for today.</b> With the rest of your plan you would reach '+num(end)+' of '+num(B)+' cal, '+pc(end)+'.'+(cut.length?' Leave out: '+cut.map(x=>esc(PL.F[x][0])+' ('+cal(x)+')').join(', ')+(t>=over?', and you are back on budget.':'. You would still be '+num(end-t-B)+' over.'):'')}
 const warnIn=(el,t)=>{if(el){el.innerHTML=t;el.hidden=!t}};
+// Calories burned (resting + Move) minus eaten. Before today's Move is entered it is expected: usual Move, and the rest of the plan eaten.
+const moveAvg=()=>{const a=Object.keys(M).filter(k=>k<today()).sort().slice(-7).map(k=>M[k]);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0};
+function deficit(k){
+  if(!S.rest||k>today())return null;const e=eaten(k),n=sum(e);
+  if(M[k])return n?{v:S.rest+M[k]-n,out:S.rest+M[k],n}:null;
+  const u=moveAvg();if(k!==today()||!u)return null;
+  return{v:Math.round((S.rest+u-n-mealsOf(k).flatMap(x=>x[1]).reduce((t,x)=>t+(x in e?0:+PL.F[x]?.[1]||0),0))/10)*10,est:true}}
+const defWord=d=>(d.v<0?'Surplus':'Deficit')+' '+(d.est?'about ':'')+num(Math.abs(Math.round(d.v)))+' cal';
 // Bars for the day: eaten against the target. Foods' protein, net carbs and fat, and the targets, come with the private data: macro/main {m: {id: [p, c, f]}, t: {p, c, f}}.
+// Under them, the main vitamins and minerals, worked out by foods.js from the foods' names. Amounts for a day: NIH, men.
+const MIN=[['Magnesium',420],['Vitamin A',900,5],['Potassium',3400],['Vitamin C',90,6],['Calcium',1000],['Vitamin D',15,7],['Iron',8],['Vitamin E',15,8],['Zinc',11],['Vitamin B12',2.4,9]].map(([n,t,i],k)=>[n,t,i??k/2]);
 function bars4(ms){
   const X=D['macro/main'],m=X?.m||{},ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
   const add=(a,b)=>a.map((v,i)=>v+(+b?.[i]||0)),pl=ids.reduce((a,x)=>add(a,m[x]),[0,0,0]);
   let v=Object.keys(e).filter(x=>x!=='oth').reduce((a,x)=>add(a,m[x]),[0,0,0]),no=0;
-  for(const o of others(sel))o.length>4?v=add(v,o.slice(2)):no+=+o[1]||0;
-  const T=PL.once[sel]?.M||!X?.t?pl:[X.t.p,X.t.c,X.t.f].map(Number),L=[['Calories',sum(e),all,'cal','#e8794c',1]];
+  let mi=Array(10).fill(0);const NU=window.nutrients||(()=>null),addN=x=>{if(x)mi=mi.map((q,i)=>q+x.n[i])};
+  for(const x of Object.keys(e))if(x!=='oth'&&PL.F[x])addN(NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10));
+  for(const o of others(sel)){const x=NU(o[0],+o[1]);addN(x);if(o.length>4)v=add(v,o.slice(2));else if(x)v=add(v,x.m);else no+=+o[1]||0}
+  const T=PL.once[sel]?.M||!X?.t?pl:[X.t.p,X.t.c,X.t.f].map(Number),L=[['Calories',sum(e),all,'','#e8794c',1]];
   if(X)L.push(['Protein',v[0],T[0],'g','#4fae67',0],['Net carbs',v[1],T[1],'g','#3fa9bd',1],['Fat',v[2],T[2],'g','#a06cc0',1]);
-  $('bars').innerHTML=L.map(([n,a,t,u,c,cap])=>{const q=t?Math.round(a/t*100):0;return`<div><span><b>${n}</b> ${num(Math.round(a))} / ${num(Math.round(t))} ${u}</span><b class="${cap&&q>105?'b':''}">${q}%</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i></div>`}).join('')+(no&&X?`<p>${num(no)} cal have no protein, carbs or fat details</p>`:'')}
+  const df=deficit(sel);
+  $('bars').innerHTML=(df?`<div class="df"><b class="${df.v<0?'b':'ok'}">${defWord(df)}</b> ${df.est?'if you follow the plan':'burned '+num(df.out)+', ate '+num(df.n)}</div>`:'')+'<div class="g">'+L.map(([n,a,t,u,c,cap])=>{const q=t?Math.round(a/t*100):0;return`<div><span><b>${n}</b> ${num(Math.round(a))}/${num(Math.round(t))}${u&&' '+u}</span><b class="${cap&&q>105?'b':''}">${q}%</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i></div>`}).join('')+'</div><div class="g mi">'+
+    MIN.map(([n,t,i])=>{const q=Math.round(mi[i]/t*100);return`<div><span>${n.replace('Vitamin','Vit.')}</span><i><s style="width:${Math.min(q,100)}%;background:${i<5?'#7d8bd9':'#e0a63a'}"></s></i><b>${q}%</b></div>`}).join('')+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:'')}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
   const w=(PL.once[sel]||{}).w||PL.week[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today();
@@ -359,6 +377,7 @@ function draw(){
     else if(buf!==null)m=buf&&!ok&&buf.length>3?'Check the number':'';
     else if(sv!==undefined)m=W[sel].skip?'Not counted in averages':'Saved';
     else m=Object.keys(D).length?'Type your weight':'Nothing here yet. Tap Results, then Add results.'}
+  if(!msg&&mode==='kg'&&buf===null){const d=deficit(sel);if(d&&!d.est)m=(sv!==undefined?m+' · ':'')+defWord(d)}
   n.append(m);
   if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=doUndo;n.append(' ',u)}
   stats();chart()}
@@ -408,8 +427,8 @@ function chart(){
   const x0=S.start?S.start.date:ks[0]||t,x1=[add(t,7),add(x0,30)].sort().pop();
   const vals=ks.map(k=>W[k].kg).concat(S.start?S.start.kg:[],g?[g.lo,g.hi]:[]);
   if(!vals.length){el.innerHTML='';return}
-  const lo=Math.min(...vals)-1.2,hi=Math.max(...vals)+2,T=4,B=h-22;
-  const X=k=>8+diff(x0,k)/diff(x0,x1)*(w-16),Y=v=>T+(v-lo)/(hi-lo)*(B-T); // lighter = higher
+  const lo=Math.min(...vals)-1.2,hi=Math.max(...vals)+2,T=4;
+  const X=k=>8+diff(x0,k)/diff(x0,x1)*(w-16),B0=h-22,DF=Object.keys(M).filter(k=>k>=x0&&k<=t).map(k=>[k,deficit(k)]).filter(q=>q[1]&&!q[1].est),B=DF.length?B0-50:B0,Y=v=>T+(v-lo)/(hi-lo)*(B-T); // lighter = higher
   let o='';
   if(g){const y1=Y(g.lo-(g.lo===g.hi?.5:0)),y2=Y(g.hi+(g.lo===g.hi?.5:0));
     o+=`<rect x="0" y="${y1}" width="${w}" height="${Math.max(y2-y1,20)}" rx="4" fill="var(--goodbg)"/><text x="8" y="${(y1+Math.max(y2,y1+20))/2+5}" fill="var(--good)">Goal ${g.lo===g.hi?f1(g.lo):g.lo+'–'+g.hi} kg</text>`}
@@ -422,9 +441,13 @@ function chart(){
   if(pts.length>1)o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
   const many=ks.length>60;
   for(const k of ks)if(k>=x0)o+=`<circle cx="${X(k)}" cy="${Y(W[k].kg)}" r="${k===sel?5.5:many?2:3.5}" fill="${W[k].skip?'var(--bg)':k===sel?'var(--ink)':'var(--mute)'}" stroke="var(--mute)" stroke-width="${W[k].skip?2:0}"/>`;
+  // Daily deficit under the weights, on the same dates. Green is a deficit, pink a surplus.
+  if(DF.length){const mx=Math.max(1000,...DF.map(q=>Math.abs(q[1].v))),bw=Math.max(2,Math.min(12,(w-16)/diff(x0,x1)-2)),f=DF.filter(q=>q[1].n>=800),a=f.length?Math.round(f.reduce((s,q)=>s+q[1].v,0)/f.length/10)*10:null;
+    for(const[k,d]of DF){const H=Math.max(2,Math.abs(d.v)/mx*28);o+=`<rect class="db" x="${X(k)-bw/2}" y="${B0-H}" width="${bw}" height="${H}" rx="2" fill="${d.v<0?'var(--bad)':'var(--good)'}" opacity="${k===sel?1:.6}"/>`}
+    o+=`<text x="${w}" y="${B0-33}" text-anchor="end" fill="var(--mute)">${a===null?'Daily deficit':a<0?'Surplus '+num(-a)+' cal a day':'Deficit '+num(a)+' cal a day'}</text>`}
   o+=`<text x="0" y="${h-4}" fill="var(--mute)">${short(x0)}</text><text x="${w}" y="${h-4}" text-anchor="end" fill="var(--mute)">${short(x1)}</text>`;
   el.innerHTML=o;
-  el.onclick=e=>{const px=e.clientX-el.getBoundingClientRect().left;let b=null,d=30;for(const k of ks){const q=Math.abs(X(k)-px);if(q<d){d=q;b=k}}if(b){mode='kg';go(b)}}}
+  el.onclick=e=>{const px=e.clientX-el.getBoundingClientRect().left;let b=null,d=30;for(const k of [...ks,...DF.map(q=>q[0])]){const q=Math.abs(X(k)-px);if(q<d){d=q;b=k}}if(b){mode='kg';go(b)}}}
 
 function go(k){sel=view!=='plan'&&k>today()?today():k;buf=null;sure=false;msg='';undo=null;draw()}
 function press(k){
