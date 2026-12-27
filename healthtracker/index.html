@@ -227,8 +227,8 @@ let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;mode='kg';sel=today();view=Object.keys(D).length?'plan':''}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
-const mealsOf=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
-  return o.M||[['Meal 1',[...pk(d.m),...PL.D1],d.m.length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],d.d.length]]};
+const mealsOf=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
+  return o.M||[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...pk(d.d),...(o.e||PL.D2)],pk(d.d).length]]};
 // Results. Only names and usual limits live here; the numbers are saved on the device. [key, name, unit, low, high]
 const SCAN=[['bf','Body fat','%'],['fat','Fat','kg'],['lean','Lean mass','kg'],['vat','Visceral fat','lb',0,1],['trunk','Trunk fat','%'],['ag','Belly to hip fat ratio','',0,1],['kg','Weight','kg'],['t','Bone density','',-1,999]];
 const LAB=[['ldl','LDL','mg/dL',0,99],['a1c','A1c','%',0,5.6],['glu','Fasting glucose','mg/dL',65,99],['hdl','HDL','mg/dL',40,999],['tg','Triglycerides','mg/dL',0,149],['tc','Total cholesterol','mg/dL',0,199],['nhdl','Non-HDL cholesterol','mg/dL',0,129],['lpa','Lipoprotein(a)','nmol/L',0,74]];
@@ -352,7 +352,7 @@ function adjust(extra=0){
   if(over<50||!left.length)return R;
   // Cheapest change first: carbs and extras, then avocado and oil, then the second protein, and the main protein last, never under half.
   const m=D['macro/main']?.m||{},P=x=>m[x]?.[0]||0,main=din.filter(x=>x!=='salad').sort((a,b)=>P(b)-P(a)||cal0(b)-cal0(a))[0];
-  const w=x=>x===main?4:x==='salad'?1.5:P(x)*100/(cal0(x)||1)>=8?2.2:cal0(x)<40||/zucchini|vegetable|broccoli/i.test(PL.F[x][0])?3:1;
+  const w=x=>x===main?4:x==='salad'?1.5:P(x)>=13||P(x)*100/(cal0(x)||1)>=8?2.2:cal0(x)<40||/zucchini|vegetable|broccoli/i.test(PL.F[x][0])?3:1;
   let best=null;const L=left.map(x=>portions(x,x===main).map(p=>({x,p,cut:full(x)-p[0],cost:p[0]===full(x)?0:15+w(x)*(full(x)-p[0])})));
   const go=(i,cut,cost,a)=>{if(i===L.length){const ok=cut>=over-25,k=[ok?0:1,ok?cost:-cut,cost];if(!best||k[0]<best.k[0]||k[0]===best.k[0]&&(k[1]<best.k[1]||k[1]===best.k[1]&&k[2]<best.k[2]))best={k,a,cut};return}
     for(const q of L[i])go(i+1,cut+q.cut,cost+q.cost,q.cut?[...a,q]:a)};go(0,0,0,[]);
@@ -395,7 +395,7 @@ function sodium(){
     if(no.length)say.push('no '+no.join(', no ')+' in the salad');if(half.length)say.push('only '+half.join(' and ')+(no.length?'':' in the salad'))}
   // Up to about 5% over is fine; past that, the next saltiest foods.
   if(end>2415){const P=x=>D['macro/main']?.m?.[x]?.[0]||0,main=din.filter(x=>x!=='salad').sort((a,b)=>P(b)-P(a)||cal0(b)-cal0(a))[0];
-    for(const x of left.filter(x=>x!=='salad'&&x!==main&&!cust(x)&&naFood(x)*sh(x)>=150).sort((a,b)=>naFood(b)-naFood(a))){if(end<=2415)break;
+    for(const x of left.filter(x=>x!=='salad'&&x!==main&&!cust(x)&&naFood(x)*sh(x)>=200).sort((a,b)=>naFood(b)-naFood(a))){if(end<=2415)break;
       const c=cal0(x),now=o[x]?.[0]??c,ps=portions(x).filter(p=>p[0]<now),p=ps.find(p=>end-naFood(x)*(now-p[0])/c<=2415)||ps[ps.length-1];if(!p)continue;
       R.o[x]=p;end-=naFood(x)*(now-p[0])/c;say.push(p[0]?p[1]:'no '+plainName(PL.F[x][0]))}
     if(end>2530&&left.includes(main)&&naFood(main)*sh(main)>=400)say.push('fresh chicken or fish instead of '+plainName(PL.F[main][0])+' if you can')}
