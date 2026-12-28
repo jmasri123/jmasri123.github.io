@@ -715,9 +715,10 @@ function burn(){
   if(l){let s=0,c=0;for(let i=0;i<7;i++){const m=M[add(l,-i)];if(m){s+=m;c++}}a=s/c}
   $('ma').textContent=a?num(Math.round(a)):'–';$('mb').textContent=a&&S.rest?num(Math.round((S.rest+a)/10)*10):'–';
   // Checked food: average of the last 7 finished days that were really logged.
-  let q=0,z=0;for(let i=1;i<=7;i++){const d=add(today(),-i),t=PL.count&&d>=PL.count?sum(eaten(d)):0;if(t>=800){q+=t;z++}}
+  let q=0,z=0;for(let i=1;i<=7;i++){const d=add(today(),-i),t=sum(eaten(d));if(t>=800){q+=t;z++}}
   const k=lastKey(),f=k?food(k):{},e=z?Math.round(q/z/10)*10:f.ate;
-  $('me').textContent=e?num(e):'–';$('mes').textContent=z&&f.ate?'eaten, '+num(f.ate)+' by weight':'eaten a day'}
+  const one=e?0:sum(eaten(sel)); // no full day yet: what was eaten on the day shown
+  $('me').textContent=e||one?num(e||one):'–';$('mes').textContent=z&&f.ate?'eaten, '+num(f.ate)+' by weight':one?'eaten this day':'eaten a day'}
 function bars(el,w,h){
   const n=14,t=today(),v=[...Array(n)].map((_,i)=>add(t,i-n+1)),B=h-22,mx=Math.max(900,...v.map(k=>M[k]||0))*1.12,g=(w+6)/n;let o='';
   v.forEach((k,i)=>{const m=M[k],x=i*g,y=B-(m||0)/mx*(B-4),on=k===sel;
