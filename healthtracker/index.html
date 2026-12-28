@@ -367,6 +367,15 @@ function weekOf(end){
   return{days,food,av,both,kg:kg(days),kg0:kg(days.map(k=>add(k,-7))),gym:gyms().filter(x=>x.date>=days[0]&&x.date<=end&&x.cat!=='burpee').sort((a,b)=>a.date<b.date?-1:1),sauna:days.map(k=>+D['sauna/'+k]?.min||0).filter(Boolean)}}
 const RICH=['pumpkin seeds, spinach, black beans, almonds','beans, potatoes, spinach, banana, avocado','yogurt, sardines with bones, kefir, tofu','lentils, beef, sardines, spinach','beef, oysters, pumpkin seeds, chickpeas','sweet potato, carrots, spinach','bell pepper, kiwi, orange, broccoli','mackerel, sardines, salmon, eggs','almonds, sunflower seeds, avocado, olive oil','fish, beef, eggs, yogurt'],UNIT=['mg','mg','mg','mg','mg','mcg','mg','mcg','mg','mcg','mg','g','g'];RICH[12]='lentils, beans, raspberries, chia seeds, avocado';
 const saturday=k=>add(k,6-dt(k).getDay());
+// Unscheduled food of a week: how many times (foods within 45 minutes are one time), on how many days, its calories, the usual hour and the foods.
+function extraWeek(days){
+  const mi=t=>{const[h,m]=t.split(':');return h*60+ +m},R={n:0,days:0,cal:0,at:'',top:[]},T=[],F=new Map;
+  for(const k of days){const l=others(k).filter(o=>rowMeal(o)===3);if(!l.length)continue;R.days++;let last=null;
+    for(const t of l.map(o=>o[8]?mi(o[8]):null).sort((a,b)=>(a??-1)-(b??-1))){if(last===null||t===null||t-last>45){R.n++;if(t!==null)T.push(t)}if(t!==null)last=t}
+    if(l.some(o=>!o[8])){const u=l.filter(o=>!o[8]).length;R.n-=u-1;if(u<l.length)R.n--} // no time kept, as for food added to a past day: with the rest of that day
+    for(const o of l){R.cal+=+o[1]||0;const f=bare(plainName(String(o[0]))).toLowerCase()||String(o[0]),q=foodKey(String(o[0])).replace(/boiled ?/,'')||f;F.set(q,[F.get(q)?.[0]||f,(F.get(q)?.[1]||0)+1])}}
+  if(T.length>2){T.sort((a,b)=>a-b);const m=T[T.length-1>>1];if(T.filter(t=>Math.abs(t-m)<=90).length*3>=T.length*2)R.at=hour12(String(Math.round(m/60)%24).padStart(2,'0')+':00').replace(':00','')}
+  R.top=[...F.values()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([f,n])=>f+(n>1?' ×'+n:''));return R}
 // Rows of the report: [name, note, value, share, good]. The page and the copied text both come from here.
 function weekRows(end){
   const w=weekOf(end),T=D['macro/main']?.t||{},r=v=>num(Math.round(v)),n=w.food.length,G=[];
@@ -375,6 +384,8 @@ function weekRows(end){
   const E=[];if(n)E.push(['Eaten',n<7?n+' days':'',r(w.food.reduce((t,d)=>t+d.cal,0)),'',null]);
   if(w.both.length){const o=w.both.reduce((t,d)=>t+d.out,0),v=w.both.reduce((t,d)=>t+d.v,0),nb=w.both.length;E.push(['Burned','resting + Move, '+nb+(nb>1?' days':' day'),r(o),'',null],[v<0?'Surplus':'Deficit',nb<7?`the ${nb>1?nb+' days':'day'} with food and Move`:'about '+f1(Math.abs(v)/7700)+' kg of fat',r(Math.abs(v)),'',v>=0])}
   if(w.kg)E.push(['Average weight',w.kg0?sg(r1(w.kg-w.kg0))+' kg from the week before':'',f1(w.kg)+' kg','',null]);if(E.length)G.push(['Calories, the week',E]);
+  const x=extraWeek(w.days),x0=extraWeek(w.days.map(k=>add(k,-7))),tm=v=>v+(v===1?' time':' times');
+  if(n||x.n)G.push(['Unscheduled food, the week',x.n?[['Between meals',[x.days+(x.days>1?' days':' day'),x.at&&'mostly around '+x.at,x0.n&&tm(x0.n)+' the week before'].filter(Boolean).join(', '),tm(x.n),'',null],['Calories',x.top.join(', '),r(x.cal),n?Math.round(x.cal/w.days.reduce((t,k)=>t+sum(eaten(k)),0)*100)+'%':'',null]]:[['None',x0.n?tm(x0.n)+' the week before':'','','',true]]]);
   if(n){const L=[...MIN,...LIM].map(([nm,t,i])=>{const v=w.av(d=>d.n[i]),x=Math.round(v/t*100),lim=isLim(i)?v>TOP[i]:i===0?w.av(d=>d.su[0])>350:i===5?w.av(d=>d.su[5]+d.liver)>TOP[5]:v>TOP[i],low=!isLim(i)&&x<90,u=UNIT[i],a=t-v;
       return{x,i,row:[nm,isLim(i)?(lim?'over the limit: less '+(i===10?'kimchi, canned fish and salt':'butter, cheese, croissants and fatty meat'):`limit ${num(t)} ${u}`):lim?'over the safe limit: take less of the supplement':low?`short ${a<10?r1(a):r(a)} ${u} a day: ${RICH[i]}`:`goal ${r(t)===num(t)?num(t):t} ${u}`,(v<10?r1(v):r(v))+' '+u,x+'%',!(low||lim)]}});
     L.sort((a,b)=>isLim(a.i)-isLim(b.i)||a.row[4]-b.row[4]||a.x-b.x);G.push(['Vitamins, minerals, fiber and limits, a day',L.map(x=>x.row)])}
