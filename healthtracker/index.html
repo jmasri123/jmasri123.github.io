@@ -486,17 +486,18 @@ function portions(x,main){
   if(!main)out.push([0,'']);return out}
 const plainName=t=>t.replace(/^[\d¼½¾.]+ ?(g|cup|cans?|tbsp)?\b ?/,'').replace(/\b(COOKED|RAW|DRY) |\s*\(.*?\)/g,'');
 // Protein left out of a closed Meal 1 moves to dinner: one or two of its lean protein foods get bigger, within the calories the skipped food freed. Under MINP grams it is let go.
+// Red meat grows last, for its saturated fat. Only foods already in that dinner are used.
 // Portions a food can grow to: [calories, text, share]. By 10 g, by ¼ cup, or by half a can.
 const MINP=5,prot=x=>+D['macro/main']?.m?.[x]?.[0]||0;
 function grow(x){
   const c=cal0(x),a=x==='salad'||!c||prot(x)<13?null:amount(PL.F[x][0]);if(!a)return[];const{u,v}=a.units[0],st=u==='g'?10:/^cup/.test(u)?.25:/^can/.test(u)?.5:0,out=[];
-  if(st)for(let k=1;st*k<=(u==='g'?v*.5:/^cup/.test(u)?.5:1);k++){const f=(v+st*k)/v;out.push([Math.round(c*f/5)*5,scaled(PL.F[x][0],f),f])}return out}
+  if(st)for(let k=1;st*k<=(u==='g'?v*.5:/^cup/.test(u)?.75:1);k++){const f=(v+st*k)/v;out.push([Math.round(c*f/5)*5,scaled(PL.F[x][0],f),f])}return out}
 function makeUp(R,ms,e,din){
   if(ms.length<2||!shut(1))return R;const M=ms[0][1].filter(x=>!SU[x]),miss=M.map(x=>[x,prot(x)*(1-(x in e?part(x):0))]).filter(q=>q[1]>0),lost=miss.reduce((t,q)=>t+q[1],0);
   // Food added during the day and dinner portions already made bigger count toward it.
   const got=others(sel).reduce((t,o)=>t+(PL.F[o[5]]?prot(o[5])*o[6]:o[2]!=null?+o[2]:window.nutrients?.(o[0],+o[1])?.m[0]||0),0)+M.reduce((t,x)=>t+(x in e?Math.max(0,part(x)-1)*prot(x):0),0)+din.reduce((t,x)=>t+Math.max(0,(x in e?part(x):cust(x)?.[2]??1)-1)*prot(x),0),need=lost-got;
   if(need<MINP||!R.left.length)return R;
-  const room=Math.max(0,R.B-R.end)+25,L=R.left.filter(x=>!cust(x)).flatMap(x=>grow(x).map(p=>{const f=p[2]-1,n=D['macro/main']?.n?.[x]||[];return{x,p,g:f*prot(x),c:p[0]-cal0(x),k:f*(naFood(x)/100+(+n[11]||0)*5)+(/^[\d¼½¾]+ cans?\b/.test(PL.F[x][0])?15:0)+8}}));
+  const room=Math.max(0,R.B-R.end)+35,L=R.left.filter(x=>!cust(x)).flatMap(x=>grow(x).map(p=>{const f=p[2]-1,n=D['macro/main']?.n?.[x]||[];return{x,p,g:f*prot(x),c:p[0]-cal0(x),k:f*(naFood(x)/100+(+n[11]||0)*5)+(/^[\d¼½¾]+ cans?\b/.test(PL.F[x][0])?15:0)+(/beef|broil|steak|lamb/i.test(PL.F[x][0])?20+f*prot(x)*4:0)+8}}));
   let best=null;const go=l=>{const g=l.reduce((t,q)=>t+q.g,0),c=l.reduce((t,q)=>t+q.c,0);if(c>room)return;const v=Math.max(0,need-g)*10+Math.max(0,g-need)*3+l.reduce((t,q)=>t+q.k,0);if(!best||v<best.v)best={v,l,g,c}};
   go([]);L.forEach((a,i)=>{go([a]);for(const b of L.slice(i+1))if(b.x!==a.x)go([a,b])});
   for(const q of best.l)R.o[q.x]=q.p;R.end+=best.c;R.mk={l:best.l,short:need-best.g,miss:miss.filter(q=>q[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3)};return R}
