@@ -105,9 +105,16 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #plan h2{display:flex;justify-content:space-between;align-items:center}
 #plan li:has(.ck){display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}
 #plan li>:first-child{flex:1}
-#plan .tm{font-size:15px;font-weight:400;color:var(--mute);margin-left:8px}#plan h2.cl{min-height:52px;border-bottom:1px solid var(--line);gap:12px}#plan h2.cl span{flex:1}#plan h2.cl b{color:var(--good)}#plan h2.cl .go{font-size:17px;font-weight:600;min-height:44px}
+#plan .tm{font-size:15px;font-weight:400;color:var(--mute);margin-left:8px}
 #plan li.ad{display:flex;align-items:center;padding:0;min-height:41px}#plan li.ad b{font-weight:700;color:var(--good)}#plan li .x{width:40px;height:41px;font-size:22px;color:var(--mute);text-align:right;padding-right:7px}
-#plan .done{width:100%;height:44px;margin:8px 0 6px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px}
+#plan .meal{border:1px solid var(--line);border-radius:16px;margin:12px 0 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}#plan .meal.off{background:light-dark(#e6e8f0,#1d222b)}
+#plan .meal header{display:flex;align-items:stretch;background:none;color:inherit;padding:0}
+#plan .ad1{flex:none;width:44px;font-size:34px;font-weight:400;line-height:1;color:var(--good)}
+#plan .mh{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:64px;padding:8px 10px 8px 0;text-align:left}#plan .mh:first-child{padding-left:14px}
+#plan .mh b{font-size:20px;font-weight:800}#plan .mh span{min-width:0}#plan .mh small{display:block;font-size:13.8px;font-weight:400;color:var(--mute);letter-spacing:-.015em}#plan .mh small.tm{display:inline;font-size:15px}
+#plan .mh svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}#plan .mh[aria-expanded=true] svg{transform:rotate(180deg)}
+#plan .mb{padding:0 14px 10px;border-top:1px solid var(--line)}#plan .mf{display:flex;gap:8px}#plan .mf:empty{display:none}#plan .mf button{flex:1;height:44px;margin-top:8px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px;color:var(--ink)}#plan .off .mf button{background:var(--bg)}
+#plan .ck.all{justify-content:center}#plan .ck.all i{order:0;width:21px;height:21px}#plan .ck.all[aria-pressed=true]{color:var(--good)}
 .ck{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:84px;height:40px;padding:0;font-size:15px;font-weight:600;color:var(--mute)}
 .ck i{order:2;width:25px;height:25px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
 .ck[aria-pressed=true]{color:var(--good)}
@@ -132,10 +139,9 @@ body:not(.other) #of{display:none}
 #sg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 6px;text-align:left;font-size:17px;border-bottom:1px solid var(--line)}#sg small{font-size:14px;color:var(--mute)}
 #ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
   .warnbox{margin:10px 0;padding:11px 13px;border-radius:10px;font-size:16px;line-height:1.35;background:light-dark(#fde8e8,#431a1c);color:light-dark(#9b1420,#ffc9c9)}.warnbox b{font-weight:800}
-#oth small{display:block;font-size:15px;color:var(--mute)}
-#wk,#oth,#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
-#wk,#todo{border-bottom:1px solid var(--line)}#oth{border-top:1px solid var(--line);margin-top:12px}
-#wk small{display:block;font-size:15px;color:var(--mute)}#wk b,#oth b{font-weight:800}
+#wk,#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
+#wk,#todo{border-bottom:1px solid var(--line)}
+#wk small{display:block;font-size:15px;color:var(--mute)}#wk b{font-weight:800}
 .go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
 #sa{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line);font-size:18px}#sa b{font-weight:800;flex:1}#sa span{display:flex;gap:6px}#sa span button{min-width:42px;height:38px;border-radius:10px;background:var(--key);font-size:16px;font-weight:600}#sa small{font-size:15px;color:var(--mute)}
 #act{border:2px solid light-dark(#1c46c9,#7d9bff);border-radius:14px;padding:0 12px;margin:12px 0 14px;background:light-dark(#f3f6ff,#161c33)}#act #sa{border:0}#act .lv li{border:0;border-bottom:1px solid var(--line);font-size:18px;font-weight:800;min-height:52px}#act #sa span button{background:light-dark(#dfe6fb,#2a3355);min-width:38px}
@@ -299,11 +305,10 @@ function paintLog(){
   const z=$('todo'),h=new Date().getHours(),t=today();
   if(z){const w=sel===t&&h>=4&&h<12&&!W[t],k=calDay(),m=sel===t&&(h>=20||h<4)&&!M[k];z.hidden=!(w||m);
     if(w||m){z.innerHTML='<b></b><span class="go">Add</span>';z.firstChild.textContent=w?'Morning weight':'Move calories';z.onclick=()=>$(w?'tw':'tm').click()}}
-  const b=$('wk'),o=$('oth');if(!b)return;const g=gymDay(sel),x=Number(eaten(sel).oth)||0;
+  const b=$('wk');if(!b)return;const g=gymDay(sel);
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):'Workout';m.textContent=w?line(w):'';a.append(t,m)}
-  b.lastChild.textContent=g.length?'Open':sel===today()?'Start':'None logged';
-  o.innerHTML='<b>Other food</b><span class="go">Add</span>'}
+  b.lastChild.textContent=g.length?'Open':sel===today()?'Start':'None logged'}
 // Sundays: the week that just ended, Monday to Sunday.
 function review(){
   const el=$('wr'),a=add(sel,-6);el.hidden=true;
@@ -326,7 +331,7 @@ const r1x=v=>Math.round((+v||0)*10)/10;
 const others=k=>{const e=D['eaten/'+k],x=Number(e?.i?.oth)||0;return Array.isArray(e?.o)?e.o.filter(q=>Array.isArray(q)):x?[['Other food',x]]:[]};
 function other(){
   const have=others(sel),q=$('read'),n=$('note'),tot=od.reduce((a,r)=>a+(r.c||0),0),v=od.length?tot:buf;
-  $('day').textContent='Other food, '+nice(sel);$('next').disabled=sel>=today();
+  $('day').textContent=(forMeal?'Add to '+MEAL[openMeals()[0]]:'Other food')+', '+nice(sel);$('next').disabled=sel>=today();
   q.className=v||od.length?'':'empty';q.firstChild.textContent=od.length?num(tot):buf||'---';q.lastChild.textContent='cal';
   const miss=od.findIndex(r=>r.c===null);
   $('save').textContent='Save';$('save').className='';$('save').disabled=busy||(od.length?miss>=0||!od.length:!(+buf>0&&+buf<=5000));
@@ -357,7 +362,8 @@ function suggest(){
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
   el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
 // Closed meals are not offered. With one meal open there is nothing to ask.
-const openMeals=()=>{if(mealsOf(sel).length<2)return[2];const o=[1,2].filter(i=>!shut(i));return o.length?o:[1,2]};
+let forMeal=0;
+const openMeals=()=>{if(forMeal)return[mealsOf(sel).length<2?2:forMeal];if(mealsOf(sel).length<2)return[2];const o=[1,2].filter(i=>!shut(i));return o.length?o:[1,2]};
 function askMeal(go){
   const o=openMeals();if(o.length===1)return go(o[0]);const c=document.createElement('div');c.id='ed';
   c.innerHTML='<div role="dialog" aria-modal="true" aria-label="Which meal"><p><b>Add to which meal?</b></p>'+o.map(i=>`<button class="es" data-meal="${i}">${MEAL[i]}</button>`).join('')+'<div id="eb"><button id="ex">Cancel</button></div></div>';
@@ -538,6 +544,10 @@ function keepPlace(){
   const p=$('plan'),same=placeDay===sel,top=same?p.scrollTop||placeTop:0,box=p.getBoundingClientRect(),find=k=>[...p.querySelectorAll('.ck')].find(b=>b.dataset.ids===k);placeDay=sel;
   let k='',y=0;if(same&&p.scrollTop){const b=tapped&&find(tapped)||[...p.querySelectorAll('.ck')].find(b=>b.getBoundingClientRect().top>=box.top);if(b){k=b.dataset.ids;y=b.getBoundingClientRect().top}}
   return{open:same&&!!p.querySelector('details')?.open,back(){p.scrollTop=top;const b=k&&find(k);if(b)p.scrollTop+=b.getBoundingClientRect().top-y;placeTop=p.scrollTop;tapped=''}}}
+// Each meal is a card that opens and closes. By itself, today shows the meal at hand and other days show both; a tap changes it until the day or the meal ends.
+let mealTap={};
+const mealOpen=(k,ms)=>{const v=mealTap[sel+k];if(v!==undefined)return v;if(shut(k))return false;if(sel!==today()||ms.length<2)return true;
+  const din=shut(1)||new Date().getHours()>=16||ms[ms.length-1][1].some(x=>x in eaten(sel));return(k===2)===din};
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
   const w=trainOf(sel),ms=mealsOf(sel),fut=sel>today(),AD=dinnerCuts(),ate=eaten(sel);SK=sodium();
@@ -549,10 +559,12 @@ function plan(){
     $('plan').dataset.k=dk;
     const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>')+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),a=z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),x0=rows.reduce((q,[x])=>q+(+x[1]||0),0),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'';
-      const nm=c=>`<span>${h}${t||c?`<small class="tm">${[t&&hour12(t),c].filter(Boolean).join(', ')}</small>`:''}</span>`;
-      if(shut(k))return`${sk}<h2 class="cl">${nm('closed')}<b>${num(x0+z.reduce((q,x)=>q+(+ate[x]||0),0))}</b><button class="go" data-open="${k}">Reopen</button></h2>`;
-      return`${sk}<h2>${nm('')}${pill(a,esc('Ate all of '+h),x0)}</h2><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${!fut&&(rows.length||z.some(x=>x in ate))?`<button class="done" data-close="${k}">Done with ${h}</button>`:''}`}).join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'')+(fut?'':'<button id="oth"></button>');const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button><div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>')+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+      // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
+      const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
+      for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}
+      for(const[x]of rows)put(+x[1]||0,x[2]!=null?x.slice(2,5):window.nutrients?.(x[0],+x[1])?.m,1);
+      return`${sk}<section class="meal${off?' off':''}" data-m="${k}"><header>${fut?'':`<button class="ad1" data-add="${k}" aria-label="Add food to ${h}">+</button>`}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b>${t||off?`<small class="tm">${[t&&hour12(t),off&&'closed'].filter(Boolean).join(', ')}</small>`:''}<small>${num(Math.round(T[0]))} cal${D['macro/main']?`, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}`:''}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></header><div class="mb"${op?'':' hidden'}><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${fut?'':`<div class="mf">${off?`<button data-open="${k}">Reopen ${h}</button>`:`${a.length?`<button class="ck all" data-ids="${a.join(' ')}"><i></i><span>Ate all</span></button>`:''}${rows.length||z.some(x=>x in ate)?`<button data-close="${k}">Done with ${h}</button>`:''}`}</div>`}</div></section>`}).join('')+(Object.keys(SU).some(x=>!drink(x))&&sel>=(D['supp/main'].from||'')?'<h2><span>Supplements</span></h2><ul>'+Object.keys(SU).filter(x=>!drink(x)).map(x=>row(x)).join('')+'</ul>':'');const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}paintSauna();review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
@@ -597,7 +609,7 @@ async function tick(b){
   const ts={...D['eaten/'+sel]?.ts};for(const x of a)if(on)delete ts[x];else if(sel===today()&&!ts[x])ts[x]=clock();
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
     Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
-async function closeMeal(i,on){const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
+async function closeMeal(i,on){mealTap={};const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
   try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;document.body.dataset.when=view==='gym'||view==='res'||sel===today()?'now':sel<today()?'past':'next'; // header: green today, gray past, black ahead
@@ -745,7 +757,8 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
-$('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();if(e.target.closest('#oth')){view='other';mode='o';od=[];os=-1;$('oq').value='';return go(sel)}
+$('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();const ad=e.target.closest('[data-add]');if(ad){forMeal=+ad.dataset.add;view='other';mode='o';od=[];os=-1;$('oq').value='';return go(sel)}
+  const tg=e.target.closest('[data-tog]');if(tg){const on=tg.getAttribute('aria-expanded')!=='true';mealTap[sel+tg.dataset.tog]=on;tg.setAttribute('aria-expanded',on);tg.closest('.meal').querySelector('.mb').hidden=!on;return}
   const c=e.target.closest('[data-close],[data-open]');if(c)return closeMeal(c.dataset.close||c.dataset.open,!!c.dataset.close);
   const x=e.target.closest('[data-rm]');if(x)return setOther(others(sel).filter((_,k)=>k!==+x.dataset.rm),false);
   const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
