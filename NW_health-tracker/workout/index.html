@@ -63,10 +63,11 @@ h1{font-size:24px;margin:4px 2px 10px}
 .nums{display:grid;grid-template-columns:1fr 1fr 1.2fr auto;gap:8px;align-items:end;margin-top:10px}.nums label{font-size:13px;color:var(--mut)}.nums input{width:100%;font-size:18px;color:var(--fg)}
 .sn{display:block;font-size:19px;margin-top:6px}.hb{flex:1;text-align:left}.f{flex:1}.f input{width:100%;margin-top:3px;color:var(--fg);font-size:22px;padding:10px}
 #dlg>.card>input{width:100%;font-size:20px;padding:12px;margin-bottom:16px}#dlg .big{margin-bottom:12px}.keep{font-size:16px}
+.wkn{margin:2px 4px 10px;font-size:16px}.how{margin:4px 0 2px;font-size:16px;line-height:1.35;color:var(--mut)}.hb b{font-size:18px}
 </style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
-// Workouts made by the user. Everything is saved on this device only; the page starts empty and nothing personal belongs in this file.
+// A gentle bodyweight plan to start with, and workouts made by the user. What is done and changed is saved on this device only; nothing personal belongs in this file.
 const KEY='nw-workout-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -78,11 +79,60 @@ let S,ok=true;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!Array.isArray(S.templates))S={v:1,templates:[],sessions:[],cur:null};
 if(!Array.isArray(S.sessions))S.sessions=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(ok)toast('Not saved. This browser is blocking storage.');ok=false}}
+function save(){S.next=(t=>t?{name:t.name,week:weekStart(),n:weekDone(),of:PERWEEK}:null)(nextUp());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(ok)toast('Not saved. This browser is blocking storage.');ok=false}}
 const T=id=>S.templates.find(t=>t.id===id);
 const newEx=()=>({id:uid('x'),name:'',sets:3,reps:10,load:0,kind:'reps',secs:30});
-const amt=e=>e.kind==='time'?e.secs+'s':String(e.reps);
-const lastOf=id=>S.sessions.filter(x=>x.wid===id).sort((a,b)=>a.date<b.date?1:-1)[0];
+const amt=e=>e.kind==='time'?e.secs+'s':String(e.reps)+(e.side?'/side':'');
+// The plan: four short sessions, slow and controlled, no jumping and no weights. [name, how, sets, reps or seconds ('60s'), 1 when the reps are for each side].
+const PLAN=[
+['p-legs','Legs and balance',[
+  ['March and hip circles','Warm up. March in place, then draw slow circles with your hips.',1,'60s'],
+  ['Chair squat','Feet hip-width. Sit back until you touch the chair, then press through your heels to stand.',3,10],
+  ['Glute bridge','On your back, knees bent. Breathe out, lift your hips, pause, lower slowly.',3,12],
+  ['Step-back lunge','Hold a chair. Step one foot back, bend both knees a little, return.',2,8,1],
+  ['Side leg lift','Lie on your side, legs long. Lift the top leg slowly, toes forward.',2,12,1],
+  ['Heel raises','Hold a chair. Rise onto your toes, pause, lower slowly.',3,12],
+  ['One-leg stand','Next to a wall. Stand tall on one leg, switch legs halfway.',2,'60s'],
+  ['Hip stretch','Half kneeling, ease your hips forward. Switch sides halfway.',1,'60s']]],
+['p-back','Arms and back',[
+  ['Cat-cow','On hands and knees. Breathe in and lower your belly, breathe out and round your back.',1,'60s'],
+  ['Counter push-up','Hands on a kitchen counter, body in one line. Lower your chest, press back. A wall is easier.',3,8],
+  ['Bird dog','On hands and knees. Reach one arm and the other leg, hold 3 seconds, switch.',3,6,1],
+  ['Towel row','Pull a towel tight between your hands. Keep pulling as you draw your elbows back.',3,10],
+  ['Lying W lift','Face down, arms bent like a W. Lift your arms and chest a little, neck long.',2,10],
+  ['Narrow wall push-up','Hands close together on a wall, elbows near your ribs. Works the back of the arms.',2,10],
+  ['Plank to down dog','From a plank, knees down if you like, glide your hips up and back, then return.',2,6],
+  ["Child's pose",'Sit back on your heels, arms long, breathe into your back.',1,'60s']]],
+['p-core','Core and pelvic floor',[
+  ['Belly breathing','On your back. Breathe in, belly and pelvic floor soften. Breathe out, they gently draw in.',1,'60s'],
+  ['Pelvic floor hold','Squeeze and lift, as if holding in urine. Hold 3 to 5 seconds, then relax just as long. Keep breathing.',2,10],
+  ['Pelvic floor quick squeeze','Squeeze for 1 second, then let go fully.',2,10],
+  ['Pelvic tilt','On your back, knees bent. Breathe out and press your lower back into the mat.',2,10],
+  ['Dead bug','On your back, arms and knees up. Lower one arm and the other leg, back stays down.',3,6,1],
+  ['Bridge with squeeze','Pillow between your knees. Squeeze it gently as you lift your hips.',2,10],
+  ['Side plank on knees','Forearm and knees down, hips up. Switch sides halfway.',2,'40s'],
+  ['Knee hug','On your back, hug one knee, then the other. Breathe slowly.',1,'60s']]],
+['p-flow','Full body flow',[
+  ['Reach and side bend','Reach up, lean gently to one side, then the other.',1,'60s'],
+  ['Squat and reach','Sink into a small squat, stand up and reach overhead. One breath each way.',3,10],
+  ['Step-back lunge and reach','Step back, bend both knees a little and lift your arms. Hold a chair if you wobble.',3,6,1],
+  ['Counter shoulder taps','Hands on the counter, body in one line. Tap one shoulder, then the other, hips still.',3,8,1],
+  ['Warrior two','Wide stance, front knee bent, arms long. Switch sides halfway.',2,'60s'],
+  ['Slow bridge','Lift your hips slowly, lower them slowly.',2,10],
+  ['Tree pose','Next to a wall. Foot on your ankle or calf, not your knee. Switch legs halfway.',2,'60s'],
+  ['Rest','On your back, legs on a chair. Breathe slowly.',1,'90s']]]];
+const PERWEEK=4;
+// Added once. Deleting one of them later is respected.
+if(S.plan!==1){
+  const have=new Set(S.templates.map(t=>t.id));
+  S.templates=[...PLAN.filter(p=>!have.has(p[0])).map(([id,name,ex])=>({id,name,plan:true,ex:ex.map(([n,how,sets,q,side],i)=>{const t=typeof q==='string';return{id:id+i,name:n,how,sets,reps:t?10:q,load:0,kind:t?'time':'reps',secs:t?parseInt(q):30,...(side?{side:true}:{})}})})),...S.templates];
+  S.plan=1}
+// The week runs Sunday to Saturday. Time-only workouts, such as a walk, do not count toward the four.
+const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return dstr(d)};
+const weekDone=()=>S.sessions.filter(x=>x.date>=weekStart()&&x.date<=today()&&(x.sets||[]).length).length;
+// Next in the plan: the one not done yet, or else the one done longest ago.
+const nextUp=()=>S.templates.filter(t=>t.plan).map((t,i)=>({t,i,d:lastOf(t.id)?.date||''})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i)[0]?.t;
+const lastOf=id=>S.sessions.filter(x=>x.wid===id).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)[0];
 function dayLabel(k){if(k===today())return'today';const y=new Date();y.setDate(y.getDate()-1);return k===dstr(y)?'yesterday':new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
 
@@ -97,9 +147,13 @@ function render(){
 function homeView(){
   let h='';const c=S.cur;
   if(c)h+=`<div class="card row between"><div><b>${esc(c.name)}</b> <span class="mut">in progress</span></div><button class="ghost" data-act="resume">Resume</button></div>`;
-  h+=S.templates.map(t=>{const l=lastOf(t.id),n=t.ex.length;return`<div class="card"><div class="row between"><h2>${esc(t.name)}</h2><button class="ghost" data-act="edit" data-id="${t.id}">Edit</button></div>
-    <div class="mut">${n?t.ex.map(e=>esc(e.name||'Exercise')).join(', '):'No exercises: time and calories only'}${l?'<br>Last: '+dayLabel(l.date)+(l.dur?', '+l.dur+' min':''):''}</div>
-    <button class="big" data-act="start" data-id="${t.id}">Start</button></div>`}).join('');
+  const n=weekDone(),full=n>=PERWEEK,nx=!full&&!c?nextUp():null,l=[...(nx?[nx]:[]),...S.templates.filter(t=>t!==nx)];
+  if(S.templates.some(t=>t.plan))h+=`<p class="wkn"><b>${n} of ${PERWEEK}</b> this week${full?'. Rest now, or take an easy walk':''}</p>`;
+  const last=t=>{const q=lastOf(t.id);return q?'Last: '+dayLabel(q.date)+(q.dur?', '+q.dur+' min':''):''},names=t=>t.ex.length?t.ex.map(e=>esc(e.name||'Exercise')).join(', '):'Time and calories only';
+  h+=l.map(t=>t===nx?`<div class="card"><div class="row between"><h2><span class="tag">Next</span> ${esc(t.name)}</h2><button class="ghost" data-act="edit" data-id="${t.id}">Edit</button></div>
+    <div class="mut">${names(t)}${last(t)?'<br>'+last(t):''}${S.sessions.length?'':'<br>Move slowly and keep breathing. Stop if something hurts.'}</div>
+    <button class="big" data-act="start" data-id="${t.id}">Start</button></div>`
+    :`<div class="card row between"><button class="hb" data-act="edit" data-id="${t.id}"><b>${esc(t.name)}</b><div class="mut">${last(t)||names(t)}</div></button><button class="ghost" data-act="start" data-id="${t.id}">Start</button></div>`).join('');
   if(!S.templates.length)h+='<div class="card"><h2>Create your first workout</h2><p class="mut">Give it a name, then add its exercises with sets, reps or seconds, and weight. For a walk or a run, a name is enough.</p></div>';
   return h+`<button class="${S.templates.length?'ghost wide':'big'}" data-act="new">+ New workout</button>`}
 
@@ -113,13 +167,15 @@ function editView(){
   <button class="ghost wide" data-act="tadd">+ Exercise</button>
   <button class="ghost wide x" data-act="tdel">${arm==='T'?'Tap again to delete':'Delete workout'}</button>`}
 
+let howT={};
+const howOpen=(e,c)=>e.how&&(howT[e.id]??S.sessions.filter(x=>x.wid===c.wid).length<2);
 const stepper=(l,i,f,v)=>`<label>${l}<span class="st"><button data-act="st" data-e="${i}" data-f="${f}" data-d="-1" aria-label="Less">−</button><span>${v}</span><button data-act="st" data-e="${i}" data-f="${f}" data-d="1" aria-label="More">+</button></span></label>`;
 function sessionView(){
   const c=S.cur;
   return`<div class="sh"><div class="row"><button class="ghost" data-act="tab" data-v="home">‹ Back</button><span id="clock"></span><div class="row">${c.exs.length?`<button class="ghost" data-act="sedit">${edit?'Done':'Edit'}</button>`:''}<button class="ghost pri" data-act="finish">Finish</button></div></div><b class="sn">${esc(c.name)}</b></div>
-  ${c.exs.map((e,i)=>{const n=e.done.filter(Boolean).length;return`<div class="card ex ${n&&n===e.sets?'alld':''}"><div class="exh"><div><b>${esc(e.name||'Exercise')}</b>${e.load?` <span class="wt">${e.load} lb</span>`:''}</div>${edit?`<button class="x" data-act="rm" data-e="${i}">Remove</button>`:`<span class="mut">${n}/${e.sets}</span>`}</div>
-    ${edit?`<div class="edrow">${stepper('Sets',i,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',i,'secs',e.secs):stepper('Reps',i,'reps',e.reps)}${stepper('Weight, lb',i,'load',e.load)}</div>`:''}
-    <div class="sets">${e.done.map((d,s)=>{const run=timer&&timer.e===i&&timer.s===s;return`<button class="sb ${d?'on':''} ${run?'run':''}" data-act="set" data-e="${i}" data-s="${s}" aria-pressed="${!!d}"><span class="top"><b>${s+1}</b><small ${run?'id="tm"':''}>${d?'✓':amt(e)+(e.kind==='time'?'':' reps')}</small></span></button>`}).join('')}<button class="sb addset" data-act="addset" data-e="${i}"><b>+</b><small>set</small></button></div></div>`}).join('')}
+  ${c.exs.map((e,i)=>{const n=e.done.filter(Boolean).length;return`<div class="card ex ${n&&n===e.sets?'alld':''}"><div class="exh"><div ${e.how?`data-act="how" data-e="${i}" role="button" tabindex="0" aria-expanded="${!!howOpen(e,c)}"`:''}><b>${esc(e.name||'Exercise')}</b>${e.load?` <span class="wt">${e.load} lb</span>`:e.how&&!howOpen(e,c)?' <span class="mut">how?</span>':''}</div>${edit?`<button class="x" data-act="rm" data-e="${i}">Remove</button>`:`<span class="mut">${n}/${e.sets}</span>`}</div>
+    ${howOpen(e,c)&&!edit?`<p class="how">${esc(e.how)}</p>`:''}${edit?`<div class="edrow">${stepper('Sets',i,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',i,'secs',e.secs):stepper('Reps',i,'reps',e.reps)}${stepper('Weight, lb',i,'load',e.load)}</div>`:''}
+    <div class="sets">${e.done.map((d,s)=>{const run=timer&&timer.e===i&&timer.s===s;return`<button class="sb ${d?'on':''} ${run?'run':''}" data-act="set" data-e="${i}" data-s="${s}" aria-pressed="${!!d}"><span class="top"><b>${s+1}</b><small ${run?'id="tm"':''}>${d?'✓':amt(e)+(e.kind==='time'||e.side?'':' reps')}</small></span></button>`}).join('')}<button class="sb addset" data-act="addset" data-e="${i}"><b>+</b><small>set</small></button></div></div>`}).join('')}
   <button class="ghost wide" data-act="addex">+ Add exercise</button>`}
 
 function historyView(){
@@ -167,6 +223,7 @@ document.addEventListener('click',ev=>{
   else if(a==='set'){const e=c.exs[i],s=+b.dataset.s;audio();
     if(e.kind==='time'&&!e.done[s]&&!(timer&&timer.e===i&&timer.s===s))timer={e:i,s,end:Date.now()+e.secs*1000}; // a timed set counts down; a second tap ends it early
     else{e.done[s]=!e.done[s];if(timer&&timer.e===i&&timer.s===s)timer=null}save();render()}
+  else if(a==='how'){const e=c.exs[i];howT[e.id]=!howOpen(e,c);render()}
   else if(a==='addset'){const e=c.exs[i];e.sets++;e.done.push(false);c.edited=true;save();render()}
   else if(a==='sedit'){edit=!edit;render()}
   else if(a==='st'){const e=c.exs[i],f=b.dataset.f,d=+b.dataset.d;e[f]=f==='load'?Math.max(0,+(e.load+d*5).toFixed(1)):Math.max(1,e[f]+d*(f==='secs'?5:1));if(f==='sets'){while(e.done.length<e.sets)e.done.push(false);e.done.length=e.sets;if(timer&&timer.e===i)timer=null}c.edited=true;save();render()}
@@ -184,6 +241,6 @@ document.addEventListener('input',ev=>{
   const el=ev.target,t=view==='edit'&&T(edId);if(!t)return;
   if(el.id==='tname')t.name=el.value.trim()||t.name;
   else if(el.dataset.ef){const e=t.ex[+el.dataset.e],f=el.dataset.ef;e[f]=f==='name'?el.value:f==='load'?Math.max(0,parseFloat(el.value)||0):Math.min(f==='sets'?30:9999,Math.max(1,parseInt(el.value)||1))}else return;save()});
-render();
+save();render();
 </script>
 </body></html>

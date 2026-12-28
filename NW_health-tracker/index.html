@@ -197,7 +197,7 @@ function takeGym(g,paste){
   if(!Array.isArray(g.templates)||!Array.isArray(g.sessions))return false;
   let h=null;try{h=JSON.parse(localStorage.getItem('nw-workout-v1')||'null')}catch(e){}
   if(h&&!paste)return false;
-  const have=new Set((h?.sessions||[]).map(x=>x.id)),n={...(h||{}),...g,cur:h?.cur||null,sessions:[...(h?.sessions||[]),...g.sessions.filter(x=>x&&!have.has(x.id))]};
+  const have=new Set((h?.sessions||[]).map(x=>x.id)),n={...(h||{}),...g,plan:g.plan,cur:h?.cur||null,sessions:[...(h?.sessions||[]),...g.sessions.filter(x=>x&&!have.has(x.id))]};
   localStorage.setItem('nw-workout-v1',JSON.stringify(n));
   const f=document.getElementById('gym');if(f?.getAttribute('src'))f.contentWindow.location.reload();return true}
 // Fills in what is missing. Only a backup pasted by hand may replace the plan already here.
@@ -655,9 +655,11 @@ function gapCard(ms){
     :`<p>${G.left<15?'No room for more food tonight. ':'Nothing small enough fits tonight. '}Get more this week:</p><p>${G.short.map(x=>`<b>${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)}</b> ${pc(x.p)}: ${RICH[x.i]}`).join('<br>')}</p>`;
   return card('g','','Gap check',lf+' · low in '+names(G.short),body,tapOr('g',true))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(others(sel).concat([addedRow(x.t,x.c,x.m,null,0,4)]),false,'Added to '+MEAL[4]+'.')}
+// What the workout page suggests next, or that the week's sessions are done.
+const nextWk=()=>{try{const n=JSON.parse(localStorage.getItem('nw-workout-v1')).next,d=new Date();d.setDate(d.getDate()-d.getDay());const w=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return n?n.week===w&&n.n>=n.of?`${n.n} of ${n.of} this week, rest`:'Next: '+n.name:''}catch(e){return''}};
 function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
-  if(!g.length)a.push(sel>=today()&&trainOf(sel).t||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
+  if(!g.length)a.push(sel>=today()&&trainOf(sel).t||sel===today()&&nextWk()||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
   el.textContent=a.join(' · ')}
 // Supplements, under the last meal. + adds one, the circle checks it for the day, its name opens it to change or remove.
 function suppCard(ate,fut){
