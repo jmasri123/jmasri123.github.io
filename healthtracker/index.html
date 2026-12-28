@@ -351,7 +351,7 @@ function review(){
 // One day's food in numbers: calories, [protein, net carbs, fat], the 11 vitamins and minerals, and what came from supplements. Same sums as the bars.
 function dayFood(k){
   const was=sel;sel=k;
-  try{const X=D['macro/main'],m=X?.m||{},e=eaten(k),R={cal:sum(e),m:[0,0,0],n:Array(12).fill(0),su:Array(12).fill(0),liver:0},NU=nut,am=(l,f)=>l?.forEach((v,i)=>R.m[i]+=(+v||0)*f),an=(g,f)=>R.n=R.n.map((q,i)=>q+(+g(i)||0)*f);
+  try{const X=D['macro/main'],m=X?.m||{},e=eaten(k),R={cal:sum(e),m:[0,0,0],n:Array(13).fill(0),su:Array(13).fill(0),liver:0},NU=nut,am=(l,f)=>l?.forEach((v,i)=>R.m[i]+=(+v||0)*f),an=(g,f)=>R.n=R.n.map((q,i)=>q+(+g(i)||0)*f);
     const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return i=>l?.[i]??n?.[i]};
     for(const x in e){if(x==='oth')continue;const f=part(x);am(m[x]||SU[x]?.m,f);if(SU[x]){an(i=>SU[x].n?.[i],f);R.su=R.su.map((q,i)=>q+(+SU[x].n?.[i]||0)*f)}else if(PL.F[x])an(vec(x),f)}
     if('salad'in e)R.n[10]-=cutNa(left0(k))*part('salad');
@@ -363,7 +363,7 @@ function weekOf(end){
   const days=[...Array(7)].map((_,i)=>add(end,i-6)),food=days.filter(k=>k<=today()&&sum(eaten(k))>=800).map(k=>({k,...dayFood(k)})),av=g=>food.reduce((t,d)=>t+g(d),0)/(food.length||1);
   const both=days.filter(k=>sum(eaten(k))>=800&&M[k]&&S.rest).map(deficit).filter(Boolean),kg=l=>{const w=l.filter(k=>W[k]&&!W[k].skip).map(k=>W[k].kg);return w.length?w.reduce((a,b)=>a+b,0)/w.length:0};
   return{days,food,av,both,kg:kg(days),kg0:kg(days.map(k=>add(k,-7))),gym:gyms().filter(x=>x.date>=days[0]&&x.date<=end&&x.cat!=='burpee').sort((a,b)=>a.date<b.date?-1:1),sauna:days.map(k=>+D['sauna/'+k]?.min||0).filter(Boolean)}}
-const RICH=['pumpkin seeds, spinach, black beans, almonds','beans, potatoes, spinach, banana, avocado','yogurt, sardines with bones, kefir, tofu','lentils, beef, sardines, spinach','beef, oysters, pumpkin seeds, chickpeas','sweet potato, carrots, spinach','bell pepper, kiwi, orange, broccoli','mackerel, sardines, salmon, eggs','almonds, sunflower seeds, avocado, olive oil','fish, beef, eggs, yogurt'],UNIT=['mg','mg','mg','mg','mg','mcg','mg','mcg','mg','mcg','mg','g'];
+const RICH=['pumpkin seeds, spinach, black beans, almonds','beans, potatoes, spinach, banana, avocado','yogurt, sardines with bones, kefir, tofu','lentils, beef, sardines, spinach','beef, oysters, pumpkin seeds, chickpeas','sweet potato, carrots, spinach','bell pepper, kiwi, orange, broccoli','mackerel, sardines, salmon, eggs','almonds, sunflower seeds, avocado, olive oil','fish, beef, eggs, yogurt'],UNIT=['mg','mg','mg','mg','mg','mcg','mg','mcg','mg','mcg','mg','g','g'];RICH[12]='lentils, beans, raspberries, chia seeds, avocado';
 const saturday=k=>add(k,6-dt(k).getDay());
 // Rows of the report: [name, note, value, share, good]. The page and the copied text both come from here.
 function weekRows(end){
@@ -373,9 +373,9 @@ function weekRows(end){
   const E=[];if(n)E.push(['Eaten',n<7?n+' days':'',r(w.food.reduce((t,d)=>t+d.cal,0)),'',null]);
   if(w.both.length){const o=w.both.reduce((t,d)=>t+d.out,0),v=w.both.reduce((t,d)=>t+d.v,0),nb=w.both.length;E.push(['Burned','resting + Move, '+nb+(nb>1?' days':' day'),r(o),'',null],[v<0?'Surplus':'Deficit',nb<7?`the ${nb>1?nb+' days':'day'} with food and Move`:'about '+f1(Math.abs(v)/7700)+' kg of fat',r(Math.abs(v)),'',v>=0])}
   if(w.kg)E.push(['Average weight',w.kg0?sg(r1(w.kg-w.kg0))+' kg from the week before':'',f1(w.kg)+' kg','',null]);if(E.length)G.push(['Calories, the week',E]);
-  if(n){const L=[...MIN,...LIM].map(([nm,t,i])=>{const v=w.av(d=>d.n[i]),x=Math.round(v/t*100),lim=i>9?v>TOP[i]:i===0?w.av(d=>d.su[0])>350:i===5?w.av(d=>d.su[5]+d.liver)>TOP[5]:v>TOP[i],low=i<10&&x<90,u=UNIT[i],a=t-v;
-      return{x,i,row:[nm,i>9?(lim?'over the limit: less '+(i===10?'kimchi, canned fish and salt':'butter, cheese, croissants and fatty meat'):`limit ${num(t)} ${u}`):lim?'over the safe limit: take less of the supplement':low?`short ${a<10?r1(a):r(a)} ${u} a day: ${RICH[i]}`:`goal ${r(t)===num(t)?num(t):t} ${u}`,(v<10?r1(v):r(v))+' '+u,x+'%',!(low||lim)]}});
-    L.sort((a,b)=>(a.i>9)-(b.i>9)||a.row[4]-b.row[4]||a.x-b.x);G.push(['Vitamins, minerals and limits, a day',L.map(x=>x.row)])}
+  if(n){const L=[...MIN,...LIM].map(([nm,t,i])=>{const v=w.av(d=>d.n[i]),x=Math.round(v/t*100),lim=isLim(i)?v>TOP[i]:i===0?w.av(d=>d.su[0])>350:i===5?w.av(d=>d.su[5]+d.liver)>TOP[5]:v>TOP[i],low=!isLim(i)&&x<90,u=UNIT[i],a=t-v;
+      return{x,i,row:[nm,isLim(i)?(lim?'over the limit: less '+(i===10?'kimchi, canned fish and salt':'butter, cheese, croissants and fatty meat'):`limit ${num(t)} ${u}`):lim?'over the safe limit: take less of the supplement':low?`short ${a<10?r1(a):r(a)} ${u} a day: ${RICH[i]}`:`goal ${r(t)===num(t)?num(t):t} ${u}`,(v<10?r1(v):r(v))+' '+u,x+'%',!(low||lim)]}});
+    L.sort((a,b)=>isLim(a.i)-isLim(b.i)||a.row[4]-b.row[4]||a.x-b.x);G.push(['Vitamins, minerals, fiber and limits, a day',L.map(x=>x.row)])}
   const g=w.gym.map(x=>[String(x.name||CAT[x.cat]||'Workout'),[nice(x.date).split(',')[0],(x.acal||x.tcal)&&num(+(x.acal||x.tcal))+' cal',x.bavg&&x.bavg+' BPM'].filter(Boolean).join(', '),x.dur?x.dur+' min':'','',null]);
   if(w.sauna.length)g.push(['Sauna',w.sauna.length+(w.sauna.length>1?' times':' time'),w.sauna.reduce((a,b)=>a+b,0)+' min','',null]);
   const tr=w.gym.filter(x=>!LIGHT.includes(x.cat)).length;G.push(['Workouts: '+tr+(PL.train?' of '+PL.train:''),g]);return{w,G}}
@@ -593,14 +593,15 @@ const defWord=d=>(d.v<0?'Surplus':'Deficit')+' '+(d.est?'about ':'')+num(Math.ab
 // Bars for the day: eaten against the target. Foods' protein, net carbs and fat, and the targets, come with the private data: macro/main {m: {id: [p, c, f]}, t: {p, c, f}}.
 // Sodium is a limit, not a target: 2,300 mg a day (FDA). Salt added at the table or in cooking is not known.
 // Under them, the main vitamins and minerals, worked out by foods.js from the foods' names. Amounts for a day: NIH, men.
-const MIN=[['Magnesium',420],['Vitamin A',900,5],['Potassium',3400],['Vitamin C',90,6],['Calcium',1000],['Vitamin D',15,7],['Iron',8],['Vitamin E',15,8],['Zinc',11],['Vitamin B12',2.4,9]].map(([n,t,i],k)=>[n,t,i??k/2]);
+const MIN=[['Magnesium',420],['Vitamin A',900,5],['Potassium',3400],['Vitamin C',90,6],['Calcium',1000],['Vitamin D',15,7],['Iron',8],['Vitamin E',15,8],['Zinc',11],['Vitamin B12',2.4,9],['Fiber',28,12]].map(([n,t,i],k)=>[n,t,i??k/2]);
 // Limits, not targets. Saturated fat: the American Heart Association's 5% of 2,000 calories, 11 g; it advises 5 to 6% for lowering LDL.
+const isLim=i=>i===10||i===11;
 const LIM=[['Sodium',2300,10],['Saturated fat',11,11]];
 // What the tables say about a written food. Where the food's own fat is known, the saturated part follows it.
 const nut=(t,c,lean,fat)=>{const z=window.nutrients?.(t,c,lean);if(!z||fat==null||!(z.m[2]>0))return z;const n=[...z.n];n[11]*=fat/z.m[2];return{...z,n}};
 const part=x=>{const c=cal0(x),v=+eaten(sel)[x];return c&&v>=0?v/c:cust(x)?.[2]??1}; // share of the full portion that was eaten
 // Safe daily limits for adults (NIH; sodium FDA), in the bars' units. Magnesium's 350 mg counts supplements only. Potassium and B12 have none.
-const TOP=[1e9,1e9,2000,45,40,3000,2000,100,1000,1e9,2415,11.55]; // sodium: 5% over 2,300 is let through, as in the dinner advice
+const TOP=[1e9,1e9,2000,45,40,3000,2000,100,1000,1e9,2415,11.55,1e9]; // sodium: 5% over 2,300 is let through, as in the dinner advice
 // Tap a bar: the foods behind it, biggest first. src is the open one: day, then 0-3 calories and macros, 4 on for the vitamins and minerals.
 let src=['',-1];
 function srcHTML(j,S,goal,u,name){
@@ -612,7 +613,7 @@ function bars4(ms){
   const X=D['macro/main'],m=X?.m||{},ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
   const add=(a,b)=>a.map((v,i)=>v+(+b?.[i]||0)),pl=ids.reduce((a,x)=>add(a,m[x]),[0,0,0]);
   let v=Object.keys(e).filter(x=>x!=='oth').reduce((a,x)=>add(a,(m[x]||SU[x]?.m||[]).map(v=>v*part(x))),[0,0,0]),no=0;
-  let mi=Array(12).fill(0),su=Array(12).fill(0),rest=Array(12).fill(0);const NU=nut,addN=(x,l,f=1)=>{if(x||l)mi=mi.map((q,i)=>q+(+(l?.[i]??x?.n[i])||0)*f)}; // l: amounts from the food's own label, macro/main {n: {id: [...]}}; null where the label is silent
+  let mi=Array(13).fill(0),su=Array(13).fill(0),rest=Array(13).fill(0);const NU=nut,addN=(x,l,f=1)=>{if(x||l)mi=mi.map((q,i)=>q+(+(l?.[i]??x?.n[i])||0)*f)}; // l: amounts from the food's own label, macro/main {n: {id: [...]}}; null where the label is silent
   const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
   for(const x of Object.keys(e))if(SU[x]){su=su.map((q,i)=>q+(+SU[x].n?.[i]||0)*part(x));S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*part(x))),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*part(x))]])}else if(x!=='oth'&&PL.F[x]){const n=vec(x),f=part(x);mi=mi.map((q,i)=>q+n[i]*f);S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
   // What is still to come if the plan is followed: foods not checked yet, in today's portions, and the daily supplements. An electrolyte drink counts once it is checked.
@@ -629,9 +630,9 @@ function bars4(ms){
   const od=src[0]===sel?src[1]:-1,at=k=>` data-src="${k}" role="button" tabindex="0" aria-expanded="${od===k}"`;const df=deficit(sel);
   const over=[],mac=L.map(([n,a,t,u,c,cap],j)=>{const q=t?Math.round(a/t*100):0;const w=cap&&q>105?'b':'';if(w&&j)over.push(n.toLowerCase());return(j?`<div${at(j)}><b>${n}</b><span class="${w}">${num(Math.round(a))}/${num(Math.round(t))}${u&&' '+u}</span><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i></div>`:`<div class="kc"${at(0)}><span><b>${n}</b> ${num(Math.round(a))} of ${num(Math.round(t))}</span><b class="${w}">${q}%</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i></div>`)+(od===j&&!j||j===3&&od>0&&od<4?srcHTML(od,S,L[od][2],L[od][3]||'cal',L[od][0].toLowerCase()):'')});
     // Bars run to 150% so that going past 100%, the line, shows. Upper one: so far, supplements lighter. Lower one: the whole day if the plan is followed, red over the safe limit.
-  const mic=[...MIN,...LIM].map(([n,t,i],k,A)=>{const W=v=>Math.min(100,Math.max(0,v/t/1.5*100)),na=i>9,c=na&&on[i]>TOP[i]?'var(--bad)':'var(--good)',q=Math.round(on[i]/t*100),p=Math.round(pn[i]/t*100),plan=sel>=today(),hi=(i===5?ret:pn[i])>TOP[i]||i===0&&su[0]+Object.keys(SU).reduce((a,x)=>a+(x in e?0:+SU[x].n?.[0]||0),0)>350;
-      if(plan?hi:na&&on[i]>TOP[i])over.push(n.replace(/^[MPCIZS]/,q=>q.toLowerCase()));
-      return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan?' class="two"':''}><u><s style="width:${W(mi[i])}%;background:${c}"></s><s style="width:${W(mi[i]+su[i])-W(mi[i])}%;background:${c};opacity:.5"></s></u>${plan?`<u><s style="width:${W(pn[i])}%;background:${hi?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b><em${c==='var(--bad)'?' class="b"':''}>${q}</em>${plan&&p!==q?`<small class="${hi?'b':''}"> → ${p}%</small>`:'%'}</b></div>`+((k%2||k===A.length-1)&&od>3&&(od-4>>1)===(k>>1)?srcHTML(4+A[od-4][2],S,A[od-4][1],UNIT[A[od-4][2]],A[od-4][0].replace(/^[MPCIZS]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('');
+  const mic=[...MIN,...LIM].map(([n,t,i],k,A)=>{const W=v=>Math.min(100,Math.max(0,v/t/1.5*100)),na=isLim(i),c=na&&on[i]>TOP[i]?'var(--bad)':'var(--good)',q=Math.round(on[i]/t*100),p=Math.round(pn[i]/t*100),plan=sel>=today(),hi=(i===5?ret:pn[i])>TOP[i]||i===0&&su[0]+Object.keys(SU).reduce((a,x)=>a+(x in e?0:+SU[x].n?.[0]||0),0)>350;
+      if(plan?hi:na&&on[i]>TOP[i])over.push(n.replace(/^[MPCIZSF]/,q=>q.toLowerCase()));
+      return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan?' class="two"':''}><u><s style="width:${W(mi[i])}%;background:${c}"></s><s style="width:${W(mi[i]+su[i])-W(mi[i])}%;background:${c};opacity:.5"></s></u>${plan?`<u><s style="width:${W(pn[i])}%;background:${hi?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b><em${c==='var(--bad)'?' class="b"':''}>${q}</em>${plan&&p!==q?`<small class="${hi?'b':''}"> → ${p}%</small>`:'%'}</b></div>`+((k%2||k===A.length-1)&&od>3&&(od-4>>1)===(k>>1)?srcHTML(4+A[od-4][2],S,A[od-4][1],UNIT[A[od-4][2]],A[od-4][0].replace(/^[MPCIZSF]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('');
   // Calories always show. The rest is a card that opens and closes, the same on every day; closed, it still says what is over a limit.
   $('bars').innerHTML=(df&&!df.est?`<div class="df"><b class="${df.v<0?'b':'ok'}">${defWord(df)}</b> burned ${num(df.out)}, ate ${num(df.n)}</div>`:'')+'<div class="g ma">'+mac[0]+'</div>'+
     card('n','','Macros and nutrients',L.slice(1).map((x,i)=>num(Math.round(sel>today()?pl[i]:x[1]))+' g '+x[0].toLowerCase()).join(', ')+(over.length?`<em class="ov">${sel>today()||sel===today()&&!shut(2)?'Will be over':'Over'}: ${esc(over.join(', '))}</em>`:''),'<div class="g ma">'+mac.slice(1).join('')+'</div><div class="g mi">'+mic+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:''),nutOpen())}
@@ -673,7 +674,7 @@ function gaps(){
   const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|potato|avocado|spinach).*$/,'$1'),had=new Set(others(sel).map(o=>kind(String(o[0])))),hiit=trainOf(add(sel,1)).t==='HIIT',carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
   const S1=SNACKS.filter(t=>!had.has(kind(t))&&(hiit||!/potato/.test(t))).map(t=>{const x=estimate(t),c=x.reduce((a,y)=>a+(y.c||0),0),z=nutrients(t,c);return z&&{t,c,m:z.m,n:z.n,g:kind(t)}}).filter(x=>x&&x.c<=left);
   const out=[],go=(k,l,c,a)=>{if(l.length){const v=short.reduce((q,x)=>q+Math.min(1-x.p,a[x.i]/x.t)*100,0)-c*.05-l.length*6;if(v>0)out.push({l,c,a,v})}
-    if(l.length<3)for(let i=k;i<S1.length;i++){const x=S1[i],b=a.map((q,j)=>q+x.n[j]);if(c+x.c>left||l.reduce((q,y)=>q+y.m[1],x.m[1])>carbs||l.some(y=>y.g===x.g)||b[10]>Math.max(60,2300-n[10])||b.some((q,j)=>j!==10&&j!==5&&(j===11?q>.5:q)&&n[j]+q>TOP[j]))continue;go(i+1,[...l,x],c+x.c,b)}};go(0,[],0,Array(12).fill(0));
+    if(l.length<3)for(let i=k;i<S1.length;i++){const x=S1[i],b=a.map((q,j)=>q+x.n[j]);if(c+x.c>left||l.reduce((q,y)=>q+y.m[1],x.m[1])>carbs||l.some(y=>y.g===x.g)||b[10]>Math.max(60,2300-n[10])||b.some((q,j)=>j!==10&&j!==5&&(j===11?q>.5:q)&&n[j]+q>TOP[j]))continue;go(i+1,[...l,x],c+x.c,b)}};go(0,[],0,Array(13).fill(0));
   out.sort((a,b)=>b.v-a.v);for(const x of out){if(R.ideas.length>4)break;if(!R.ideas.some(y=>y.l.filter(q=>x.l.some(w=>w.g===q.g)).length>(x.l.length>1?1:0)))R.ideas.push(x)}
   return R}
 function gapCard(ms){
