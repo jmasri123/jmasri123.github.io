@@ -271,7 +271,7 @@ const mealsOf=k=>{const l=mealsPlan(k);if(l.length>1&&WITH.length&&k>=(D['supp/m
 // Before it is logged, a training day counts on a morning one; once Meal 1 is eaten without it, on Dinner. x: once taken it stays with the meal it was taken with.
 const workMeal=(k,x)=>{
   const M=mealsPlan(k),d=D['eaten/'+k]||{},mins=t=>{const[h,m]=String(t).split(':');return h*60+ +m},last=i=>{const l=[...(M[i-1]?.[1]||[]).filter(y=>y in(d.i||{})).map(y=>d.ts?.[y]),...others(k).filter(o=>rowMeal(o)===i).map(o=>o[8])].filter(Boolean).map(mins);return l.length?Math.max(...l):null};
-  const g=gymDay(k).filter(w=>w.cat!=='walk'&&w.cat!=='burpee').map(w=>{const t=new Date(+String(w.id).slice(1));return t>0&&key(t)===k?Math.max(0,t.getHours()*60+t.getMinutes()-(w.dur||0)):0}).sort((a,b)=>a-b)[0];
+  const g=gymDay(k).filter(w=>!LIGHT.includes(w.cat)).map(w=>{const t=new Date(+String(w.id).slice(1));return t>0&&key(t)===k?Math.max(0,t.getHours()*60+t.getMinutes()-(w.dur||0)):0}).sort((a,b)=>a-b)[0];
   const m1=last(1),m2=last(2),had=x&&x in(d.i||{}),at=had&&d.ts?.[x]?mins(d.ts[x]):null;
   if(had){if(M.length<2||m1===null&&shut(1,k))return 2;if(at===null)return 1;if(g!==undefined)return m1!==null&&g>m1&&at>=g||m1===null&&m2!==null?2:1;return m2!==null?(m1===null||Math.abs(at-m2)<Math.abs(at-m1)?2:1):m1!==null&&at-m1>90?2:1}
   if(g===undefined&&(k<today()||!['HIIT','Strength'].includes(trainOf(k).t)))return 0;
@@ -322,14 +322,14 @@ $('res').addEventListener('input',e=>{if(e.target.id==='pb'&&!added(e.target.val
 
 // Workouts come from the workout app (../workout/), shown in its own tab. Same site, so both read the same saved data on this device.
 // Its calories are already part of Move, so they are never added again.
-const CAT={hiit:'HIIT',strength:'Strength',core:'Core',walk:'Walk',burpee:'Burpees'};
+const CAT={hiit:'HIIT',strength:'Strength',core:'Core',walk:'Walk',burpee:'Burpees',stretch:'Stretch'},LIGHT=['walk','burpee','stretch']; // LIGHT is logged but is not the day's workout
 const gyms=()=>{try{return(JSON.parse(localStorage.getItem('workout.v1'))||{}).sessions?.filter(x=>x&&!x.seed)||[]}catch(e){return[]}};
 const gymDay=k=>gyms().filter(x=>x.date===k);
 const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' cal',(w.bavg||w.bmax)&&(w.bavg||'–')+' avg, '+(w.bmax||'–')+' max BPM'].filter(Boolean).join(' · ');
 // The workout app asks this which kind of training today's plan calls for.
 // Never the same kind two days in a row: if strength was done the day before, a strength day becomes HIIT, and the other way around.
 const trainOf=k=>{const w=PL.once[k]?.w||PL.week[dt(k).getDay()].w,o={Strength:'HIIT',HIIT:'Strength'}[w.t];if(!o)return w;
-  const y=add(k,-1),g=gymDay(y).filter(x=>x.cat!=='walk'&&x.cat!=='burpee').map(x=>CAT[x.cat]),was=g.length?g:y>=today()?[trainOf(y).t]:[]; // not done yet: what that day calls for
+  const y=add(k,-1),g=gymDay(y).filter(x=>!LIGHT.includes(x.cat)).map(x=>CAT[x.cat]),was=g.length?g:y>=today()?[trainOf(y).t]:[]; // not done yet: what that day calls for
   return was.includes(w.t)?{...w,t:o}:w};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
 function paintLog(){
@@ -338,7 +338,7 @@ function paintLog(){
     if(w||m){z.innerHTML='<b></b><span class="go">Add</span>';z.firstChild.textContent=w?'Morning weight':'Move calories';z.onclick=()=>$(w?'tw':'tm').click()}}
   const b=$('wk');if(!b)return;const g=gymDay(sel);
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
-  for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):sel===today()?'Start workout':'Workout';m.textContent=w?line(w):'';a.append(t,m)}
+  for(const w of g.length&&!(sel===today()&&g.every(x=>LIGHT.includes(x.cat)))?g:[...g,null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):sel===today()?'Start workout':'Workout';m.textContent=w?line(w):'';a.append(t,m)}
   b.lastChild.textContent=g.length?'Open':sel===today()?'›':'None logged'}
 // Sundays: a line on the plan that leads to the report of the week that ended on Saturday.
 function review(){
@@ -374,7 +374,7 @@ function weekRows(end){
     L.sort((a,b)=>(a.i>9)-(b.i>9)||a.row[4]-b.row[4]||a.x-b.x);G.push(['Vitamins, minerals and limits, a day',L.map(x=>x.row)])}
   const g=w.gym.map(x=>[String(x.name||CAT[x.cat]||'Workout'),[nice(x.date).split(',')[0],(x.acal||x.tcal)&&num(+(x.acal||x.tcal))+' cal',x.bavg&&x.bavg+' BPM'].filter(Boolean).join(', '),x.dur?x.dur+' min':'','',null]);
   if(w.sauna.length)g.push(['Sauna',w.sauna.length+(w.sauna.length>1?' times':' time'),w.sauna.reduce((a,b)=>a+b,0)+' min','',null]);
-  const tr=w.gym.filter(x=>x.cat!=='walk').length;G.push(['Workouts: '+tr+(PL.train?' of '+PL.train:''),g]);return{w,G}}
+  const tr=w.gym.filter(x=>!LIGHT.includes(x.cat)).length;G.push(['Workouts: '+tr+(PL.train?' of '+PL.train:''),g]);return{w,G}}
 const weekName=e=>{const a=dt(add(e,-6)),b=dt(e),m=d=>d.toLocaleDateString('en-US',{month:'short'});return m(a)+' '+a.getDate()+'–'+(m(a)===m(b)?'':m(b)+' ')+b.getDate()};
 function weekHTML(){
   const now=saturday(today());if(!wkEnd)wkEnd=weekOf(add(now,-7)).food.length?add(now,-7):now; // the last full week; the current one until there is one
@@ -665,13 +665,13 @@ function plan(){
   const w=trainOf(sel),ms=mealsOf(sel),fut=sel>today(),AD=dinnerCuts(),ate=eaten(sel);SK=sodium();
   const now=x=>cust(x)||AD[x]||(x in ate&&ate[x]!==cal0(x)&&portions(x,true).concat(portions(x)).find(p=>p[0]===ate[x]))||[cal0(x),PL.F[x][0]],dk=sel+fut+JSON.stringify(ms.flatMap(m=>m[1]).concat(Object.keys(SU)).map(now));
   const hold=keepPlace();
-  const wd=gymDay(sel).filter(x=>x.cat!=='walk')[0];
+  const wd=gymDay(sel).filter(x=>!LIGHT.includes(x.cat))[0];
   $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
   if($('plan').dataset.k!==dk){
     $('plan').dataset.k=dk;
     const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',tapOr('w',sel===today()&&!(gymDay(sel).length&&D['sauna/'+sel]))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',tapOr('w',sel===today()&&!(gymDay(sel).some(x=>!LIGHT.includes(x.cat))&&D['sauna/'+sel]))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
       for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}

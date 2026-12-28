@@ -90,6 +90,9 @@ h1{font-size:24px;margin:4px 2px 10px}
 .ivbar.rest .ivnum{color:var(--ac)}
 .ivbar.ready{background:var(--bads);border-color:var(--bad)}
 .bbar b{font-size:24px}
+.stc{text-align:center;padding:24px 14px}.stn{font:800 min(42vw,190px)/1 ui-monospace,monospace;margin:4px 0}.stc .mut{font-size:18px}
+.stc.work{background:var(--ac);border-color:var(--ac);color:#fff}.stc.work .mut{color:#fff}.stc.rest .stn{color:var(--ac)}.stc.ready{background:var(--bads);border-color:var(--bad)}
+.std{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:16px}.std i{height:8px;border-radius:4px;background:var(--bd)}.std i.on{background:var(--ac)}.stc.work .std i{background:rgba(255,255,255,.35)}.stc.work .std i.on{background:#fff}
 .bbar .big{width:auto;padding:14px 22px}
 .bbar .ghost{padding:14px 16px;font-size:16px}
 .choice{display:block;width:100%;background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:26px 0;font-size:26px;font-weight:700;margin:0 0 12px}
@@ -179,7 +182,8 @@ function load(){
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
-const planToday=()=>S.plan&&S.plan.date===today()&&!S.sessions.some(x=>x.date===today()&&x.cat!=='walk')?S.plan:null;
+const LIGHT=['walk','burpee','stretch']; // logged, but not the day's workout
+const planToday=()=>S.plan&&S.plan.date===today()&&!S.sessions.some(x=>x.date===today()&&!LIGHT.includes(x.cat))?S.plan:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const T=id=>S.templates.find(t=>t.id===id);
 const sled=t=>t.cat==='strength'&&(t.id==='lower'||t.ex.some(e=>e.kind==='count')); // sets differ per exercise, so they are shown
@@ -203,10 +207,10 @@ const est=(t,exs)=>estRaw(t,exs)*factor(t.id);
 
 /* ---------- rotation & fitting ---------- */
 const sts=x=>+(String(x.id).match(/\d{10,}/)||[0])[0];
-const hist=()=>S.sessions.filter(s=>s.cat!=='walk'&&s.cat!=='burpee').slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:sts(a)-sts(b));
+const hist=()=>S.sessions.filter(s=>!LIGHT.includes(s.cat)).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:sts(a)-sts(b));
 function lastOf(pred){const h=hist();for(let i=h.length-1;i>=0;i--)if(pred(h[i]))return h[i];return null}
 // Inside HealthTracker the day's plan decides the kind of training, until one is done today.
-function planCat(){try{const c=window.parent!==window&&window.parent.planCat&&window.parent.planCat();return ['hiit','strength'].includes(c)&&!S.sessions.some(x=>x.date===today()&&x.cat!=='walk'&&x.cat!=='burpee')?c:''}catch(e){return ''}}
+function planCat(){try{const c=window.parent!==window&&window.parent.planCat&&window.parent.planCat();return ['hiit','strength'].includes(c)&&!S.sessions.some(x=>x.date===today()&&!LIGHT.includes(x.cat))?c:''}catch(e){return ''}}
 function nextCat(){
   const pc=planCat();if(pc)return pc;
   const last=lastOf(()=>true);if(!last)return 'hiit';
@@ -279,10 +283,11 @@ function render(){
 }
 function homeView(){
   let h='';
-  if(S.cur){const c=S.cur;h+=`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(c.name)}</b> <span class="mut">in progress · ${GYMS[c.gym]}</span></div><button class="ghost" data-act="resume">Resume</button></div></div>`}
+  if(S.cur){const c=S.cur;h+=`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(c.name)}</b> <span class="mut">in progress${GYMS[c.gym]?' · '+GYMS[c.gym]:''}</span></div><button class="ghost" data-act="resume">Resume</button></div></div>`}
   const fm=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
   if(step===1){
     return h+`<h1>Where are you?</h1>${Object.entries(GYMS).map(([g,l])=>`<button class="choice ${S.gym===g?'on':''}" data-act="gym" data-v="${g}">${l}</button>`).join('')}
+    <button class="choice" style="font-size:20px;padding:18px 0;border-style:dashed" data-act="stretch">Stretch <span class="mut" style="font-weight:400">· ${Math.round(stLen(STRETCH)/60)} min, ${STRETCH.n} × ${STRETCH.w}s</span></button>
     <button class="choice" style="font-size:20px;padding:18px 0;border-style:dashed" data-act="burpeeonly">Just burpees <span class="mut" style="font-weight:400">· anywhere, anytime</span></button>`;
   }
   if(step===2){
@@ -323,10 +328,11 @@ function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burp
 const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];let NX={};
 function sessionView(){
   const c=S.cur;NX={};[...new Set(c.exs.filter(x=>x.pair).map(x=>x.pair))].forEach(p=>NX[p]=groupNext(c,p));
-  let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
+  let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row">${c.st?'':`<button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button>`}<button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
   <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]||''}</span>
-  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −'+(c.bper||BURP):burpeeTotal(c)+' B · −'+(c.bper||BURP)}</button>`:''}${bRun||c.cat==='burpee'?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||BURP} burpees</button>`}</span></div></div>`;
+  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −'+(c.bper||BURP):burpeeTotal(c)+' B · −'+(c.bper||BURP)}</button>`:''}${bRun||c.cat==='burpee'||c.st?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||BURP} burpees</button>`}</span></div></div>`;
   if(c.cat==='burpee')h+=`<div class="card" style="text-align:center;padding:28px 12px"><div style="font-size:64px;font-weight:800;line-height:1">${burpeeTotal(c)}</div><div class="mut" style="font-size:17px;margin-bottom:18px">burpees · ${c.bsets||0} round${c.bsets===1?'':'s'}</div>${bRun?'':`<button class="big" style="font-size:22px;padding:20px" data-act="bstart">▶ Start ${c.bper||BURP} burpees</button>`}</div>`;
+  if(c.st)return h+stView(c.st);
   const seqDone=new Set();
   c.exs.forEach((e,ei)=>{
     if(!editMode&&e.pair&&c.exs.some(x=>x.pair===e.pair&&(x.hub||x.seq))){
@@ -476,6 +482,39 @@ function ivTick(){
 }
 setInterval(ivTick,200);
 
+/* ---------- stretch: get set, then hold and break in turn, by itself, until the last hold ---------- */
+const STRETCH={n:20,w:30,b:10,ready:5}; // holds, seconds each, seconds between, seconds before the first
+const stLen=t=>t.n*t.w+(t.n-1)*t.b;
+const stEl=t=>Math.min(t.ready+stLen(t),t.el+(t.t0?(Date.now()-t.t0)/1000:0));
+// Where the timer is: phase, seconds left in it, holds finished, seconds left in all.
+function stAt(t){
+  const x=stEl(t)-t.ready,all=stLen(t);if(x<0)return{p:'ready',left:-x,done:0,all};
+  if(x>=all)return{p:'end',left:0,done:t.n,all:0};const c=t.w+t.b,k=Math.floor(x/c),y=x-k*c;
+  return y<t.w?{p:'work',left:t.w-y,done:k,all:all-x}:{p:'rest',left:c-y,done:k+1,all:all-x}}
+let stP='',stS=-1;
+const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
+function stView(t){
+  const a=stAt(t),run=!!t.t0,L=a.p==='end'?'Done':!run?'Paused':{ready:'Get set',work:'Stretch',rest:'Break'}[a.p];
+  return`<div class="card stc ${run?a.p:''}" id="stc"><div class="ivlab" id="stl">${L}</div><div class="stn" id="stn">${a.p==='end'?'✓':Math.ceil(a.left)}</div><div class="mut" id="sts"></div>
+  <div class="std">${Array.from({length:t.n},(_,i)=>`<i class="${i<a.done?'on':''}"></i>`).join('')}</div></div>
+  ${a.p==='end'?'<button class="big" style="font-size:22px;padding:20px" data-act="finish">Save</button>':`<button class="big" style="font-size:22px;padding:20px" data-act="stpause">${run?'Pause':'▶ '+(t.el?'Continue':'Start')}</button>`}`}
+const stLock=on=>{try{if(on&&!WL&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{WL=w;w.addEventListener&&w.addEventListener('release',()=>{if(WL===w)WL=null})}).catch(()=>{});if(!on){WL&&WL.release();WL=null}}catch(_){WL=null}};
+function stPause(){
+  const t=S.cur&&S.cur.st;if(!t)return;if(t.t0){t.el=stEl(t);t.t0=0;stLock(false)}else{ac();t.t0=Date.now();stLock(true)}
+  stP=t.el?stAt(t).p:'';stS=-1;save();render();stTick()}
+function stTick(){
+  const c=S&&S.cur,t=c&&c.st;if(!t)return;const a=stAt(t),sec=Math.ceil(a.left);
+  if(t.t0){
+    if(a.p!==stP){const was=stP;stP=a.p;stS=-1;
+      if(a.p==='work')whistle(.35);else if(a.p==='rest'&&was==='work')whistle(1.4);
+      if(a.p==='end'){t.el=t.ready+stLen(t);t.t0=0;stLock(false);whistle(1.4);setTimeout(celebrate,1500);save();view='session';render();finishDialog();return}
+      t.el=stEl(t);t.t0=Date.now();save();if(view==='session')render()} // the time so far is kept, in case the app is closed
+    if(sec!==stS){stS=sec;if(a.p!=='work'&&sec<=3&&sec>=1)bell()}}
+  const n=$('#stn');if(!n||a.p==='end')return;n.textContent=sec;
+  $('#sts').textContent=(a.p==='work'?a.done+1:Math.min(a.done+1,t.n))+' of '+t.n+' · '+mmss(Math.ceil(a.all))+' left';
+}
+setInterval(stTick,200);
+
 /* ---------- rest between paired sets (Upper Body): 1 min, bells for the last 5 s, whistle to go ---------- */
 let RT=null;
 // A mixed workout can repeat its rotating group at the end (upper, lower, upper again). Copies carry rep, so they are logged but never saved into the workout itself.
@@ -522,9 +561,9 @@ function restTick(){
 setInterval(restTick,200);
 
 function finishDialog(){
-  const c=S.cur,mins=Math.max(1,Math.round((Date.now()-c.start)/60000));
+  const c=S.cur;if(c.st&&c.st.t0)stPause();const mins=Math.max(1,Math.round(c.st?Math.max(0,stEl(c.st)-c.st.ready)/60:(Date.now()-c.start)/60000));
   const done=c.exs.reduce((a,e)=>a+e.done.filter(d=>setDone(e,d)).length,0),tot=c.exs.reduce((a,e)=>a+e.sets,0);
-  dlg(`<h3>How long did it take?</h3><div class="row" style="margin-bottom:10px"><input type="number" id="dur" value="${mins}" style="width:90px;font-size:20px"> <span>min</span> <span class="mut">${tot?'· '+done+'/'+tot+' sets':''}${c.bsets?' · <b style="color:var(--fg)">'+burpeeTotal(c)+' burpees</b>':''}</span></div>
+  dlg(`<h3>How long did it take?</h3><div class="row" style="margin-bottom:10px"><input type="number" id="dur" value="${mins}" style="width:90px;font-size:20px"> <span>min</span> <span class="mut">${tot?'· '+done+'/'+tot+' sets':''}${c.st?'· '+stAt(c.st).done+' of '+c.st.n+' stretches':''}${c.bsets?' · <b style="color:var(--fg)">'+burpeeTotal(c)+' burpees</b>':''}</span></div>
   <div class="row" style="margin-bottom:12px;gap:10px"><label class="mut" style="flex:1">Active calories<input type="number" inputmode="numeric" id="acal" style="width:100%;font-size:20px;margin-top:2px"></label><label class="mut" style="flex:1">Total calories<input type="number" inputmode="numeric" id="tcal" style="width:100%;font-size:20px;margin-top:2px"></label></div>
   <div class="row" style="margin-bottom:12px;gap:10px"><label class="mut" style="flex:1">Avg BPM<input type="number" inputmode="numeric" id="bavg" style="width:100%;font-size:20px;margin-top:2px"></label><label class="mut" style="flex:1">Max BPM<input type="number" inputmode="numeric" id="bmax" style="width:100%;font-size:20px;margin-top:2px"></label></div>
   ${c.edited||(c.sim&&c.exs.some(e=>e.orig&&e.load!==e.orig.load))?`<label class="row" style="margin-bottom:12px"><input type="checkbox" id="keep" ${c.sim?'checked':''}> Keep my exercise changes for next time</label>`:''}
@@ -551,7 +590,7 @@ function saveSession(){
   if(keep&&t)keepChanges(c,t);
   const leg=c.exs.find(e=>e.leg&&doneSets(e)>0);
   S.sessions.push({id:'s'+Date.now(),date:dstr(new Date(c.start)),wid:c.wid,name:c.name,cat:c.cat,gym:c.gym,dur,
-    legEx:leg?leg.id:undefined,burpees:bt,acal:parseInt($('#acal').value)||undefined,tcal:parseInt($('#tcal').value)||undefined,bavg:parseInt($('#bavg').value)||undefined,bmax:parseInt($('#bmax').value)||undefined,sets:c.exs.map(e=>({id:e.id,name:e.name,load:e.load,reps:e.reps,done:doneSets(e),planned:e.sets}))});
+    legEx:leg?leg.id:undefined,burpees:bt,acal:parseInt($('#acal').value)||undefined,tcal:parseInt($('#tcal').value)||undefined,bavg:parseInt($('#bavg').value)||undefined,bmax:parseInt($('#bmax').value)||undefined,sets:c.st?[{id:'stretch',name:'Stretch',load:0,reps:c.st.w,done:stAt(c.st).done,planned:c.st.n}]:c.exs.map(e=>({id:e.id,name:e.name,load:e.load,reps:e.reps,done:doneSets(e),planned:e.sets}))});stLock(false);
   S.cur=null;timers={};sel=null;view='home';save();closeDlg();render();toast('Saved · '+dur+' min'+(bt!=null?' · '+bt+' burpees':''));
 }
 function addExDialog(){
@@ -622,6 +661,9 @@ document.addEventListener('click',ev=>{
     case 'start':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;startSession(v);break;
     case 'resume':view='session';render();break;
     case 'home':if(S.cur&&S.cur.sim){finishDialog();break}view='home';render();break;
+    case 'stretch':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
+      S.cur={wid:'stretch',name:'Stretch',cat:'stretch',gym:'',burpees:0,bsets:0,start:Date.now(),edited:false,exs:[],st:{...STRETCH,el:0,t0:0}};editMode=false;view='session';stPause();window.scrollTo(0,0);break;
+    case 'stpause':stPause();break;
     case 'burpeeonly':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
       S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render();break;
     case 'walk':{const P=plans();S.sessions.push({id:'s'+Date.now(),date:today(),wid:'walk',name:'Walk',cat:'walk',gym:'',dur:P.walkMin});save();render();toast('Walk logged');break}
@@ -663,7 +705,7 @@ document.addEventListener('click',ev=>{
     case 'finish':finishDialog();break;
     case 'save':saveSession();break;
     case 'close':closeDlg();break;
-    case 'discard':if(confirm('Discard this workout?')){S.cur=null;timers={};view='home';save();closeDlg();render()}break;
+    case 'discard':if(confirm('Discard this workout?')){if(S.cur.st)stLock(false);S.cur=null;timers={};view='home';save();closeDlg();render()}break;
     case 'newwk':dlg(`<h3>New workout</h3><input id="nwname" placeholder="Name" style="width:100%;margin-bottom:12px;font-size:20px">
       <div class="mut" style="margin-bottom:6px">Type (where it goes in the rotation)</div>
       <div class="seg" style="margin-bottom:14px">${['hiit','strength','core'].map((c,i)=>`<button class="${i?'':'on'}" data-act="nwcat" data-v="${c}">${CATN[c]}</button>`).join('')}</div>
@@ -700,9 +742,10 @@ document.addEventListener('change',ev=>{
   else if(el.dataset.ef){const e=t.ex[+el.dataset.e],f=el.dataset.ef;if(f==='load')delete e.loads;e[f]=f==='name'?el.value:(f==='load'?(parseFloat(el.value)||0):Math.max(1,parseInt(el.value)||1))}
   save();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='session')render()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(S.cur&&S.cur.st&&S.cur.st.t0){WL=null;stLock(true);try{ac()}catch(_){}}if(view!=='session')render()});
 
 load();
+if(S.cur&&S.cur.st&&S.cur.st.t0){S.cur.st.t0=0;save()} // closed while running: waits where it was
 S.start='';
 {const fixAssist=list=>{const f=re=>list.find(e=>re.test(e.name||''));const ch=f(/chin/i),dp=f(/dip/i),bi=f(/bicep/i);
     if(!ch||!dp||!bi)return;[ch,dp,bi].forEach(e=>{e.pair='X';e.seq=true;delete e.hub});
