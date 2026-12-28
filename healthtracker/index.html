@@ -149,7 +149,9 @@ body:not(.other) #of{display:none}
 #act #sa{border:0}#act .lv li{border:0;border-bottom:1px solid var(--line);font-size:18px;font-weight:800;min-height:52px}#act #sa span button{background:light-dark(#dfe6fb,#2a3355);min-width:38px}
 .warnbox.tip:not([hidden]){display:flex;align-items:center;gap:12px}.th{flex:none;width:40px;height:40px}.th.up{fill:#0b7a3b;fill:light-dark(#0b7a3b,#4cc27f)}.th.dn{fill:#d11a2a;fill:light-dark(#d11a2a,#ff6b6b);transform:scaleY(-1)}
 .warnbox.tip{background:var(--key);color:var(--ink)}
-#wr{padding:4px 0 10px;border-bottom:1px solid var(--line)}
+#wr:not([hidden]){display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-size:18px;cursor:pointer}#wr b{font-weight:800}
+#week{border-bottom:2px solid var(--line);padding-bottom:18px;margin-bottom:8px}#week .wk{display:flex;align-items:center;justify-content:space-between}#week .wk button{width:44px;height:44px;font-size:28px}#week .wk button:disabled{opacity:.25}#week p{margin:0;text-align:center;font-size:15px;color:var(--mute)}
+#week thead th{text-align:left!important;font-size:16px!important;font-weight:800!important;color:var(--ink)!important}#week th:first-child{width:auto!important}#week td{width:1%;font-size:17px!important}#week td.v{font-weight:600}
 .res nav{justify-content:center}.res h1{font-size:24px;font-weight:800;line-height:44px}
 #res{flex:1;overflow-y:auto;padding-block:4px 20px}
 #res h2{font-size:22px;font-weight:800;margin:0}
@@ -284,9 +286,12 @@ function results(){
   const ls=dates('labs'),nd=nx.dexaDate&&!dx.some(k=>k>=nx.dexaDate)?short(nx.dexaDate):'',nl=nx.labsFrom&&!ls.some(k=>k>=nx.labsFrom)?nx.labs||'':'',lg=k=>get('labs',k);
   $('note').textContent=msg||(dx.length||ls.length?'Green is in range, red is not':'Nothing here yet');
   const open=$('res').querySelector('details')?.open;
-  $('res').innerHTML=table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
+  $('res').innerHTML='<section id="week">'+weekHTML()+'</section>'+table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
 function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(c>0?'Results added.':'Added.');draw();return true}
-$('res').addEventListener('click',async e=>{if(!e.target.closest('.add'))return;msg='';
+$('res').addEventListener('click',async e=>{
+  const wk=e.target.closest('[data-wk]');if(wk){wkEnd=add(wkEnd,+wk.dataset.wk);msg='';return draw()}
+  if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(weekText());msg='Copied. Paste it in our chat for advice.'}catch(x){msg='Could not copy the report.'}return draw()}
+  if(!e.target.closest('.add'))return;msg='';
   try{if(added(await navigator.clipboard.readText()))return}catch(x){}
   pasting=true;draw();msg='';$('pb').focus();$('pb').scrollIntoView()});
 $('res').addEventListener('input',e=>{if(e.target.id==='pb'&&!added(e.target.value))$('note').textContent='That is not a results link'});
@@ -311,22 +316,48 @@ function paintLog(){
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):sel===today()?'Start workout':'Workout';m.textContent=w?line(w):'';a.append(t,m)}
   b.lastChild.textContent=g.length?'Open':sel===today()?'›':'None logged'}
-// Sundays: the week that just ended, Monday to Sunday.
+// Sundays: a line on the plan that leads to the week's report.
 function review(){
-  const el=$('wr'),a=add(sel,-6);el.hidden=true;
-  if(dt(sel).getDay()||!PL.review||sel<PL.review||sel>today())return;
-  const days=[...Array(7)].map((_,i)=>add(a,i)),ws=days.filter(k=>W[k]&&!W[k].skip),av=l=>l.reduce((x,y)=>x+y,0)/l.length,L=[];
-  if(ws.length){const n=av(ws.map(k=>W[k].kg)),pr=days.map(k=>add(k,-7)).filter(k=>W[k]&&!W[k].skip);
-    L.push('Weight: '+f1(n)+' kg average'+(pr.length>2?', '+sg(r1(n)-r1(av(pr.map(k=>W[k].kg))))+' from last week':''))}
-  const e=days.map(k=>sum(eaten(k))).filter(x=>x>=800),m=days.map(k=>M[k]).filter(Boolean),q=[];
-  if(e.length)q.push(num(Math.round(av(e)/10)*10)+' eaten');if(m.length&&S.rest)q.push(num(Math.round((av(m)+S.rest)/10)*10)+' burned');
-  if(q.length)L.push('Calories a day: '+q.join(', '));
-  const ds=days.map(k=>sum(eaten(k))>=800&&M[k]?deficit(k):null).filter(Boolean).map(d=>d.v);
-  if(ds.length>2){const a=Math.round(av(ds)/10)*10;L.push(a<0?'Surplus: '+num(-a)+' cal a day':'Deficit: '+num(a)+' cal a day, about '+f1(a*7/7700)+' kg of fat a week')}
-  const g=gyms().filter(x=>x.date>=a&&x.date<=sel&&x.cat!=='walk'&&x.cat!=='burpee'),t=g.reduce((x,y)=>x+(+y.dur||0),0),bp=g.map(x=>+x.bavg).filter(Boolean);
-  L.push('Workouts: '+g.length+(PL.train?' of '+PL.train:'')+(t?', '+t+' min':'')+(bp.length?', '+Math.round(av(bp))+' average BPM':''));
-  const sn=days.map(k=>D['sauna/'+k]?.min||0).filter(Boolean);if(sn.length)L.push('Sauna: '+sn.length+(sn.length>1?' times, ':' time, ')+sn.reduce((a,b)=>a+b,0)+' min');
-  el.innerHTML='<h2>Your week</h2><ul></ul>';for(const x of L){const i=document.createElement('li');i.textContent=x;el.lastChild.append(i)}el.hidden=false}
+  const el=$('wr');el.hidden=sel!==today()||!!dt(sel).getDay()||!weekOf(sel).food.length;if(el.hidden)return;
+  el.innerHTML='<b>Weekly report</b><span class="go">Open</span>';el.onclick=()=>{wkEnd=sel;$('tr').click();$('res').scrollTop=0}}
+// One day's food in numbers: calories, [protein, net carbs, fat], the 11 vitamins and minerals, and what came from supplements. Same sums as the bars.
+function dayFood(k){
+  const was=sel;sel=k;
+  try{const X=D['macro/main'],m=X?.m||{},e=eaten(k),R={cal:sum(e),m:[0,0,0],n:Array(11).fill(0),su:Array(11).fill(0),liver:0},NU=window.nutrients||(()=>null),am=(l,f)=>l?.forEach((v,i)=>R.m[i]+=(+v||0)*f),an=(g,f)=>R.n=R.n.map((q,i)=>q+(+g(i)||0)*f);
+    const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10)?.n,l=X?.n?.[x];return i=>l?.[i]??n?.[i]};
+    for(const x in e){if(x==='oth')continue;const f=part(x);am(m[x]||SU[x]?.m,f);if(SU[x]){an(i=>SU[x].n?.[i],f);R.su=R.su.map((q,i)=>q+(+SU[x].n?.[i]||0)*f)}else if(PL.F[x])an(vec(x),f)}
+    if('salad'in e)R.n[10]-=cutNa(left0(k))*part('salad');
+    for(const o of others(k)){const x=PL.F[o[5]]?null:NU(o[0],+o[1]);if(x)an(i=>x.n[i],1);else if(PL.F[o[5]])an(vec(o[5]),o[6]);am(o[2]!=null?o.slice(2,5):x?.m,1);if(/liver/i.test(o[0]))R.liver+=x?.n[5]||0}
+    R.plan=mealsOf(k).flatMap(x=>x[1]).reduce((t,x)=>t+cal0(x),0);return R}finally{sel=was}}
+// A week, Monday to Sunday. Days with under 800 calories written down are fasts or not filled in, so averages leave them out.
+let wkEnd='';
+function weekOf(end){
+  const days=[...Array(7)].map((_,i)=>add(end,i-6)),food=days.filter(k=>k<=today()&&sum(eaten(k))>=800).map(k=>({k,...dayFood(k)})),av=g=>food.reduce((t,d)=>t+g(d),0)/(food.length||1);
+  const both=days.filter(k=>sum(eaten(k))>=800&&M[k]&&S.rest).map(deficit).filter(Boolean),kg=l=>{const w=l.filter(k=>W[k]&&!W[k].skip).map(k=>W[k].kg);return w.length?w.reduce((a,b)=>a+b,0)/w.length:0};
+  return{days,food,av,both,kg:kg(days),kg0:kg(days.map(k=>add(k,-7))),gym:gyms().filter(x=>x.date>=days[0]&&x.date<=end&&x.cat!=='burpee').sort((a,b)=>a.date<b.date?-1:1),sauna:days.map(k=>+D['sauna/'+k]?.min||0).filter(Boolean)}}
+const RICH=['pumpkin seeds, spinach, black beans, almonds','beans, potatoes, spinach, banana, avocado','yogurt, sardines with bones, kefir, tofu','lentils, beef, sardines, spinach','beef, oysters, pumpkin seeds, chickpeas','sweet potato, carrots, spinach','bell pepper, kiwi, orange, broccoli','mackerel, sardines, salmon, eggs','almonds, sunflower seeds, avocado, olive oil','fish, beef, eggs, yogurt'],UNIT=['mg','mg','mg','mg','mg','mcg','mg','mcg','mg','mcg','mg'];
+const sunday=k=>add(k,(7-dt(k).getDay())%7);
+// Rows of the report: [name, note, value, share, good]. The page and the copied text both come from here.
+function weekRows(end){
+  const w=weekOf(end),T=D['macro/main']?.t||{},r=v=>num(Math.round(v)),n=w.food.length,G=[];
+  if(n){const pl=w.av(d=>d.plan),c=w.av(d=>d.cal),q=(v,t)=>Math.round(v/t*100),mac=(nm,i,t,least)=>{const v=w.av(d=>d.m[i]),x=t?q(v,t):0;return[nm,t?`${least?'at least':'up to'} ${r(t)} g`:'',r(v)+' g',t?x+'%':'',!t?null:least?x>=90:x<=105]};
+    G.push(['Food, a day',[['Calories',pl?'plan '+r(pl):'',r(c),pl?q(c,pl)+'%':'',pl?q(c,pl)<=105:null],mac('Protein',0,T.p,1),mac('Net carbs',1,T.c),mac('Fat',2,T.f)]])}
+  const E=[];if(n)E.push(['Eaten',n<7?n+' days':'',r(w.food.reduce((t,d)=>t+d.cal,0)),'',null]);
+  if(w.both.length){const o=w.both.reduce((t,d)=>t+d.out,0),v=w.both.reduce((t,d)=>t+d.v,0),nb=w.both.length;E.push(['Burned','resting + Move, '+nb+(nb>1?' days':' day'),r(o),'',null],[v<0?'Surplus':'Deficit',nb<7?`the ${nb>1?nb+' days':'day'} with food and Move`:'about '+f1(Math.abs(v)/7700)+' kg of fat',r(Math.abs(v)),'',v>=0])}
+  if(w.kg)E.push(['Average weight',w.kg0?sg(r1(w.kg-w.kg0))+' kg from the week before':'',f1(w.kg)+' kg','',null]);if(E.length)G.push(['Calories, the week',E]);
+  if(n){const L=[...MIN,['Sodium',2300,10]].map(([nm,t,i])=>{const v=w.av(d=>d.n[i]),x=Math.round(v/t*100),lim=i===10?v>TOP[10]:i===0?w.av(d=>d.su[0])>350:i===5?w.av(d=>d.su[5]+d.liver)>TOP[5]:v>TOP[i],low=i!==10&&x<90,u=UNIT[i],a=t-v;
+      return{x,i,row:[nm,i===10?(lim?'over the limit: less kimchi, canned fish and salt':'limit 2,300 mg'):lim?'over the safe limit: take less of the supplement':low?`short ${a<10?r1(a):r(a)} ${u} a day: ${RICH[i]}`:`goal ${r(t)===num(t)?num(t):t} ${u}`,(v<10?r1(v):r(v))+' '+u,x+'%',!(low||lim)]}});
+    L.sort((a,b)=>(a.i===10)-(b.i===10)||a.row[4]-b.row[4]||a.x-b.x);G.push(['Vitamins and minerals, a day',L.map(x=>x.row)])}
+  const g=w.gym.map(x=>[String(x.name||CAT[x.cat]||'Workout'),[nice(x.date).split(',')[0],(x.acal||x.tcal)&&num(+(x.acal||x.tcal))+' cal',x.bavg&&x.bavg+' BPM'].filter(Boolean).join(', '),x.dur?x.dur+' min':'','',null]);
+  if(w.sauna.length)g.push(['Sauna',w.sauna.length+(w.sauna.length>1?' times':' time'),w.sauna.reduce((a,b)=>a+b,0)+' min','',null]);
+  const tr=w.gym.filter(x=>x.cat!=='walk').length;G.push(['Workouts: '+tr+(PL.train?' of '+PL.train:''),g]);return{w,G}}
+const weekName=e=>{const a=dt(add(e,-6)),b=dt(e),m=d=>d.toLocaleDateString('en-US',{month:'short'});return m(a)+' '+a.getDate()+'–'+(m(a)===m(b)?'':m(b)+' ')+b.getDate()};
+function weekHTML(){
+  const now=sunday(today());if(!wkEnd)wkEnd=dt(today()).getDay()&&weekOf(add(now,-7)).food.length?add(now,-7):now;
+  const{w,G}=weekRows(wkEnd),n=w.food.length;
+  return`<div class="wk"><button data-wk="-7" aria-label="Week before">‹</button><h2>Week ${weekName(wkEnd)}</h2><button data-wk="7" aria-label="Week after"${wkEnd>=now?' disabled':''}>›</button></div><p>${n?`${n} of 7 days filled in${n<4?'. Too few to judge the week yet':''}`:'No full day of food filled in this week'}</p>`+
+    G.map(([h,rows])=>`<table><thead><tr><th colspan="3">${esc(h)}</th></tr></thead><tbody>${rows.map(([a,s,v,p,ok])=>`<tr><th>${esc(a)}${s?`<small>${esc(s)}</small>`:''}</th><td class="v">${esc(v)}</td><td class="${ok===null?'n':ok?'g':'b'}">${p||(ok===null?'':ok?'✓':'!')}</td></tr>`).join('')}</tbody></table>`).join('')+(n?'<button class="add" data-copy>Copy report</button>':'')}
+const weekText=()=>{const{w,G}=weekRows(wkEnd);return'Weekly report '+weekName(wkEnd)+', '+w.food.length+' of 7 days filled in\n'+G.map(([h,rows])=>'\n'+h+'\n'+rows.map(([a,s,v,p])=>'- '+a+': '+[v,p].filter(Boolean).join(', ')+(s?' ('+s+')':'')).join('\n')).join('\n')};
 // Other food: typed calories, or a description that foods.js estimates. Saved foods are o: [[text, calories]], their total is i.oth.
 let od=[],os=-1;
 const r1x=v=>Math.round((+v||0)*10)/10;
@@ -579,7 +610,7 @@ function plan(){
     $('plan').dataset.k=dk;
     const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',tapOr('w',sel===today()&&!(gymDay(sel).length&&D['sauna/'+sel]))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',tapOr('w',sel===today()&&!(gymDay(sel).length&&D['sauna/'+sel]))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
       for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}
@@ -789,7 +820,7 @@ $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
 $('oe').onclick=describe;$('oq').addEventListener('input',suggest);
-$('tr').onclick=()=>{view='res';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
+$('tr').onclick=()=>{view='res';if(sel!==today()||dt(today()).getDay())wkEnd='';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
 addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||view==='plan'||view==='gym'||view==='res'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
