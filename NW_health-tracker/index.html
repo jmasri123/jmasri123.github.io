@@ -100,7 +100,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
 #eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
 #ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}
-.me label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}.me input,.me select{display:block;width:100%;height:48px;margin-top:3px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;padding:0 10px}.me .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
+.me label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}.me input,.me select{display:block;width:100%;height:48px;margin-top:3px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;padding:0 10px}.me p#mm{color:var(--bad);font-size:15px}.me .g2>:last-child{grid-column:1/-1}.me .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
 #plan summary{cursor:pointer;color:var(--good);text-decoration:underline;text-underline-offset:3px}
@@ -252,12 +252,12 @@ let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;mode='kg';sel=today();view='plan'}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
-const mealsOf=k=>{const l=mealsPlan(k);if(l.length>1&&WITH.length&&k>=(D['supp/main']?.from||''))l[0]=[l[0][0],[...l[0][1],...WITH],l[0][2]];
-  if(AFTER.length&&k>=(D['supp/main']?.from||''))for(const x of AFTER){const n=workMeal(k,x),j=l.length>1?n-1:n?0:-1;if(j>=0)l[j]=[l[j][0],[...l[j][1],x],l[j][2]]}return l};
+const mealsOf=k=>{const l=mealsPlan(k);if(l.length>1&&WITH.length&&k>=(D['supp/main']?.from||''))l[0]=[l[0][0],[...l[0][1],...WITH],l[0][2],l[0][3]];
+  if(AFTER.length&&k>=(D['supp/main']?.from||''))for(const x of AFTER){const n=workMeal(k,x),j=l.findIndex(m=>m[3]===n);if(j>=0)l[j]=[l[j][0],[...l[j][1],x],l[j][2],n]}return l};
 // The meal that follows the day's first workout: 1, 2, or 0 with no workout. A saved workout's id is the moment it was saved; its length gives the start.
 // Before it is logged, a training day counts on a morning one; once Meal 1 is eaten without it, on Dinner. x: once taken it stays with the meal it was taken with.
 const workMeal=(k,x)=>{
-  const M=mealsPlan(k),d=D['eaten/'+k]||{},mins=t=>{const[h,m]=String(t).split(':');return h*60+ +m},last=i=>{const l=[...(M[i-1]?.[1]||[]).filter(y=>y in(d.i||{})).map(y=>d.ts?.[y]),...others(k).filter(o=>rowMeal(o)===i).map(o=>o[8])].filter(Boolean).map(mins);return l.length?Math.max(...l):null};
+  const M=mealsPlan(k),d=D['eaten/'+k]||{},mins=t=>{const[h,m]=String(t).split(':');return h*60+ +m},last=i=>{const l=[...(M.find(m=>m[3]===i)?.[1]||[]).filter(y=>y in(d.i||{})).map(y=>d.ts?.[y]),...others(k).filter(o=>rowMeal(o)===i).map(o=>o[8])].filter(Boolean).map(mins);return l.length?Math.max(...l):null};
   const g=gymDay(k).filter(w=>!LIGHT.includes(w.cat)).map(w=>{const t=new Date(+String(w.id).slice(1));return t>0&&key(t)===k?Math.max(0,t.getHours()*60+t.getMinutes()-(w.dur||0)):0}).sort((a,b)=>a-b)[0];
   const m1=last(1),m2=last(2),had=x&&x in(d.i||{}),at=had&&d.ts?.[x]?mins(d.ts[x]):null;
   if(had){if(M.length<2||m1===null&&shut(1,k))return 2;if(at===null)return 1;if(g!==undefined)return m1!==null&&g>m1&&at>=g||m1===null&&m2!==null?2:1;return m2!==null?(m1===null||Math.abs(at-m2)<Math.abs(at-m1)?2:1):m1!==null&&at-m1>90?2:1}
@@ -265,15 +265,14 @@ const workMeal=(k,x)=>{
   if(M.length<2)return 2;if(m1===null)return shut(1,k)||m2!==null?2:1;return g===undefined||g>m1?2:1};
 // A supplement still to be taken on the day shown.
 const due=x=>{if(drink(x)||WITH.includes(x)&&shut(1))return false;if(!AFTER.includes(x))return true;const n=workMeal(sel,x);return!!n&&!shut(n)};
-const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
-  // Two meals a day, whatever the hours: Meal 1, then Dinner.
-  if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
+const mealsPlan=k=>{// Brunch, Snack 1, Dinner, Snack 2. A plan's foods go to Brunch and Dinner.
+  const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
   const din=pk(d.d);
-  return[['Meal 1',[...pk(d.m),...PL.D1],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
-// Meal 1 is 1 and Dinner is 2. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Meal 1 is closed, so what is unchecked in it was not eaten.
-const shut=(i,k=sel)=>!!D['eaten/'+k]?.cl?.[i],MEAL={1:'Meal 1',2:'Dinner'},mealNo=(ms,j)=>j===ms.length-1?2:1;
+  return[[MEAL[1],[...pk(d.m),...PL.D1],pk(d.m).length,1],[MEAL[3],[],0,3],[MEAL[2],[...din,...(o.e||PL.D2)],din.length,2],[MEAL[4],[],0,4]]};
+// Brunch is 1, Dinner 2, Snack 1 is 3 and Snack 2 is 4; ORDER is how they show. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Brunch is closed, so what is unchecked in it was not eaten.
+const shut=(i,k=sel)=>!!D['eaten/'+k]?.cl?.[i],MEAL={1:'Brunch',2:'Dinner',3:'Snack 1',4:'Snack 2'},ORDER=[1,3,2,4],mealNo=(ms,j)=>ms[j][3],dinOf=ms=>ms.find(m=>m[3]===2);
 const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},hour12=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
-const rowMeal=x=>+x[7]===2?2:1,mealRows=(k,i)=>others(k).map((x,j)=>[x,j]).filter(([x])=>mealsOf(k).length<2||rowMeal(x)===i);
+const rowMeal=x=>MEAL[x[7]]?+x[7]:1,mealRows=(k,i)=>others(k).map((x,j)=>[x,j]).filter(([x])=>mealsOf(k).length<2||rowMeal(x)===i);
 const mealTime=(k,i,ids)=>{const d=D['eaten/'+k]||{};return[...ids.filter(x=>x in(d.i||{})).map(x=>d.ts?.[x]),...mealRows(k,i).map(([x])=>x[8])].filter(Boolean).sort().pop()||''};
 let pasting=false;
 function results(){
@@ -383,7 +382,7 @@ function suggest(){
   el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
 // Closed meals are not offered. With one meal open there is nothing to ask.
 let forMeal=0;
-const openMeals=()=>{if(forMeal)return[mealsOf(sel).length<2?2:forMeal];if(mealsOf(sel).length<2)return[2];const o=[1,2].filter(i=>!shut(i));return o.length?o:[1,2]};
+const openMeals=()=>{if(forMeal)return[mealsOf(sel).length<2?2:forMeal];if(mealsOf(sel).length<2)return[2];const o=ORDER.filter(i=>!shut(i));return o.length?o:ORDER};
 function askMeal(go){
   const o=openMeals();if(o.length===1)return go(o[0]);const c=document.createElement('div');c.id='ed';
   c.innerHTML='<div role="dialog" aria-modal="true" aria-label="Which meal"><p><b>Add to which meal?</b></p>'+o.map(i=>`<button class="es" data-meal="${i}">${MEAL[i]}</button>`).join('')+'<div id="eb"><button id="ex">Cancel</button></div></div>';
@@ -399,6 +398,7 @@ function describe(){
 const addedRow=(t,c,m,id,f,meal)=>[t,c,...(m||[null,null,null]),id||null,id?f:null,meal,sel===today()?clock():null];
 async function setOther(list,done,note){
   const o=list.map(r=>{const m=r[2]!=null,k=PL.F[r[5]];return[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(m?r.slice(2,5).map(r1x):[null,null,null]),k?String(r[5]):null,k?Math.round(r[6]*1e4)/1e4:null,r[7]||null,r[8]||null]}),n={...eaten(sel)};o.length?n.oth=o.reduce((a,r)=>a+r[1],0):delete n.oth;
+  if(/^Added/.test(note||''))mealTap[sel+rowMeal(o[o.length-1])]=true; // the meal just added to shows
   busy=true;try{const d=store.doc('eaten/'+sel),z={...D['eaten/'+sel],i:n};if(o.length)z.o=o;else delete z.o;Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete();
     if(done){view='plan';mode='kg';od=[];os=-1;msg=note||'Food added.'}else msg=note||'Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
@@ -451,7 +451,7 @@ const plainName=t=>t.replace(/^[\d¼½¾.]+ ?(g|cup|cans?|tbsp)?\b ?/,'').replac
 function adjust(extra=0){
   const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),B=ids.reduce((t,x)=>t+cal0(x),0),now=sum(e)+extra;
   if(sel!==today()||ms.length<2||B<1000||!now)return null; // short days, such as the evening after a fast, have no real budget
-  const din=ms[ms.length-1][1].filter(x=>!SU[x]),late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e),left=shut(2)?[]:din.filter(x=>!(x in e));
+  const din=dinOf(ms)[1].filter(x=>!SU[x]),late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e),left=shut(2)?[]:din.filter(x=>!(x in e));
   // Earlier foods still unchecked by 3 pm were not eaten.
   const end=now+(late?0:ids.filter(x=>!din.includes(x)&&!(x in e)).reduce((t,x)=>t+full(x),0))+left.reduce((t,x)=>t+full(x),0),over=end-B,R={B,now,end,over,o:{},left};
   if(over<50||!left.length)return R;
@@ -466,7 +466,7 @@ function adjust(extra=0){
 function warning(extra=0){
   const pc=(v,B)=>Math.round((v/B-1)*100)+'% over',B0=mealsOf(sel).flatMap(m=>m[1]).reduce((t,x)=>t+cal0(x),0),n0=sum(eaten(sel))+extra;
   if(sel!==today())return sel>today()||B0<1000||n0<=B0*1.1?'':'<b>You ate too much this day.</b> '+num(n0)+' of '+num(B0)+' cal, '+pc(n0,B0)+'.';
-  const d=adjust(extra);if(!d)return'';const e=eaten(sel),big=d.now>d.B*1.1,din=mealsOf(sel).slice(-1)[0][1].filter(x=>!SU[x]);
+  const d=adjust(extra);if(!d)return'';const e=eaten(sel),big=d.now>d.B*1.1,din=dinOf(mealsOf(sel))[1].filter(x=>!SU[x]);
   // Smaller portions already eaten stay in the message; once nothing is left to eat it goes away.
   const was=din.filter(x=>x in e&&!cust(x)&&e[x]<cal0(x)),ch=din.filter(x=>d.o[x]||was.includes(x)),so=extra?{}:sodium()?.o||{},got=x=>so[x]||d.o[x]||portions(x,true).concat(portions(x)).find(p=>p[0]===e[x])||[e[x],PL.F[x][0]];
   const over=d.over+was.reduce((t,x)=>t+cal0(x)-e[x],0),open=d.left.some(x=>{const p=so[x]||d.o[x];return!p||p[0]}),fin=d.end-d.left.reduce((t,x)=>t+(so[x]?(d.o[x]?.[0]??full(x))-so[x][0]:0),0);
@@ -484,7 +484,7 @@ const halfOf=k=>{const p=saladPart(k);return/^¼ cup /.test(p)?'2 tbsp '+p.slice
 const drink=x=>SU[x]?.n?.[10]>=200;
 const naFood=x=>+(D['macro/main']?.n?.[x]?.[10]??window.nutrients?.(x==='salad'?PL.salad:PL.F[x][0],cal0(x))?.n?.[10])||0;
 function sodium(){
-  if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=(ms[ms.length-1]?.[1]||[]).filter(x=>!SU[x]),o=adjust()?.o||{},late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e);
+  if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=(dinOf(ms)[1]||[]).filter(x=>!SU[x]),o=adjust()?.o||{},late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e);
   let t='salad'in e?-cutNa(left0(sel))*part('salad'):0;
   for(const x in e)if(SU[x])t+=(+SU[x].n?.[10]||0)*part(x);else if(x!=='oth'&&PL.F[x])t+=naFood(x)*part(x);
   for(const q of others(sel))t+=PL.F[q[5]]?naFood(q[5])*q[6]:window.nutrients?.(q[0],+q[1])?.n?.[10]||0;
@@ -524,24 +524,31 @@ function deficit(k){
   return{v:Math.round((S.rest+u-(sel===k&&adjust()?.end||n+mealsOf(k).flatMap((x,j,a)=>shut(mealNo(a,j),k)?[]:x[1]).reduce((t,x)=>t+(x in e?0:full(x,k)),0)))/10)*10,est:true}}
 const defWord=d=>(d.v<0?'Surplus':'Deficit')+' '+(d.est?'about ':'')+num(Math.abs(Math.round(d.v)))+' cal';
 // Daily targets, from what the user types: settings/main {me: {sex, age, cm, kg, act, on}, rest, cal, t: {p, c, f}}. It stays on this device.
-// Calories at rest: Mifflin-St Jeor. The day's calories keep the weight where it is: rest x activity. Protein 1.2 g per kg, fat 30% of calories, carbs the rest.
+// Calories at rest: Mifflin-St Jeor; times activity, they keep the weight where it is. More than half a kilo from the goal, 250 a day less (or more),
+// about a quarter of a kilo a week, never under what the body burns at rest or 1,200. Protein 1.2 g per kg, fat 30% of calories, carbs the rest.
 const ACT=[[1.2,'Very low: sitting all day'],[1.375,'Low: some walking'],[1.55,'Medium: exercise 3 to 5 days a week'],[1.725,'High: exercise 6 or 7 days a week']];
 function targets(m){
-  const rest=Math.round(10*m.kg+6.25*m.cm-5*m.age+(m.sex==='f'?-161:5)),cal=Math.round(rest*m.act/50)*50,p=Math.round(m.kg*1.2/5)*5,f=Math.round(cal*.3/9/5)*5;
+  const rest=Math.round(10*m.kg+6.25*m.cm-5*m.age+(m.sex==='f'?-161:5)),keep=rest*m.act,gap=m.goal?m.goal-m.kg:0,cal=Math.round((Math.abs(gap)<=.5?keep:gap<0?Math.min(keep,Math.max(keep-250,rest,1200)):keep+250)/50)*50,p=Math.round(m.kg*1.2/5)*5,f=Math.round(cal*.3/9/5)*5;
   return{me:m,rest,cal,t:{p,c:Math.round((cal-p*4-f*9)/4/5)*5,f}}}
 // Vitamins and minerals a day by sex and age (NIH), in the order of MIN.
 function setMin(){
   const m=S.me;if(!m)return;const a=m.age+Math.floor(diff(m.on,today())/365.25),w=m.sex==='f';
   [w?(a>30?320:310):(a>30?420:400),w?700:900,w?2600:3400,w?75:90,a>70||w&&a>50?1200:1000,a>70?20:15,w&&a<51?18:8,15,w?8:11,2.4].forEach((v,i)=>MIN[i][1]=v)}
 const mine=()=>S; // the settings, where a function has its own S
+const thin=(goal,cm)=>goal/(cm/100)**2<18.5,THIN='That goal is under a healthy weight for this height'; // body mass index
+// The targets follow the 7-day average weight, so the deficit ends by itself at the goal.
+async function follow(){
+  const k=lastKey();if(!S.me||!k)return;const x=targets({...S.me,kg:r1(avgAt(k)),goal:S.goalLow||0});
+  if(JSON.stringify(x)!==JSON.stringify({me:S.me,rest:S.rest,cal:S.cal,t:S.t}))await db.doc('settings/main').set({...S,...x})}
 function askMe(){
   const m=S.me||{},k=lastKey(),c=document.createElement('div'),n=(l,i,v,lo,hi)=>`<label>${l}<input id="${i}" type="number" inputmode="decimal" min="${lo}" max="${hi}" value="${v??''}"></label>`;c.id='ed';
-  c.innerHTML=`<div class="me" role="dialog" aria-modal="true" aria-label="Daily targets"><p><b>Daily targets</b></p><div class="g2"><label>Sex<select id="mx"><option value="f">Female</option><option value="m">Male</option></select></label>${n('Age','mg',m.age,18,100)}${n('Height, cm','mh',m.cm,120,220)}${n('Weight, kg','mw',k?W[k].kg:m.kg,40,200)}</div><label>Activity<select id="mt">${ACT.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><button class="es">Save</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
+  c.innerHTML=`<div class="me" role="dialog" aria-modal="true" aria-label="Daily targets"><p><b>Daily targets</b></p><div class="g2"><label>Sex<select id="mx"><option value="f">Female</option><option value="m">Male</option></select></label>${n('Age','mg',m.age,18,100)}${n('Height, cm','mh',m.cm,120,220)}${n('Weight, kg','mw',k?W[k].kg:m.kg,40,200)}${n('Goal weight, kg','mz',S.goalLow||m.kg,40,200)}</div><p id="mm" role="alert" hidden></p><label>Activity<select id="mt">${ACT.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><button class="es">Save</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
   document.body.append(c);const q=i=>c.querySelector(i);q('#mx').value=m.sex||'f';q('#mt').value=String(m.act||1.375);
   c.onclick=async e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return c.remove();if(!b)return;
     const bad=[...c.querySelectorAll('input')].find(i=>!(+i.value>=+i.min&&+i.value<=+i.max));if(bad){bad.style.borderColor='var(--bad)';return bad.focus()}
-    const old={...S},x=targets({sex:q('#mx').value,age:Math.floor(+q('#mg').value),cm:+q('#mh').value,kg:+q('#mw').value,act:+q('#mt').value,on:today()});c.remove();
-    try{await db.doc('settings/main').set({...S,...x});msg='Targets saved.';undo={set:old}}catch(z){fail()}draw()}}
+    const goal=+q('#mz').value;if(thin(goal,+q('#mh').value)){q('#mm').textContent=THIN+'.';q('#mm').hidden=false;return q('#mz').focus()}
+    const old={...S},x=targets({goal,sex:q('#mx').value,age:Math.floor(+q('#mg').value),cm:+q('#mh').value,kg:+q('#mw').value,act:+q('#mt').value,on:today()});c.remove();
+    try{await db.doc('settings/main').set({...S,...x,goalLow:goal,goalHigh:goal});msg='Targets saved.';undo={set:old}}catch(z){fail()}draw()}}
 // Bars for the day: eaten against the target. Foods' protein, net carbs and fat, and the targets, come with the private data: macro/main {m: {id: [p, c, f]}, t: {p, c, f}}.
 // Sodium is a limit, not a target: 2,300 mg a day (FDA). Salt added at the table or in cooking is not known.
 // Under them, the main vitamins and minerals, worked out by foods.js from the foods' names. Amounts for a day: NIH, men; setMin puts in the user's own.
@@ -568,7 +575,7 @@ function bars4(ms){
   const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
   for(const x of Object.keys(e))if(SU[x]){su=su.map((q,i)=>q+(+SU[x].n?.[i]||0)*part(x));S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*part(x))),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*part(x))]])}else if(x!=='oth'&&PL.F[x]){const n=vec(x),f=part(x);mi=mi.map((q,i)=>q+n[i]*f);S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
   // What is still to come if the plan is followed: foods not checked yet, in today's portions, and the daily supplements. An electrolyte drink counts once it is checked.
-  if(sel>=today()){const din=ms[ms.length-1]?.[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
+  if(sel>=today()){const din=dinOf(ms)[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
     for(const x of ids)if(!SU[x]&&!(x in e)&&(din.includes(x)?!shut(2):!late)){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f);S.to.push([nm(x),[c*f,...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
     for(const x in SU)if(!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')){const f=cust(x)?.[2]??1;rest=rest.map((q,i)=>q+(+SU[x].n?.[i]||0)*f);S.to.push([nm(x),[full(x),...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*f)),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*f)]])}}
   if('salad'in e){const q=cutNa(left0(sel))*part('salad'),a=S.ate.find(z=>z[0]==='salad');mi[10]-=q;if(a)a[1][14]-=q}
@@ -581,12 +588,12 @@ function bars4(ms){
   const od=src[0]===sel?src[1]:-1,at=k=>` data-src="${k}" role="button" tabindex="0" aria-expanded="${od===k}"`;const df=deficit(sel);
   const over=[],mac=L.map(([n,a,t,u,c,cap],j)=>{const q=t?Math.round(a/t*100):0;const w=cap&&q>105?'b':'';if(w&&j)over.push(n.toLowerCase());return(j?`<div${at(j)}><b>${n}</b><span class="${w}"${t?'':' style="text-align:left"'}>${num(Math.round(a))}${t?'/'+num(Math.round(t)):''}${u&&' '+u}</span>${t?`<i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i>`:''}</div>`:`<div class="kc"${at(0)}><span><b>${n}</b> ${num(Math.round(a))}${t?' of '+num(Math.round(t)):''}</span>${t?`<b class="${w}">${q}%</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i>`:'<button class="go" data-me>Set targets</button>'}</div>`)+(od===j&&!j||j===3&&od>0&&od<4?srcHTML(od,S,L[od][2],L[od][3]||'cal',L[od][0].toLowerCase()):'')});
     // Bars run to 150% so that going past 100%, the line, shows. Upper one: so far, supplements lighter. Lower one: the whole day if the plan is followed, red over the safe limit.
-  const mic=[...MIN,...LIM].map(([n,t,i],k,A)=>{const W=v=>Math.min(100,Math.max(0,v/t/1.5*100)),na=i>9,c=na&&on[i]>TOP[i]?'var(--bad)':'var(--good)',q=Math.round(on[i]/t*100),p=Math.round(pn[i]/t*100),plan=sel>=today(),hi=(i===5?ret:pn[i])>TOP[i]||i===0&&su[0]+Object.keys(SU).reduce((a,x)=>a+(x in e?0:+SU[x].n?.[0]||0),0)>350;
+  const mic=[...MIN,...LIM].map(([n,t,i],k,A)=>{const W=v=>Math.min(100,Math.max(0,v/t/1.5*100)),na=i>9,c=na&&on[i]>TOP[i]?'var(--bad)':'var(--good)',q=Math.round(on[i]/t*100),p=Math.round(pn[i]/t*100),plan=PL!==NOP&&sel>=today(),hi=(i===5?ret:pn[i])>TOP[i]||i===0&&su[0]+Object.keys(SU).reduce((a,x)=>a+(x in e?0:+SU[x].n?.[0]||0),0)>350;
       if(plan?hi:na&&on[i]>TOP[i])over.push(n.replace(/^[MPCIZS]/,q=>q.toLowerCase()));
       return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan?' class="two"':''}><u><s style="width:${W(mi[i])}%;background:${c}"></s><s style="width:${W(mi[i]+su[i])-W(mi[i])}%;background:${c};opacity:.5"></s></u>${plan?`<u><s style="width:${W(pn[i])}%;background:${hi?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b><em${c==='var(--bad)'?' class="b"':''}>${q}</em>${plan&&p!==q?`<small class="${hi?'b':''}"> → ${p}%</small>`:'%'}</b></div>`+((k%2||k===A.length-1)&&od>3&&(od-4>>1)===(k>>1)?srcHTML(4+A[od-4][2],S,A[od-4][1],UNIT[A[od-4][2]],A[od-4][0].replace(/^[MPCIZS]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('');
   // Calories always show. The rest is a card that opens and closes, the same on every day; closed, it still says what is over a limit.
   $('bars').innerHTML=(df&&!df.est?`<div class="df"><b class="${df.v<0?'b':'ok'}">${defWord(df)}</b> burned ${num(df.out)}, ate ${num(df.n)}</div>`:'')+'<div class="g ma">'+mac[0]+'</div>'+
-    card('n','','Macros and nutrients',L.slice(1).map((x,i)=>num(Math.round(sel>today()?pl[i]:x[1]))+' g '+x[0].toLowerCase()).join(', ')+(over.length?`<em class="ov">${sel>today()||sel===today()&&!shut(2)?'Will be over':'Over'}: ${esc(over.join(', '))}</em>`:''),'<div class="g ma">'+mac.slice(1).join('')+'</div><div class="g mi">'+mic+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:''),nutOpen())}
+    card('n','','Macros and nutrients',L.slice(1).map((x,i)=>num(Math.round(sel>today()?pl[i]:x[1]))+' g '+x[0].toLowerCase()).join(', ')+(over.length?`<em class="ov">${PL!==NOP&&(sel>today()||sel===today()&&!shut(2))?'Will be over':'Over'}: ${esc(over.join(', '))}</em>`:''),'<div class="g ma">'+mac.slice(1).join('')+'</div><div class="g mi">'+mic+'</div>'+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:''),nutOpen())}
 // Redrawing the list keeps the place: the tapped food, or else the first one in view, stays where it was on the screen. Another day starts at the top.
 let placeDay='',placeTop=0,tapped='';
 $('plan').addEventListener('scroll',()=>{if(view==='plan')placeTop=$('plan').scrollTop},{passive:true});
@@ -594,12 +601,12 @@ function keepPlace(){
   const p=$('plan'),same=placeDay===sel,top=same?p.scrollTop||placeTop:0,box=p.getBoundingClientRect(),find=k=>[...p.querySelectorAll('.ck')].find(b=>b.dataset.ids===k);placeDay=sel;
   let k='',y=0;if(same&&p.scrollTop){const b=tapped&&find(tapped)||[...p.querySelectorAll('.ck')].find(b=>b.getBoundingClientRect().top>=box.top);if(b){k=b.dataset.ids;y=b.getBoundingClientRect().top}}
   return{open:same&&!!p.querySelector('details')?.open,back(){p.scrollTop=top;const b=k&&find(k);if(b)p.scrollTop+=b.getBoundingClientRect().top-y;placeTop=p.scrollTop;tapped=''}}}
-// Each meal is a card that opens and closes. By itself, today shows the meal at hand and other days show both; a tap changes it until the day or the meal ends.
+// Each meal is a card that opens and closes. By itself, today shows the meal at hand and other days show them all; a tap changes it until the day or the meal ends.
 let mealTap={};
 const NUT='nw-nut-open',nutOpen=()=>{try{return localStorage.getItem(NUT)==='1'}catch(e){return!!mealTap.n}};
 const mealOpen=(k,ms)=>mealTap[sel+k]??(!shut(k)&&mealOpenAuto(k,ms));
 const mealOpenAuto=(k,ms)=>{if(sel!==today()||ms.length<2)return true;
-  const din=shut(1)||new Date().getHours()>=16||ms[ms.length-1][1].some(x=>x in eaten(sel));return(k===2)===din};
+  const h=new Date().getHours(),i=h<14?0:h<17?1:h<21?2:3;return k===(ORDER.slice(i).find(q=>!shut(q))||0)};
 // Workout and Supplements are cards too. Left of the title: + opens the workouts, the circle takes every supplement.
 const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
 const card=(k,left,h,sub,body,op,off)=>`<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${left}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b><small id="l${k}">${sub}</small></span>${CHEV}</button></div><div class="mb"${op?'':' hidden'}>${body}</div></section>`;
@@ -616,7 +623,7 @@ async function takeN(x,k){
 // After dinner: which vitamins and minerals are still short, and what could cover them within the calories that are left. Supplements not checked yet count as still to come.
 const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 kiwi','2 kiwis','1 red bell pepper','1 carrot','1 cup cooked spinach','1 cup broccoli','10 almonds','20 almonds','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','½ cup black beans','½ cup edamame','½ baked potato','1 baked potato','¼ avocado','½ avocado','1 cup cantaloupe','150 g strawberries','1 cup mushrooms','1 can sardines'];
 let gapNo=0,gapKey='';
-const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
+const dinnerOver=ms=>{const e=eaten(sel),d=dinOf(ms)[1].filter(x=>!SU[x]&&cal0(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||shut(4)||mealRows(sel,2).length>0&&new Date().getHours()>=20||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
   const F=dayFood(sel),e=eaten(sel),to=Object.keys(SU).filter(x=>!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')),n=F.n.map((q,i)=>q+to.reduce((t,x)=>t+(+SU[x].n?.[i]||0)*(cust(x)?.[2]??1),0));
   const left=Math.floor((F.plan||S.cal||0)-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:n[i]/t})).filter(x=>x.p<.9).sort((a,b)=>a.p-b.p),R={left,short,n,to:to.length,ideas:[]};
@@ -633,10 +640,10 @@ function gapCard(ms){
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
   if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Every vitamin and mineral is covered today'+(G.to?', with the supplements still to take':'')+'. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',tapOr('g',false));
   const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.p+(I?I.a[x.i]/x.t:0);
-  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul><p>${G.short.map(x=>`${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)} ${pc(x.p)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p><p>${num(I.c)} of the ${num(G.left)} cal you have left.</p>${G.ideas.length>1?'<div class="mf"><button data-gapnext>Another idea</button></div>':''}`
+  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to Snack 2">Add</button></li>`).join('')}</ul><p>${G.short.map(x=>`${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)} ${pc(x.p)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p><p>${num(I.c)} of the ${num(G.left)} cal you have left.</p>${G.ideas.length>1?'<div class="mf"><button data-gapnext>Another idea</button></div>':''}`
     :`<p>${G.left<15?'No room for more food tonight. ':'Nothing small enough fits tonight. '}Get more this week:</p><p>${G.short.map(x=>`<b>${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)}</b> ${pc(x.p)}: ${RICH[x.i]}`).join('<br>')}</p>`;
   return card('g','','Gap check',lf+' · low in '+names(G.short),body,tapOr('g',true))}
-function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(others(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
+function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(others(sel).concat([addedRow(x.t,x.c,x.m,null,0,4)]),false,'Added to '+MEAL[4]+'.')}
 function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
   if(!g.length)a.push(sel>=today()&&trainOf(sel).t||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
@@ -651,12 +658,12 @@ function plan(){
     $('plan').dataset.k=dk;
     const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
     const row=(x,b)=>`<li data-x="${x}" class="${b?'x ':''}${AD[x]?'less':''}">${x==='salad'?`<details><summary>${esc(now(x)[1])}<span class="sk"></span></summary><p>${esc(PL.salad)}</p></details>`:`<div>${esc(now(x)[1])}</div>`}${pill([x],esc('Ate '+PL.F[x][0]))}</li>`;
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul></div>',tapOr('w',sel===today()&&!(gymDay(sel).some(x=>!LIGHT.includes(x.cat))))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul></div>',tapOr('w',sel===today()&&!(gymDay(sel).some(x=>!LIGHT.includes(x.cat))))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms)&&a.length+rows.length>0;
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
       for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}
       for(const[x]of rows)put(+x[1]||0,x[2]!=null?x.slice(2,5):window.nutrients?.(x[0],+x[1])?.m,1);
-      return`${sk}<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${fut?'':`<button class="ad1" data-add="${k}" aria-label="Add food to ${h}">+</button>`}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b>${t||off?`<small class="tm">${[t&&hour12(t),off&&'closed'].filter(Boolean).join(', ')}</small>`:''}<small>${num(Math.round(T[0]))} cal, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div><div class="mb"${op?'':' hidden'}><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${fut?'':`<div class="mf">${off?`<button data-open="${k}">Reopen ${h}</button>`:`${a.length?`<button class="ck all" data-ids="${a.join(' ')}"><i></i><span>Ate all</span></button>`:''}${rows.length||z.some(x=>x in ate)?`<button data-close="${k}">Done with ${h}</button>`:''}`}</div>`}</div></section>`}).join('')+(()=>{const wide=x=>(SU[x].n||[]).filter(v=>+v>0).length>3,inMeal=new Set(ms.flatMap(m=>m[1])),l=Object.keys(SU).filter(x=>!drink(x)&&!inMeal.has(x)&&!AFTER.includes(x)).sort((a,b)=>wide(b)-wide(a)),n=l.filter(x=>x in ate).length;if(!l.length||sel<(D['supp/main'].from||''))return'';
+      return`${sk}<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${fut?'':`<button class="ad1" data-add="${k}" aria-label="Add food to ${h}">+</button>`}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b>${t||off?`<small class="tm">${[t&&hour12(t),off&&'closed'].filter(Boolean).join(', ')}</small>`:''}${a.length||rows.length?`<small>${num(Math.round(T[0]))} cal, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}</small>`:''}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div><div class="mb"${op?'':' hidden'}><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${fut?'':`<div class="mf">${off?`<button data-open="${k}">Reopen ${h}</button>`:`${a.length?`<button class="ck all" data-ids="${a.join(' ')}"><i></i><span>Ate all</span></button>`:''}${rows.length||z.some(x=>x in ate)?`<button data-close="${k}">Done with ${h}</button>`:''}`}</div>`}</div></section>`}).join('')+(()=>{const wide=x=>(SU[x].n||[]).filter(v=>+v>0).length>3,inMeal=new Set(ms.flatMap(m=>m[1])),l=Object.keys(SU).filter(x=>!drink(x)&&!inMeal.has(x)&&!AFTER.includes(x)).sort((a,b)=>wide(b)-wide(a)),n=l.filter(x=>x in ate).length;if(!l.length||sel<(D['supp/main'].from||''))return'';
       return card('s',`<button class="ck" data-ids="${l.join(' ')}" aria-label="Took all supplements"${fut?' disabled':''}><i></i></button>`,'Supplements',fut?l.length+' to take':n===l.length?'All taken':n+' of '+l.length+' taken','<ul>'+l.map(x=>{const p=pieces(x);return p?unitRow(x,p):row(x)}).join('')+'</ul>',tapOr('s',sel===today()&&n<l.length&&new Date().getHours()>=16),n===l.length)})()+gapCard(ms);const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}review();paintLog();paintAct();
   const e=eaten(sel);
@@ -828,9 +835,10 @@ async function save(){
   if($('save').disabled)return;if(mode==='o')return askMeal(meal=>setOther(others(sel).concat(od.length?od.map(r=>{const k=r.e?r.c/r.e:1;return addedRow(r.t,r.c,r.m&&(r.e||!r.c)?r.m.map(v=>v*k):null,null,0,meal)}):[addedRow('Other food',+buf,null,null,0,meal)]),true,'Added to '+MEAL[meal]+'.'));
   const rm=buf==='',v=parseFloat(buf);
   if(mode==='goal'){
+    if(!rm&&S.me&&thin(v,S.me.cm)){msg=THIN+'.';return draw()}
     const old={...S},nx={...S};if(rm){delete nx.goalLow;delete nx.goalHigh}else nx.goalLow=nx.goalHigh=v;
     busy=true;draw();
-    try{await db.doc('settings/main').set(nx);S=nx;mode='kg';buf=null;msg=rm?'Goal removed.':'Goal saved.';undo={set:old}}catch(e){fail()}
+    try{if(nx.me)Object.assign(nx,targets({...nx.me,goal:rm?0:v}));await db.doc('settings/main').set(nx);S=nx;mode='kg';buf=null;msg=rm?'Goal removed.':'Goal saved.';undo={set:old}}catch(e){fail()}
     busy=false;draw();return}
   if(mode==='cal'){
     const k=sel,old=M[k];busy=true;draw();
@@ -840,11 +848,11 @@ async function save(){
   if(!rm&&!sure){const ks=Object.keys(W).filter(k=>k!==sel).sort((a,b)=>Math.abs(diff(a,sel))-Math.abs(diff(b,sel)));
     if(ks[0]&&Math.abs(diff(ks[0],sel))<15&&Math.abs(W[ks[0]].kg-v)>4){sure=true;msg=f1(Math.abs(W[ks[0]].kg-v))+' kg away from '+short(ks[0])+'. Is that right?';draw();return}}
   busy=true;draw();
-  try{await put(sel,rm?null:{...(old?.skip?{skip:true}:{}),kg:v});undo={k:sel,old};msg=rm?'Removed.':'Saved.';buf=null;if(!rm&&!old&&sel===today()){view='plan';msg=v+' kg saved.'};}catch(e){fail()}
+  try{await put(sel,rm?null:{...(old?.skip?{skip:true}:{}),kg:v});await follow();undo={k:sel,old};msg=rm?'Removed.':'Saved.';buf=null;if(!rm&&!old&&sel===today()){view='plan';msg=v+' kg saved.'};}catch(e){fail()}
   busy=false;sure=false;draw()}
 async function doUndo(){
   const u=undo;if(!u||busy)return;busy=true;draw();
-  try{if(u.set){await db.doc('settings/main').set(u.set);S=u.set}else if(u.m){await putM(u.m,u.old);mode='cal';view='move';sel=u.m}else{await put(u.k,u.old);mode='kg';sel=u.k}undo=null;msg='Undone.'}catch(e){fail()}
+  try{if(u.set){await db.doc('settings/main').set(u.set);S=u.set}else if(u.m){await putM(u.m,u.old);mode='cal';view='move';sel=u.m}else{await put(u.k,u.old);await follow();mode='kg';sel=u.k}undo=null;msg='Undone.'}catch(e){fail()}
   busy=false;draw()}
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
