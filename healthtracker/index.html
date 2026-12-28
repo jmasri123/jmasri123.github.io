@@ -394,7 +394,7 @@ function before(){const seen=new Set(['other food']),out=[];
   for(const k of Object.keys(D).filter(k=>k.startsWith('eaten/')).sort().reverse())for(const r of others(k.slice(6))){const t=String(r[0]),l=t.toLowerCase();if(PL.F[r[5]]||seen.has(l))continue;seen.add(l);out.push({t,c:+r[1]||0,m:r[2]!=null?r.slice(2,5):null})}
   return out.slice(0,10)}
 function suggest(){
-  const el=$('sg'),raw=$('oq').value,term=raw.toLowerCase().split(/[,;+\n]| and | with /).pop().replace(/[\d½¼¾⅓⅔.\/]+/g,' ').replace(/\b(an?|the|of|some|half|g|gr|grams?|oz|ounces?|cups?|tbsp|tsp|cans?|scoops?|slices?|pieces?)\b/g,' ').trim();
+  const el=$('sg'),raw=$('oq').value,cut=raw.toLowerCase().split(/[,;+\n]| and | with /).pop().replace(/[\d½¼¾⅓⅔.\/]+/g,' ').replace(/\b(an?|the|of|some|half|g|gr|grams?|oz|ounces?|cups?|tbsp|tsp|cans?|scoops?|slices?|pieces?)\b/g,' ').trim(),term=/[a-zé]/.test(cut)?cut:(raw.toLowerCase().match(/[a-zé]{3,}/g)||[]).pop()||'';
   $('oe').hidden=!raw.trim();el.className=raw.trim()?'typed':'';picks=[];
   if(term){const w=term.split(/\s+/),hit=t=>{const n=t.toLowerCase().split(/[^a-zé]+/);return w.every(x=>n.some(y=>y.startsWith(x)))},have=new Set();
     picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
