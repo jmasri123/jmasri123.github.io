@@ -204,7 +204,7 @@ function take(t,paste){
   const m=String(t).match(/#nw=([\w-]+)/);if(!m)return 0;
   try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),n={...D};let c=0;
     for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(plan|macro|supp)/.test(k);
-      n[k]=k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
+      n[k]=k==='supp/main'&&D[k]?{...o[k],...D[k],from:[o[k].from,D[k].from].filter(Boolean).sort()[0],list:paste?{...D[k].list,...o[k].list}:{...o[k].list,...D[k].list}}:k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
     if(JSON.stringify(n)!==JSON.stringify(D))keep(n);const g=o['workout/main'];if(g&&takeGym(g,paste))c=c||-1;return c||-1}catch(e){return 0}}
 const restore=()=>take(location.hash);
 restore();
@@ -262,9 +262,9 @@ const workMeal=(k,x)=>{
   if(had){if(M.length<2||m1===null&&shut(1,k))return 2;if(at===null)return 1;if(g!==undefined)return m1!==null&&g>m1&&at>=g||m1===null&&m2!==null?2:1;return m2!==null?(m1===null||Math.abs(at-m2)<Math.abs(at-m1)?2:1):m1!==null&&at-m1>90?2:1}
   if(g===undefined&&(k<today()||!trainOf(k).t))return 0;
   if(M.length<2)return 2;if(m1===null)return shut(1,k)||m2!==null?2:1;return g===undefined||g>m1?2:1};
-// A supplement still to be taken on the day shown.
 const active=x=>sel>=(SU[x].on||'')&&!(SU[x].off&&sel>=SU[x].off);
-const due=x=>{if(!active(x)||drink(x)||WITH.includes(x)&&shut(1))return false;if(!AFTER.includes(x))return true;const n=workMeal(sel,x);return!!n&&!shut(n)};
+// Supplements are a choice for each day: only those ticked count, and none is ever expected.
+const due=x=>false;
 const mealsPlan=k=>{// Brunch, Snack 1, Dinner, Snack 2. A plan's foods go to Brunch and Dinner.
   const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
   const din=pk(d.d);
@@ -278,7 +278,8 @@ let pasting=false;
 function results(){
   $('day').textContent='Results';$('note').textContent=msg;
   $('res').innerHTML='<section id="week">'+weekHTML()+`</section><button class="add" data-me>Daily targets</button><button class="add">Restore a backup</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
-function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||'Backup restored.';draw();return true}
+const onlySupp=t=>{try{return Object.keys(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#nw=([\w-]+)/)[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))).join()==='supp/main'}catch(e){return false}};
+function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(/#nw=/.test(t)&&onlySupp(t)?'Supplements added.':'Backup restored.');draw();return true}
 $('res').addEventListener('click',async e=>{
   if(e.target.closest('[data-me]'))return askMe();
   const wk=e.target.closest('[data-wk]');if(wk){wkEnd=add(wkEnd,+wk.dataset.wk);msg='';return draw()}
@@ -612,7 +613,7 @@ const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/>
 const card=(k,left,h,sub,body,op,off)=>`<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${left}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b><small id="l${k}">${sub}</small></span>${CHEV}</button></div><div class="mb"${op?'':' hidden'}>${body}</div></section>`;
 const tapOr=(k,v)=>mealTap[sel+k]??v;
 // A supplement of several tablets or capsules has one circle for each: tap how many were taken. The share is kept like any changed amount, eaten/DATE {q}.
-const pieces=x=>{const a=SU[x]&&amount(String(SU[x].t)),u=a?.units[0].u;return a&&/^(tablet|capsule|softgel)s$/.test(u)&&a.v>=2&&a.v<=6&&a.v%1===0?{n:a.v,u,name:a.rest.replace(/^\w+ /,'')}:null};
+const pieces=x=>{const o=SU[x];return o&&/^(tablet|capsule|softgel|gummy)$/.test(o.u)&&o.q>=2&&o.q<=6&&o.q%1===0?{n:o.q,u:SUNIT[o.u],name:o.name}:null};
 const taken=x=>x in eaten(sel)?Math.round((cust(x)?.[2]??1)*pieces(x).n):0;
 async function takeN(x,k){
   tapped=x;const n=pieces(x).n,c=taken(x)===k?k-1:k,d=D['eaten/'+sel]||{},i={...d.i},q={...d.q},ts={...d.ts};
@@ -647,21 +648,14 @@ function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
   if(!g.length)a.push(sel>=today()&&trainOf(sel).t||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
   el.textContent=a.join(' · ')}
-// The whole dose was taken. "Took all" completes what is missing; when nothing is, it clears the day.
-const whole=x=>x in eaten(sel)&&(cust(x)?.[2]??1)>=.999;
-async function takeAll(l){
-  const clear=l.every(whole),d=D['eaten/'+sel]||{},z={...d,i:{...d.i},q:{...d.q},ts:{...d.ts}};
-  for(const x of l){delete z.q[x];if(clear){delete z.i[x];delete z.ts[x]}else{z.i[x]=cal0(x);if(sel===today()&&!z.ts[x])z.ts[x]=clock()}}
-  if(!Object.keys(z.q).length)delete z.q;if(!Object.keys(z.ts).length)delete z.ts;msg='';undo=null;
-  try{const st=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await st.set(z):await st.delete()}catch(e){fail()}draw()}
 // Supplements, under the last meal. + adds one, the circle checks it for the day, its name opens it to change or remove.
 function suppCard(ate,fut){
-  const l=Object.keys(SU).filter(x=>!drink(x)&&!AFTER.includes(x)&&(active(x)||x in ate)),n=l.filter(whole).length,plus='<button class="ad1" data-su="" aria-label="Add a supplement">+</button>';
-  if(!l.length)return fut?'':`<section class="meal" data-m="s"><div class="hd">${plus}<button class="mh" data-su=""><span><b>Supplements</b></span></button></div></section>`;
-  const nm=(x,t,u)=>`<button class="sn" data-su="${x}">${esc(t.charAt(0).toUpperCase()+t.slice(1))}${u?` <small>${u}</small>`:''}</button>`,dis=fut?' disabled':'';
-  return card('s',fut?'':plus,'Supplements',fut?l.length+' to take':n===l.length?'All taken':n+' of '+l.length+' taken','<ul>'+l.map(x=>{const p=pieces(x);
-    return p?`<li data-x="${x}">${nm(x,p.name,p.u)}${Array.from({length:p.n},(_,i)=>`<button class="ck un" data-ids="${x}" data-un="${i+1}" aria-label="${i+1} ${i?p.u:p.u.slice(0,-1)} ${esc(p.name)}"${dis}><i>${i+1}</i></button>`).join('')}</li>`
-      :`<li data-x="${x}">${nm(x,cust(x)?.[1]||SU[x].t)}<button class="ck" data-ids="${x}" aria-label="${esc('Took '+SU[x].t)}"${dis}><i></i></button></li>`}).join('')+'</ul>'+(l.length>1&&!fut?`<div class="mf"><button class="ck all" data-all data-ids="${l.join(' ')}"><i></i><span>Took all</span></button></div>`:''),tapOr('s',n<l.length),n===l.length)}
+  const l=Object.keys(SU).filter(x=>!drink(x)&&!AFTER.includes(x)&&(active(x)||x in ate)),n=l.filter(x=>x in ate).length,plus='<button class="ad1" data-su="" aria-label="Add a supplement">+</button>';
+  if(fut)return'';if(!l.length)return`<section class="meal" data-m="s"><div class="hd">${plus}<button class="mh" data-su=""><span><b>Supplements</b></span></button></div></section>`;
+  const nm=(x,t,u)=>`<button class="sn" data-su="${x}">${esc(t.charAt(0).toUpperCase()+t.slice(1))}${u?` <small>${u}</small>`:''}</button>`;
+  return card('s',plus,'Supplements',n?n+' taken'+(sel===today()?' today':''):'Tick what you take'+(sel===today()?' today':''),'<ul>'+l.map(x=>{const p=pieces(x);
+    return p?`<li data-x="${x}">${nm(x,p.name,p.u)}${Array.from({length:p.n},(_,i)=>`<button class="ck un" data-ids="${x}" data-un="${i+1}" aria-label="${i+1} ${i?p.u:p.u.slice(0,-1)} ${esc(p.name)}"><i>${i+1}</i></button>`).join('')}</li>`
+      :`<li data-x="${x}">${nm(x,cust(x)?.[1]||SU[x].t)}<button class="ck" data-ids="${x}" aria-label="${esc('Took '+SU[x].t)}"><i></i></button></li>`}).join('')+'</ul>',tapOr('s',sel===today()))}
 const SUNIT={tablet:'tablets',capsule:'capsules',softgel:'softgels',gummy:'gummies',scoop:'scoops',tsp:'tsp'};
 function askSupp(x){
   const o=x?SU[x]:{q:1,u:'tablet'},c=document.createElement('div');c.id='ed';let arm=false;
@@ -695,7 +689,7 @@ function plan(){
       return`${sk}<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${fut?'':`<button class="ad1" data-add="${k}" aria-label="Add food to ${h}">+</button>`}<button class="mh" ${a.length+rows.length||fut||off?`data-tog="${k}" aria-expanded="${op}"`:`data-empty="${k}"`}><span><b>${h}</b>${t||off?`<small class="tm">${[t&&hour12(t),off&&'closed'].filter(Boolean).join(', ')}</small>`:''}${a.length||rows.length?`<small>${num(Math.round(T[0]))} cal, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}</small>`:''}</span>${a.length+rows.length||off?CHEV:''}</button></div><div class="mb"${op?'':' hidden'}><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(([x,i])=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`).join('')}</ul>${fut?'':`<div class="mf">${off?`<button data-open="${k}">Reopen ${h}</button>`:`${a.length?`<button class="ck all" data-ids="${a.join(' ')}"><i></i><span>Ate all</span></button>`:''}${rows.length||z.some(x=>x in ate)?`<button data-close="${k}">Done with ${h}</button>`:''}`}</div>`}</div></section>`}).join('')+suppCard(ate,fut)+gapCard(ms);const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}review();paintLog();paintAct();
   const e=eaten(sel);
-  for(const b of $('plan').querySelectorAll('.ck')){const on='all'in b.dataset?b.dataset.ids.split(' ').every(whole):b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
+  for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
   hold.back();return[wd?'':w.s,'']}
 // Press and hold a food to change its amount for that day.
 let ed=null;
@@ -892,7 +886,7 @@ $('plan').addEventListener('click',e=>{const su=e.target.closest('[data-su]');if
   const ga=e.target.closest('[data-gap]');if(ga)return addGap(+ga.dataset.gap);if(e.target.closest('[data-gapnext]')){gapNo++;mealTap[sel+'g']=true;delete $('plan').dataset.k;return draw()}
   const c=e.target.closest('[data-close],[data-open]');if(c)return closeMeal(c.dataset.close||c.dataset.open,!!c.dataset.close);
   const x=e.target.closest('[data-rm]');if(x)return setOther(others(sel).filter((_,k)=>k!==+x.dataset.rm),false);
-  const b=e.target.closest('.ck');if(b&&!b.disabled)'all'in b.dataset?takeAll(b.dataset.ids.split(' ')):b.dataset.un?takeN(b.dataset.ids,+b.dataset.un):tick(b)});
+  const b=e.target.closest('.ck');if(b&&!b.disabled)b.dataset.un?takeN(b.dataset.ids,+b.dataset.un):tick(b)});
 function openGym(){const f=$('gym');if(!f.getAttribute('src'))f.src='workout/';view='gym';mode='kg';sel=today();buf=null;msg='';undo=null;draw()}
 $('tg').onclick=openGym;
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
