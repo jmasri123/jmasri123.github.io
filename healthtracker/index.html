@@ -329,12 +329,13 @@ const gyms=()=>{try{return(JSON.parse(localStorage.getItem('workout.v1'))||{}).s
 const gymDay=k=>gyms().filter(x=>x.date===k);
 const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' cal',(w.bavg||w.bmax)&&(w.bavg||'–')+' avg, '+(w.bmax||'–')+' max BPM'].filter(Boolean).join(' · ');
 // The workout app asks this which kind of training today's plan calls for.
-// HIIT and strength take turns: each training day calls for the other kind than the last one done, also across a rest day.
-// Days that are not done yet count as what they call for; past days with nothing logged are skipped. A one-time easy walk does not replace training.
+// HIIT and strength follow the plan's weekdays, which alternate and end with HIIT on Saturday, then rest. The same kind never falls on two days in a row:
+// when the day before had the same one, early in the week and on Saturday the other kind takes its place; from Wednesday to Friday the day is a rest, which puts the week back in step.
+// Days not done yet count as what they call for. A one-time easy walk does not replace training.
 const TURN={Strength:'HIIT',HIIT:'Strength'};
-const trainOf=k=>{const o=PL.once[k]?.w,d=PL.week[dt(k).getDay()].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
-  for(let i=1;i<8;i++){const y=add(k,-i),g=gymDay(y).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop(),t=g||(y>=today()?trainOf(y).t:'');if(TURN[t])return{...w,t:TURN[t]}}
-  return w};
+const trainOf=k=>{const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
+  const y=add(k,-1),was=gymDay(y).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||(y>=today()?trainOf(y).t:'');
+  return was!==w.t?w:n>2&&n<6?{t:'Rest day',s:'Easy walk if you like'}:{...w,t:TURN[w.t]}};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
 function paintLog(){
   const z=$('todo'),h=new Date().getHours(),t=today();
