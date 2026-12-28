@@ -173,6 +173,8 @@ function load(){
     S={v:25,templates:seedTemplates(),sessions:[],learn:{},gym:'ymca',avail:60,start:'',cur:null};
     save();
   }
+  // A workout in progress moves to the new round size; the rounds already done keep their count.
+  if(S.cur&&S.cur.bper&&S.cur.bper!==BURP){S.cur.boff=(S.cur.boff||0)+(S.cur.bsets||0)*(S.cur.bper-BURP);S.cur.bper=BURP;save()}
   if(!S.base){S.base=Object.assign({},S.learn);save()} // pace learned before this version
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
@@ -192,7 +194,8 @@ function dayLabel(ds){const t=today();if(ds===t)return 'today';const y=new Date(
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
 
 /* ---------- time model ---------- */
-const BURP_MIN=1; // minutes per round of 10 burpees when not timed
+const BURP=13; // burpees in a round
+const BURP_MIN=1; // minutes per 10 burpees when not timed
 const perSet=(t,e)=>e.warm?1:(t.burpees?3.3:2.6);
 const estRaw=(t,exs)=>exs.reduce((a,e)=>a+e.sets*perSet(t,e),0);
 const factor=id=>S.learn[id]||1;
@@ -314,7 +317,7 @@ function homeView(){
 const isSides=e=>e.sides!=null?e.sides:/1-hand|one hand|single/i.test(e.note||'');
 const hasB=e=>!!(S.cur&&S.cur.burpees&&!e.warm);
 const setDone=(e,d)=>(hasB(e)?d.slice(0,-1):d).every(Boolean);
-const burpeeTotal=c=>(c.bsets||0)*(c.bper||10); // burpees are optional rounds, logged from the header
+const burpeeTotal=c=>Math.max(0,(c.bsets||0)*(c.bper||BURP)+(c.bsets?c.boff||0:0)); // burpees are optional rounds, logged from the header
 function pendingB(c){for(let i=0;i<c.exs.length;i++){const e=c.exs[i];if(!hasB(e))continue;for(let j=0;j<e.done.length;j++){const d=e.done[j];if(setDone(e,d)&&d[d.length-1]==null)return {i,j,e}}}return null}
 function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burpees&&!e.warm?1:0)}
 const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];let NX={};
@@ -322,8 +325,8 @@ function sessionView(){
   const c=S.cur;NX={};[...new Set(c.exs.filter(x=>x.pair).map(x=>x.pair))].forEach(p=>NX[p]=groupNext(c,p));
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
   <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]||''}</span>
-  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −10':burpeeTotal(c)+' B · −10'}</button>`:''}${bRun||c.cat==='burpee'?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||10} burpees</button>`}</span></div></div>`;
-  if(c.cat==='burpee')h+=`<div class="card" style="text-align:center;padding:28px 12px"><div style="font-size:64px;font-weight:800;line-height:1">${burpeeTotal(c)}</div><div class="mut" style="font-size:17px;margin-bottom:18px">burpees · ${c.bsets||0} round${c.bsets===1?'':'s'}</div>${bRun?'':`<button class="big" style="font-size:22px;padding:20px" data-act="bstart">▶ Start ${c.bper||10} burpees</button>`}</div>`;
+  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −'+(c.bper||BURP):burpeeTotal(c)+' B · −'+(c.bper||BURP)}</button>`:''}${bRun||c.cat==='burpee'?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||BURP} burpees</button>`}</span></div></div>`;
+  if(c.cat==='burpee')h+=`<div class="card" style="text-align:center;padding:28px 12px"><div style="font-size:64px;font-weight:800;line-height:1">${burpeeTotal(c)}</div><div class="mut" style="font-size:17px;margin-bottom:18px">burpees · ${c.bsets||0} round${c.bsets===1?'':'s'}</div>${bRun?'':`<button class="big" style="font-size:22px;padding:20px" data-act="bstart">▶ Start ${c.bper||BURP} burpees</button>`}</div>`;
   const seqDone=new Set();
   c.exs.forEach((e,ei)=>{
     if(!editMode&&e.pair&&c.exs.some(x=>x.pair===e.pair&&(x.hub||x.seq))){
@@ -396,7 +399,7 @@ function tplView(){
 function startSession(id){
   const P=plans();const x=P.list.find(x=>x.t.id===id&&x.p);if(!x)return;
   const t=x.t;
-  S.cur={wid:t.id,name:t.name,cat:t.cat,gym:S.gym,burpees:0,bper:10,bsets:0,start:Date.now(),edited:false,
+  S.cur={wid:t.id,name:t.name,cat:t.cat,gym:S.gym,burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,
     exs:x.p.exs.map(e=>Object.assign(e,{done:Array.from({length:e.sets},()=>Array(bubbles(e,t.burpees)).fill(false)),orig:{load:e.load}}))};
   editMode=false;view='session';save();render();window.scrollTo(0,0);
 }
@@ -404,7 +407,7 @@ function startSession(id){
 function startSim(t){
   if(S.cur&&!S.cur.sim){toast('Finish or discard your current workout first');return}
   const g=S.gym,gym=t.gyms.includes(g)?g:t.gyms[0]||g;S.gym=gym;const exs=buildExs(t);S.gym=g;exs.forEach(e=>e.max=e.sets);
-  S.cur={sim:true,wid:t.id,name:t.name,cat:t.cat,gym,burpees:0,bper:10,bsets:0,start:Date.now(),edited:false,
+  S.cur={sim:true,wid:t.id,name:t.name,cat:t.cat,gym,burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,
     exs:exs.map(e=>Object.assign(e,{done:Array.from({length:e.sets},()=>Array(bubbles(e,t.burpees)).fill(false)),orig:{load:e.load}}))};
   timers={};editMode=false;view='session';save();render();window.scrollTo(0,0)}
 function endSim(){S.cur=null;timers={};sel=null;RT=null;view='workouts';save();closeDlg();render()}
@@ -540,7 +543,7 @@ function saveSession(){
   const t=T(c.wid);
   const doneSets=e=>e.done.filter(d=>setDone(e,d)).length;const bt=c.bsets?burpeeTotal(c):undefined;
   const raw=c.exs.reduce((a,e)=>a+doneSets(e)*perSet(t,e),0);
-  const bmin=(c.bsecs||0)/60+((c.bsets||0)-(c.btimed||0))*BURP_MIN; // optional burpees don't count toward the workout's pace
+  const bmin=(c.bsecs||0)/60+((c.bsets||0)-(c.btimed||0))*(c.bper||BURP)/10*BURP_MIN; // optional burpees don't count toward the workout's pace
   if(raw>=5){const f=Math.max(1,dur-bmin)/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
   // carry loads forward
   for(const e of c.exs){if(e.rep)continue;const src=T(e.src);const te=src&&src.ex.find(x=>x.id===e.id);
@@ -620,7 +623,7 @@ document.addEventListener('click',ev=>{
     case 'resume':view='session';render();break;
     case 'home':if(S.cur&&S.cur.sim){finishDialog();break}view='home';render();break;
     case 'burpeeonly':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
-      S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',burpees:0,bper:10,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render();break;
+      S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render();break;
     case 'walk':{const P=plans();S.sessions.push({id:'s'+Date.now(),date:today(),wid:'walk',name:'Walk',cat:'walk',gym:'',dur:P.walkMin});save();render();toast('Walk logged');break}
     case 'rep':{const e=c.exs[i];const isB=c.burpees&&!e.warm&&+b.dataset.r===e.done[s].length-1;
       if(e.kind==='time'&&!isB&&!e.done[s][+b.dataset.r]){runTimer(i,s,+b.dataset.r);break}
@@ -636,7 +639,7 @@ document.addEventListener('click',ev=>{
     case 'bcancel':ytStop();bRun=0;render();break;
     case 'nosong':closeDlg();bRun=Date.now();render();break;
     case 'bplus':c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
-    case 'bminus':if(c.bsets>0){c.bsets--;save();render();toast('Removed '+(c.bper||10)+' burpees')}break;
+    case 'bminus':if(c.bsets>0){c.bsets--;if(!c.bsets)delete c.boff;save();render();toast('Removed '+(c.bper||BURP)+' burpees')}break;
     case 'bdone':case 'bskip':{const pb=pendingB(c);if(pb){const d=pb.e.done[pb.j];d[d.length-1]=a==='bdone'}save();render();break}
     case 'sides':{const e=c.exs[i];e.sides=!isSides(e);c.edited=true;save();render();break}
     case 'set':{const e=c.exs[i],d=e.done[s],k=i+'-'+s;
