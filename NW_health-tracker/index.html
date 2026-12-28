@@ -879,6 +879,17 @@ addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||v
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=buf===null&&!busy;if(b){msg=msg&&!ready?msg:'';undo=null;pick()}roll()}});setInterval(roll,60000);
+// New version: on opening the app and on coming back to it, the page's date on the server is compared with the date of the page shown.
+// It reloads once for each new version, and never while something is being typed or in the Workout tab. Saved data is not touched.
+let asked=0;
+const typing=()=>busy||buf!==null||od.length||$('oq').value||view==='gym'||view==='other'||pasting||[...document.querySelectorAll('#ed input')].some(i=>i.value!==i.defaultValue);
+async function renew(){
+  if(document.hidden||Date.now()-asked<30000)return;asked=Date.now();
+  try{const u=location.href.split('#')[0],h=(await fetch(u,{method:'HEAD',cache:'no-store'})).headers.get('last-modified'),N='nw-seen';
+    if(!h||Date.parse(h)<=Date.parse(document.lastModified)+1000||sessionStorage.getItem(N)===h||typing())return;
+    const got=await Promise.all([u,'foods.js','workout/'].map(x=>fetch(x,{cache:'reload'})));if(!got.every(x=>x.ok)||typing())return;
+    sessionStorage.setItem(N,h);location.reload()}catch(e){}} // offline: the version on the phone goes on working
+document.addEventListener('visibilitychange',renew);addEventListener('pageshow',renew);
 const ro=new ResizeObserver(chart);ro.observe($('chart'));
 
 msg='Loading your weights…';draw();
