@@ -217,6 +217,8 @@ restore();
 // The weekly plan: F food ids to [text, calories], D1 and D2 every day's foods for the two meals, salad, week (Sunday first), once (single dates).
 const NOP={F:{},D1:[],D2:[],salad:'',week:[...Array(7)].map(()=>({w:{t:'Today',s:''},m:[],d:[]})),once:{},from:'2026-01-05',count:'',review:'',train:0};
 let PL=NOP,SU={},WITH=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;
+  // Berries are weighed: a plan that says cups is shown in grams, the same amount.
+  for(const x in PL.F){const q=String(PL.F[x][0]).match(/^(\d*)([¼½¾]?) ?cups? ((?:\w+ )?\w*berr(?:y|ies))$/i);if(q&&window.estimate){const w=estimate(PL.F[x][0])[0]?.wt;if(w)PL.F={...PL.F,[x]:[Math.round(w/5)*5+' g '+q[3],...PL.F[x].slice(1)]}}}
   // Supplements come with the private data: supp/main {from, list: {id: {t: text, n: [amounts in the order of MIN's columns]}}}. They are checked like foods, with 0 calories.
   SU={};if(PL!==NOP){const l=D['supp/main']?.list||{};PL.F={...PL.F};for(const k in l){SU['s_'+k]=l[k];PL.F['s_'+k]=[l[k].t,+l[k].c||0]}
     // A multivitamin of two capsules is taken in two parts: the first with Meal 1 (id_1), the second from the Supplements card (id_2). Days saved before that are carried over.
@@ -400,7 +402,7 @@ function suggest(){
   $('oe').hidden=!raw.trim();el.className=raw.trim()?'typed':'';picks=[];
   if(term){const w=term.split(/\s+/),hit=t=>{const n=t.toLowerCase().split(/[^a-zé]+/);return w.every(x=>n.some(y=>y.startsWith(x)))},have=new Set();
     picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
-    if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const t=HANDFUL[f.n]||f.n,e=estimate(t)[0];if(e&&e.c!==null)picks.push({t,c:e.c,m:e.m})}}}
+    if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const t=HANDFUL[f.n]||(/berr(y|ies)$/.test(f.n)?'100 g '+f.n.replace(/y$/,'ies'):f.n),e=estimate(t)[0];if(e&&e.c!==null)picks.push({t,c:e.c,m:e.m})}}}
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
   el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
 // Closed meals are not offered. With one meal open there is nothing to ask.
@@ -618,7 +620,7 @@ async function takeN(x,k){
   const z={...d,i,q,ts};if(!Object.keys(q).length)delete z.q;if(!Object.keys(ts).length)delete z.ts;msg='';undo=null;
   try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl?await st.set(z):await st.delete()}catch(e){fail()}draw()}
 // After dinner: which vitamins and minerals are still short, and what could cover them within the calories that are left. Supplements not checked yet count as still to come.
-const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 kiwi','2 kiwis','1 red bell pepper','1 carrot','1 cup cooked spinach','1 cup broccoli','10 almonds','20 almonds','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','½ cup black beans','½ cup edamame','½ baked potato','1 baked potato','¼ avocado','½ avocado','1 cup cantaloupe','1 cup strawberries','1 cup mushrooms','1 can sardines'];
+const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 kiwi','2 kiwis','1 red bell pepper','1 carrot','1 cup cooked spinach','1 cup broccoli','10 almonds','20 almonds','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','½ cup black beans','½ cup edamame','½ baked potato','1 baked potato','¼ avocado','½ avocado','1 cup cantaloupe','150 g strawberries','1 cup mushrooms','1 can sardines'];
 let gapNo=0,gapKey='';
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>cal0(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
@@ -670,7 +672,7 @@ function plan(){
 // Press and hold a food to change its amount for that day.
 let ed=null;
 function openEd(o){
-  const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===o.u)),f=o.f;c.id='ed';
+  const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===(o.u||(/berr(y|ies)\b/i.test(o.t)?'g':'')))),f=o.f;c.id='ed';
   c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}<div id="eb"><button id="ex">Cancel</button>${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
   const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));c.querySelectorAll('.es').forEach(b=>b.disabled=!(f>=0&&f<=(o.max||20)))};
