@@ -119,7 +119,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 :is(#plan,#res) .mh svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}:is(#plan,#res) .mh[aria-expanded=true] svg{transform:rotate(180deg)}
 :is(#plan,#res) .mb{padding:0 14px 10px;border-top:1px solid var(--line)}#plan .mf{display:flex;gap:8px}#plan .mf:empty{display:none}#plan .mf button{flex:1;height:44px;margin-top:8px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px;color:var(--ink)}#plan .off .mf button{background:var(--bg)}
 #plan .ck.un{min-width:0;width:38px}#plan .ck.un i{font-style:normal;font-size:14px;font-weight:700}#plan .ck.un[aria-pressed=true] i{font-size:0}#plan li:has(.un){gap:6px}#plan li:has(.un) small{font-size:14px;color:var(--mute)}
-#plan [data-m=g] li{display:flex;align-items:center;min-height:44px;padding:0;gap:14px}#plan [data-m=g] li b{color:var(--mute);font-weight:600}#plan [data-m=g] .go{min-height:44px;padding:0 4px}#plan [data-m=g] p{margin:8px 0;color:var(--ink)}#plan [data-m=g] .ok{color:var(--good)}#plan [data-m=g] .b{color:var(--bad)}
+#plan [data-m=g] li{display:flex;align-items:center;min-height:44px;padding:0;gap:14px}#plan [data-m=g] li b{color:var(--mute);font-weight:600}#plan [data-m=g] .go{min-height:44px;padding:0 4px}#plan [data-m=g] p{margin:8px 0;color:var(--ink)}#plan [data-m=g] .ok{color:var(--good)}#plan [data-m=g] .gk{font-size:14px;color:var(--mute);margin-bottom:-4px}#plan [data-m=g] .b{color:var(--bad)}
 #plan .ck.all{justify-content:center}#plan .ck.all i{order:0;width:21px;height:21px}#plan .ck.all[aria-pressed=true]{color:var(--good)}
 .ck{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:84px;height:40px;padding:0;font-size:15px;font-weight:600;color:var(--mute)}
 .ck i{order:2;width:25px;height:25px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
@@ -743,19 +743,19 @@ async function takeN(x,k){
   const z={...d,i,q,ts};if(!Object.keys(q).length)delete z.q;if(!Object.keys(ts).length)delete z.ts;msg='';undo=null;
   try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl||z.o?await st.set(z):await st.delete()}catch(e){fail()}draw()}
 // After dinner: which vitamins and minerals the day's food left short, and what could cover them within the calories that are left.
-// Supplements do not fill a gap, taken or not; the ones taken still count toward the safe limits and sodium.
+// Gaps are found from food alone (p). A supplement that was taken then fills what it can (q = food + supplements): what reaches 90% is ticked, and the food ideas go for the rest.
 // The check comes once dinner is over, so only what is ready to eat: nothing to cook, and no vegetables to wash and prepare.
 const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 clementine','2 clementines','1 kiwi','2 kiwis','½ mango','1 mango','1 cup cantaloupe','2 cups cantaloupe','1 pear','4 dried apricots','8 dried apricots','100 g raspberries','150 g strawberries','10 almonds','20 almonds','30 pistachios','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','2 boiled eggs','¼ avocado','½ avocado','1 can sardines'];
 let gapNo=0,gapKey='';
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&!skp(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
   const F=dayFood(sel),e=eaten(sel),to=Object.keys(SU).filter(x=>!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')),n=F.n,food=F.n.map((q,i)=>q-F.su[i]);
-  const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t})).filter(x=>x.p<.9).sort((a,b)=>a.p-b.p),R={left,short,n,to:to.length,ideas:[]};
-  if(!short.length||left<15||!window.nutrients)return R;
+  const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t,q:n[i]/t})).filter(x=>x.p<.9).sort((a,b)=>a.q-b.q),open=short.filter(x=>x.q<.9),R={left,short,open,n,to:to.length,ideas:[]};
+  if(!open.length||left<15||!window.nutrients)return R;
   // Within the day's carbs, and no food twice.
   const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|avocado|egg|mango|cantaloupe|clementine|apricot|pistachio|raspberr|strawberr).*$/,'$1'),had=new Set(allOthers(sel).map(o=>kind(String(o[0])))),carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
   const S1=SNACKS.filter(t=>!had.has(kind(t))).map(t=>{const x=estimate(t),c=x.reduce((a,y)=>a+(y.c||0),0),z=nutrients(t,c);return z&&{t,c,m:z.m,n:z.n,g:kind(t)}}).filter(x=>x&&x.c<=left);
-  const out=[],go=(k,l,c,a)=>{if(l.length){const v=short.reduce((q,x)=>q+Math.min(1-x.p,a[x.i]/x.t)*100,0)-c*.05-l.length*6;if(v>0)out.push({l,c,a,v})}
+  const out=[],go=(k,l,c,a)=>{if(l.length){const v=open.reduce((q,x)=>q+Math.min(1-x.q,a[x.i]/x.t)*100,0)-c*.05-l.length*6;if(v>0)out.push({l,c,a,v})}
     if(l.length<3)for(let i=k;i<S1.length;i++){const x=S1[i],b=a.map((q,j)=>q+x.n[j]);if(c+x.c>left||l.reduce((q,y)=>q+y.m[1],x.m[1])>carbs||l.some(y=>y.g===x.g)||b[10]>Math.max(60,2300-n[10])||b.some((q,j)=>j!==10&&j!==5&&(j===11?q>.5:q)&&n[j]+q>TOP[j]))continue;go(i+1,[...l,x],c+x.c,b)}};go(0,[],0,Array(17).fill(0));
   out.sort((a,b)=>b.v-a.v);for(const x of out){if(R.ideas.length>4)break;if(!R.ideas.some(y=>y.l.filter(q=>x.l.some(w=>w.g===q.g)).length>(x.l.length>1?1:0)))R.ideas.push(x)}
   return R}
@@ -763,10 +763,13 @@ function gapCard(ms){
   if(!dinnerOver(ms))return'';const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
   if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food covered every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
-  const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.p+(I?I.a[x.i]/x.t:0);
-  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul><p>${G.short.map(x=>`${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)} ${pc(x.p)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p><p>${num(I.c)} of the ${num(G.left)} cal you have left.</p>${G.ideas.length>1?'<div class="mf"><button data-gapnext>Another idea</button></div>':''}`
-    :`<p>${G.left<15?'No room for more food tonight. ':'Nothing small enough fits tonight. '}Get more this week:</p><p>${G.short.map(x=>`<b>${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)}</b> ${pc(x.p)}: ${RICH[x.i]}`).join('<br>')}</p>`;
-  return card('g','','Gap check',lf+' · low in '+(G.short.length>4?names(G.short.slice(0,3))+' and '+(G.short.length-3)+' more':names(G.short)),body,mealOpen('g'))}
+  const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.q+(I?I.a[x.i]/x.t:0),nm=x=>x.nm.charAt(0).toUpperCase()+x.nm.slice(1),
+    now=x=>{const u=Math.round(x.q*100)-Math.round(x.p*100);return pc(x.p)+(u>0?` <span class="ok">+ ${u}%</span>`:'')},cov=G.short.filter(x=>x.q>=.9),done=cov.length?`<p>${cov.map(x=>`${nm(x)} ${now(x)} <b class="ok">✓</b>`).join('<br>')}</p>`:'',
+    key=G.short.some(x=>x.q-x.p>=.005)?'<p class="gk">Food <span class="ok">+ supplements</span></p>':'';
+  if(!G.open.length)return card('g','','Gap check',lf+' · covered with supplements',key+done+'<p>Your supplements filled what food left short. No need to eat more.</p>',mealOpen('g'));
+  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul>${key}<p>${G.open.map(x=>`${nm(x)} ${now(x)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p>${done}<p>${num(I.c)} of the ${num(G.left)} cal you have left.</p>${G.ideas.length>1?'<div class="mf"><button data-gapnext>Another idea</button></div>':''}`
+    :`<p>${G.left<15?'No room for more food tonight. ':'Nothing small enough fits tonight. '}Get more this week:</p>${key}<p>${G.open.map(x=>`<b>${nm(x)}</b> ${now(x)}: ${RICH[x.i]}`).join('<br>')}</p>${done}`;
+  return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),body,mealOpen('g'))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(allOthers(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
 function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),v=D['sauna/'+sel]?.min,e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
