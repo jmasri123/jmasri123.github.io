@@ -420,7 +420,7 @@ function other(){
 let picks=[];const HANDFUL={pecan:'8 pecan halves'}; // offered as a handful: one piece is too small to count on its own
 const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
 function myFoods(){
-  const ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)].filter(x=>!GONE(x)),day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
+  const old=x=>{const w=PL.swap?.[x]?.[0];return w&&PL.F[w]&&PL.F[x]&&foodKey(PL.F[w][0])===foodKey(PL.F[x][0])},ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)].filter(x=>!GONE(x)&&!old(x)),day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
   for(const id of ids){if(SU[id]||!PL.F[id]||out.some(x=>x.id===id))continue;const t=PL.F[id][0].replace(' (half portion)',''),k=foodKey(t);if(/ or |\+ ?\d|^\d+–/.test(t)||seen.has(k))continue;
     seen.add(k);out.push({id,t,c:cal0(id),m:D['macro/main']?.m?.[id],in:day.some(x=>foodKey(PL.F[x][0])===k)})}
   return out.sort((a,b)=>a.in-b.in)}
@@ -684,15 +684,13 @@ function keepPlace(){
   let k='',y=0;if(same&&p.scrollTop){const b=tapped&&find(tapped)||[...p.querySelectorAll('.ck')].find(b=>b.getBoundingClientRect().top>=box.top);if(b){k=b.dataset.ids;y=b.getBoundingClientRect().top}}
   return{open:same&&!!p.querySelector('details')?.open,back(){p.scrollTop=top;const b=k&&find(k);if(b)p.scrollTop+=b.getBoundingClientRect().top-y;placeTop=p.scrollTop;tapped=''}}}
 // Each meal is a card that opens and closes. By itself, today shows the meal at hand and other days show both; a tap changes it until the day or the meal ends.
-let mealTap={};
-const NUT='nut-open',nutOpen=()=>{try{return localStorage.getItem(NUT)==='1'}catch(e){return!!mealTap.n}};
-const mealOpen=(k,ms)=>mealTap[sel+k]??(!shut(k)&&mealOpenAuto(k,ms));
-const mealOpenAuto=(k,ms)=>{if(sel!==today()||ms.length<2)return true;
-  const din=shut(1)||new Date().getHours()>=16||ms[ms.length-1][1].some(x=>x in eaten(sel));return(k===2)===din};
+// Every card starts closed, so the day fits on one screen. What is tapped open stays open until the app has been away for 5 minutes.
+let mealTap={},away=0;
+const nutOpen=()=>!!mealTap.n;
+const mealOpen=k=>!!mealTap[sel+k];
 // Workout and Supplements are cards too. Left of the title: + opens the workouts, the circle takes every supplement.
 const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
 const card=(k,left,h,sub,body,op,off)=>`<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${left}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b><small id="l${k}">${sub}</small></span>${CHEV}</button></div><div class="mb"${op?'':' hidden'}>${body}</div></section>`;
-const tapOr=(k,v)=>mealTap[sel+k]??v;
 // A supplement of several tablets or capsules has one circle for each: tap how many were taken. The share is kept like any changed amount, eaten/DATE {q}.
 const pieces=x=>{const a=SU[x]&&amount(String(SU[x].t)),u=a?.units[0].u;return a&&/^(tablet|capsule|softgel)s$/.test(u)&&a.v>=2&&a.v<=6&&a.v%1===0?{n:a.v,u,name:a.rest.replace(/^\w+ /,'')}:null};
 const taken=x=>x in eaten(sel)?Math.round((cust(x)?.[2]??1)*pieces(x).n):0;
@@ -722,11 +720,11 @@ function gaps(){
 function gapCard(ms){
   if(!dinnerOver(ms))return'';const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
-  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food covered every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',tapOr('g',false));
+  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food covered every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
   const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.p+(I?I.a[x.i]/x.t:0);
   const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul><p>${G.short.map(x=>`${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)} ${pc(x.p)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p><p>${num(I.c)} of the ${num(G.left)} cal you have left.</p>${G.ideas.length>1?'<div class="mf"><button data-gapnext>Another idea</button></div>':''}`
     :`<p>${G.left<15?'No room for more food tonight. ':'Nothing small enough fits tonight. '}Get more this week:</p><p>${G.short.map(x=>`<b>${x.nm.charAt(0).toUpperCase()+x.nm.slice(1)}</b> ${pc(x.p)}: ${RICH[x.i]}`).join('<br>')}</p>`;
-  return card('g','','Gap check',lf+' · low in '+(G.short.length>4?names(G.short.slice(0,3))+' and '+(G.short.length-3)+' more':names(G.short)),body,tapOr('g',true))}
+  return card('g','','Gap check',lf+' · low in '+(G.short.length>4?names(G.short.slice(0,3))+' and '+(G.short.length-3)+' more':names(G.short)),body,mealOpen('g'))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(others(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
 function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),v=D['sauna/'+sel]?.min,e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
@@ -746,8 +744,8 @@ function plan(){
     const adRow=([x,i],_,L)=>`<li data-o="${i}" class="ad"><div>${esc(String(x[0]).charAt(0).toUpperCase()+String(x[0]).slice(1))}${rowMeal(x)===3&&x[8]?`<small class="tm">${hour12(x[8])}</small>`:''}</div><b>${num(+x[1]||0)}</b><button class="x" data-rm="${i}" aria-label="Remove ${esc(String(x[0]))}">×</button></li>`;
     // Food eaten outside the meals has a card of its own after Dinner.
     const extra=()=>{const rows=mealRows(sel,3);if(fut)return'';const T=[0,0,0,0];for(const[x]of rows){const m=x[2]!=null?x.slice(2,5):window.nutrients?.(x[0],+x[1])?.m;T[0]+=+x[1]||0;m?.forEach((v,i)=>T[i+1]+=+v||0)}
-      return card('3','<button class="ad1" data-add="3" aria-label="Add food eaten outside the meals">+</button>',MEAL[3],rows.length?`${num(Math.round(T[0]))} cal${D['macro/main']?`, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}`:''}`:'Nothing outside your meals',rows.length?'<ul>'+rows.map(adRow).join('')+'</ul>':'<p>Tap + to log food you eat between meals.</p>',tapOr('3',rows.length>0))};
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',tapOr('w',sel===today()&&!(gymDay(sel).some(x=>!LIGHT.includes(x.cat))&&D['sauna/'+sel]))))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="pmk" class="warnbox tip" hidden></div><div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+      return card('3','<button class="ad1" data-add="3" aria-label="Add food eaten outside the meals">+</button>',MEAL[3],rows.length?`${num(Math.round(T[0]))} cal${D['macro/main']?`, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}`:''}`:'Nothing outside your meals',rows.length?'<ul>'+rows.map(adRow).join('')+'</ul>':'<p>Tap + to log food you eat between meals.</p>',mealOpen('3'))};
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',mealOpen('w')))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="pmk" class="warnbox tip" hidden></div><div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
       for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}
@@ -797,7 +795,7 @@ async function tick(b){
   const ts={...D['eaten/'+sel]?.ts};for(const x of a)if(on)delete ts[x];else if(sel===today()&&!ts[x])ts[x]=clock();
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(part.length&&!on){z.q={...z.q};for(const x of part)delete z.q[x];if(!Object.keys(z.q).length)delete z.q}if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
     Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
-async function closeMeal(i,on){mealTap={};const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
+async function closeMeal(i,on){mealTap[sel+i]=!on;const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
   try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;document.body.dataset.when=view==='gym'||view==='res'||sel===today()?'now':sel<today()?'past':'next'; // header: green today, gray past, black ahead
@@ -954,7 +952,7 @@ $('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.de
 $('plan').addEventListener('click',e=>{if(e.target.closest('#wk,[data-gym]'))return openGym();const ad=e.target.closest('[data-add]');if(ad){forMeal=+ad.dataset.add;view='other';mode='o';od=[];os=-1;$('oq').value='';return go(sel)}
   const w7=e.target.closest('[data-wk7]');if(w7){wk7=w7.dataset.wk7==='1';src=['',-1];bars4(mealsOf(sel));paintCk();return $('bars').querySelector(`[data-wk7="${w7.dataset.wk7}"]`)?.focus({preventScroll:true})}
   const sr=e.target.closest('[data-src]');if(sr){const k=+sr.dataset.src;src=src[0]===sel&&src[1]===k?['',-1]:[sel,k];bars4(mealsOf(sel));paintCk();return $('bars').querySelector(`[data-src="${k}"]`)?.focus({preventScroll:true})}
-  const tg=e.target.closest('[data-tog]');if(tg){const on=tg.getAttribute('aria-expanded')!=='true';mealTap[sel+tg.dataset.tog]=on;if(tg.dataset.tog==='n'){mealTap.n=on;try{localStorage.setItem(NUT,on?'1':'0')}catch(x){}}tg.setAttribute('aria-expanded',on);tg.closest('.meal').querySelector('.mb').hidden=!on;return}
+  const tg=e.target.closest('[data-tog]');if(tg){const on=tg.getAttribute('aria-expanded')!=='true';mealTap[sel+tg.dataset.tog]=on;if(tg.dataset.tog==='n')mealTap.n=on;tg.setAttribute('aria-expanded',on);tg.closest('.meal').querySelector('.mb').hidden=!on;return}
   const ga=e.target.closest('[data-gap]');if(ga)return addGap(+ga.dataset.gap);if(e.target.closest('[data-gapnext]')){gapNo++;mealTap[sel+'g']=true;delete $('plan').dataset.k;return draw()}
   const c=e.target.closest('[data-close],[data-open]');if(c)return closeMeal(c.dataset.close||c.dataset.open,!!c.dataset.close);
   const x=e.target.closest('[data-rm]');if(x)return setOther(others(sel).filter((_,k)=>k!==+x.dataset.rm),false);
@@ -971,7 +969,7 @@ addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||v
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=buf===null&&!busy;if(b){msg=msg&&!ready?msg:'';undo=null;pick()}roll()}});setInterval(roll,60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else{if(away&&Date.now()-away>3e5){mealTap={};delete $('plan').dataset.k;if(buf===null)$('plan').scrollTop=0}const b=buf===null&&!busy;if(b){msg=msg&&!ready?msg:'';undo=null;pick()}roll()}});setInterval(roll,60000);
 const ro=new ResizeObserver(chart);ro.observe($('chart'));
 
 msg='Loading your weights…';draw();
