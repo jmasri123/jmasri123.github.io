@@ -285,7 +285,9 @@ const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.fl
   // Two meals a day, whatever the hours: Meal 1, then Dinner.
   if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
   const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
-  return[['Meal 1',[...pk(d.m),...PL.D1.filter(x=>!GONE(x)||x in ate)],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
+  // A food replaced from a date on, plan/main {swap: {old id: [new id, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
+  const now=x=>{const w=PL.swap?.[x];return w&&PL.F[w[0]]&&k>=w[1]&&!(x in ate)?w[0]:x};
+  return[['Meal 1',[...pk(d.m),...PL.D1.map(now).filter(x=>!GONE(x)||x in ate)],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
 // What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap.
 const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
 // Meal 1 is 1 and Dinner is 2. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Meal 1 is closed, so what is unchecked in it was not eaten.
