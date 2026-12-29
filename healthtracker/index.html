@@ -271,7 +271,7 @@ const mealsOf=k=>{const l=mealsPlan(k);
 // The meal that follows the day's first workout: 1, 2, or 0 with no workout. A saved workout's id is the moment it was saved; its length gives the start.
 // Before it is logged, a training day counts on a morning one; once Meal 1 is eaten without it, on Dinner. x: once taken it stays with the meal it was taken with.
 const workMeal=(k,x)=>{
-  const M=mealsPlan(k),d=D['eaten/'+k]||{},mins=t=>{const[h,m]=String(t).split(':');return h*60+ +m},last=i=>{const l=[...(M[i-1]?.[1]||[]).filter(y=>y in(d.i||{})).map(y=>d.ts?.[y]),...others(k).filter(o=>rowMeal(o)===i).map(o=>o[8])].filter(Boolean).map(mins);return l.length?Math.max(...l):null};
+  const M=mealsPlan(k),d=D['eaten/'+k]||{},mins=t=>{const[h,m]=String(t).split(':');return h*60+ +m},last=i=>{const l=[...(M[i-1]?.[1]||[]).filter(y=>y in(d.i||{})&&d.q?.[y]!==0).map(y=>d.ts?.[y]),...others(k).filter(o=>rowMeal(o)===i).map(o=>o[8])].filter(Boolean).map(mins);return l.length?Math.max(...l):null};
   const g=gymDay(k).filter(w=>!LIGHT.includes(w.cat)).map(w=>{const t=new Date(+String(w.id).slice(1));return t>0&&key(t)===k?Math.max(0,t.getHours()*60+t.getMinutes()-(w.dur||0)):0}).sort((a,b)=>a-b)[0];
   const m1=last(1),m2=last(2),had=x&&x in(d.i||{}),at=had&&d.ts?.[x]?mins(d.ts[x]):null;
   if(had){if(M.length<2||m1===null&&shut(1,k))return 2;if(at===null)return 1;if(g!==undefined)return m1!==null&&g>m1&&at>=g||m1===null&&m2!==null?2:1;return m2!==null?(m1===null||Math.abs(at-m2)<Math.abs(at-m1)?2:1):m1!==null&&at-m1>90?2:1}
