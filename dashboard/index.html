@@ -34,7 +34,7 @@ main>*:not(#out):not(#geop):not(#wx):not(#alt){display:none}
 .dial>.mut{display:none}
 .dial svg{position:absolute;left:50%;top:calc(50% - 130px);transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:470px;display:block;margin:0}.dial table.ptt{left:auto;right:16px}.dial table.pte{left:auto;right:16px}.dial table{position:absolute;left:16px;top:calc(50% + 95px);margin:0}
 .warn{background:var(--card);border:1px solid #e5a823;border-radius:10px;padding:10px;font-size:14px;margin:10px 0}
-</style><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Dashboard"><script src="../paste.js" data-tag="me" data-keys="ptw-me"></script><script src="../paste.js" data-tag="mv" data-keys="ptw-off"></script></head><body><main>
+</style><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Dashboard"><script src="../paste.js" data-tag="me" data-keys="ptw-me"></script></head><body><main>
 <h1>Prayer time windows</h1>
 <div class="mut" id="loc">Finding your location…</div>
 <p id="geop" style="margin:8px 0"><span id="loc2"><button id="geo" aria-label="Use my location" title="Use my location" style="padding:4px 6px;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button><span id="city" style="font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline dotted;white-space:pre-line;line-height:1.35"></span><select id="pick" style="display:none;font-size:15px;max-width:150px"></select></span><span id="dt" style="grid-column:2;grid-row:1/3"></span><span id="wx" style="grid-column:3;grid-row:1/3"></span><span id="mt" style="grid-column:1;grid-row:2;display:block;text-align:left;font-size:12px;font-weight:600;color:var(--fg);white-space:nowrap"></span><span id="wt" style="grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-top:12px"><span id="trv" style="display:none;margin-left:auto;align-items:center;gap:5px;color:var(--mut)"></span></span></p>
@@ -42,7 +42,14 @@ main>*:not(#out):not(#geop):not(#wx):not(#alt){display:none}
 <div id="warn"></div>
 <div id="out"></div>
 <p class="mut">Methods covered: ISNA (15°/15°), MWL (18°/17°) and Moonsighting Committee Worldwide (seasonal, latitude-adjusted). Asr is shown at 1× and 2× (Hanafi) shadow, Dhuhr and Maghrib include Moonsighting’s small safety minutes, and Isha ends at midnight or dawn. Asr is also discouraged once the sun yellows, which is not shown. This is a planning aid, not a fatwa; follow your local scholar or mosque where they differ.</p>
-</main>
+</main><button id="pb" aria-label="Paste private data" style="position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--bg,#faf8f4);opacity:.55;padding:0;z-index:50;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></button><script>
+document.getElementById('pb').onclick=async()=>{const b=document.getElementById('pb'),say=m=>{b.style.opacity=1;b.title=m;const x=document.createElement('div');x.textContent=m;x.style.cssText='position:fixed;right:54px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:#222;color:#fff;font:600 13px system-ui;padding:6px 10px;border-radius:8px;z-index:51';document.body.append(x);setTimeout(()=>{x.remove();b.style.opacity=.55},2500)};
+ let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+ const m=String(t).match(/#(me|mv)=([\w-]+)/);if(!m)return say('Copy the link first');
+ try{const j=new TextDecoder().decode(Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))),o=JSON.parse(j);
+  if(m[1]==='me')localStorage.setItem('ptw-me',j);else for(const k in o)if(typeof o[k]==='string')localStorage.setItem(k,o[k]);
+  say('Saved');setTimeout(()=>location.reload(),600)}catch(e){say('Not the right data')}};
+</script>
 <script>
 const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),tan=x=>Math.tan(x*R);
 const fix=(a,b)=>a-b*Math.floor(a/b);
