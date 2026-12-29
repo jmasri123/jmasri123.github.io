@@ -217,17 +217,16 @@ const restore=()=>take(location.hash);
 restore();
 // The weekly plan: F food ids to [text, calories], D1 and D2 every day's foods for the two meals, salad, week (Sunday first), once (single dates).
 const NOP={F:{},D1:[],D2:[],salad:'',week:[...Array(7)].map(()=>({w:{t:'Today',s:''},m:[],d:[]})),once:{},from:'2026-01-05',count:'',review:'',train:0};
-let PL=NOP,SU={},WITH=[],AFTER=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;
+let PL=NOP,SU={},AFTER=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p.week?{...NOP,...p}:NOP;
   // Berries are weighed: a plan that says cups is shown in grams, the same amount.
   for(const x in PL.F){const q=String(PL.F[x][0]).match(/^(\d*)([¼½¾]?) ?cups? ((?:\w+ )?\w*berr(?:y|ies))$/i);if(q&&window.estimate){const w=estimate(PL.F[x][0])[0]?.wt;if(w)PL.F={...PL.F,[x]:[Math.round(w/5)*5+' g '+q[3],...PL.F[x].slice(1)]}}}
   // Supplements come with the private data: supp/main {from, list: {id: {t: text, n: [amounts in the order of MIN's columns]}}}. They are checked like foods, with 0 calories.
   SU={};AFTER=[];if(PL!==NOP){const l=D['supp/main']?.list||{};PL.F={...PL.F};for(const k in l){SU['s_'+k]=l[k];PL.F['s_'+k]=[l[k].t,+l[k].c||0]}
     AFTER=Object.keys(SU).filter(x=>/turmeric/i.test(SU[x].t)); // taken with the meal that follows a workout, and only then
-    // A multivitamin of two capsules is taken in two parts: the first with Meal 1 (id_1), the second from the Supplements card (id_2). Days saved before that are carried over.
-    WITH=[];for(const x of Object.keys(SU)){const h=String(SU[x].t).match(/^2 (tablet|capsule|softgel)s (.+)/);if(!h||(SU[x].n||[]).filter(v=>+v>0).length<4)continue;const o=SU[x],half=l=>l?.map(v=>(+v||0)/2),one={...o,t:'1 '+h[1]+' '+h[2],c:(+o.c||0)/2,m:half(o.m),n:half(o.n)};
-      delete SU[x];delete PL.F[x];for(const i of[1,2]){SU[x+'_'+i]=one;PL.F[x+'_'+i]=[one.t,one.c]}WITH.push(x+'_1');
-      for(const k in D){if(!k.startsWith('eaten/')||!D[k])continue;const d=D[k];if(!(x in(d.i||{}))&&!(x in(d.q||{})))continue;const n=x in(d.i||{})?Math.round((d.q?.[x]??1)*2):0,z={...d,i:{...d.i},q:{...d.q},ts:{...d.ts}};
-        for(let i=1;i<=n&&i<3;i++){z.i[x+'_'+i]=one.c;if(z.ts[x])z.ts[x+'_'+i]=z.ts[x]}for(const g of['i','q','ts'])delete z[g][x];if(!Object.keys(z.q).length)delete z.q;if(!Object.keys(z.ts).length)delete z.ts;D[k]=z}}}};
+    // A multivitamin of two capsules was once kept in two parts, id_1 and id_2. Days saved that way are joined again: one part is half the amount.
+    for(const x of Object.keys(SU))for(const k in D){if(!k.startsWith('eaten/')||!D[k])continue;const d=D[k],P=[x+'_1',x+'_2'],T=P.filter(y=>y in(d.i||{}));if(!T.length&&!P.some(y=>y in(d.q||{})))continue;
+      const z={...d,i:{...d.i},q:{...d.q},ts:{...d.ts}},c=+SU[x].c||0,t=T.map(y=>z.ts[y]).filter(Boolean).pop();for(const g of['i','q','ts'])for(const y of P)delete z[g][y];
+      if(T.length&&!(x in z.i)){z.i[x]=Math.round(c*T.length/2);if(T.length<2)z.q[x]=.5;if(t)z.ts[x]=t}if(!Object.keys(z.q).length)delete z.q;if(!Object.keys(z.ts).length)delete z.ts;D[k]=z}}};
 usePlan();
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify((()=>{let g=null;try{g=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}return g?{...D,'workout/main':{...g,cur:null}}:D})())),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -266,7 +265,7 @@ let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;mode='kg';sel=today();view=Object.keys(D).length?'plan':''}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
-const mealsOf=k=>{const l=mealsPlan(k);if(l.length>1&&WITH.length&&k>=(D['supp/main']?.from||''))l[0]=[l[0][0],[...l[0][1],...WITH],l[0][2]];
+const mealsOf=k=>{const l=mealsPlan(k);
   if(AFTER.length&&k>=(D['supp/main']?.from||''))for(const x of AFTER){const n=workMeal(k,x),j=l.length>1?n-1:n?0:-1;if(j>=0)l[j]=[l[j][0],[...l[j][1],x],l[j][2]]}return l};
 // The meal that follows the day's first workout: 1, 2, or 0 with no workout. A saved workout's id is the moment it was saved; its length gives the start.
 // Before it is logged, a training day counts on a morning one; once Meal 1 is eaten without it, on Dinner. x: once taken it stays with the meal it was taken with.
@@ -278,7 +277,7 @@ const workMeal=(k,x)=>{
   if(g===undefined&&(k<today()||!['HIIT','Strength'].includes(trainOf(k).t)))return 0;
   if(M.length<2)return 2;if(m1===null)return shut(1,k)||m2!==null?2:1;return g===undefined||g>m1?2:1};
 // A supplement still to be taken on the day shown.
-const due=x=>{if(drink(x)||WITH.includes(x)&&shut(1))return false;if(!AFTER.includes(x))return true;const n=workMeal(sel,x);return!!n&&!shut(n)};
+const due=x=>{if(drink(x))return false;if(!AFTER.includes(x))return true;const n=workMeal(sel,x);return!!n&&!shut(n)};
 // Foods dropped from the plan. A day on which one was checked still shows it.
 const GONE=x=>/salt in water/i.test(PL.F[x]?.[0]);
 const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
@@ -626,11 +625,11 @@ function srcHTML(j,S,goal,u,name){
   return`<div class="src" role="status">${L.length?`<ul>${show.map(([n,v])=>row(cap(n),v)).join('')}${rest.length?row(rest.length+' other foods',rest.reduce((t,x)=>t+x[1],0)):''}</ul>`:`<p>No ${name} from what you ate ${sel===today()?'so far':'that day'}</p>`}${!fut&&to.length?`<p>Still planned: ${to.slice(0,3).map(([n,v])=>esc(n)+' '+(goal?pc(v):f(v))).join(', ')}${to.length>3?`, ${to.length-3} more ${pc(to.slice(3).reduce((t,x)=>t+x[1],0))}`:''}</p>`:''}${miss.length?`<p>Not known for: ${esc(miss.join(', '))}</p>`:''}</div>`}
 // The supplements sit under the nutrient bars, so that the effect of each one shows as it is checked. plan() builds the rows.
 let SB=null;
-const suppDone=()=>SB?SB.ids.filter(x=>x in eaten(sel)).length:0;
+const whole=x=>x in eaten(sel)&&(!pieces(x)||taken(x)>=pieces(x).n),suppDone=()=>SB?SB.ids.filter(whole).length:0; // all of its tablets or capsules
 function suppHTML(){
   if(!SB)return'';const n=suppDone(),N=SB.ids.length,f=sel>today();
-  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span><button class="ck" data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button></div>${SB.html}</div>`}
-function paintCk(){const e=eaten(sel);for(const b of $('plan').querySelectorAll('.ck'))b.setAttribute('aria-pressed',b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:b.dataset.ids.split(' ').every(x=>x in e))}
+  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span><button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button></div>${SB.html}</div>`}
+function paintCk(){const e=eaten(sel);for(const b of $('plan').querySelectorAll('.ck'))b.setAttribute('aria-pressed',b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:b.dataset.ids.split(' ').every('sup'in b.dataset?whole:x=>x in e))}
 function bars4(ms){
   const S={ate:[],to:[],no:[]},nm=x=>x==='salad'?'salad':bare(plainName(SU[x]?pieces(x)?.name||PL.F[x][0]:PL.F[x][0]).replace(/^(tsp|tbsp|scoops?|capsules?|tablets?|softgels?|sticks?|pinch(es)?|slices?|pieces?) (of )?/i,''));
   const X=D['macro/main'],m=X?.m||{},ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
@@ -775,10 +774,10 @@ function editOther(i){const h=others(sel),r=h[i];if(!r)return;
 async function tick(b){
   tapped=b.dataset.ids;
   const sk=(SK?.sal||[]).map(q=>q.join(':'));
-  const a=b.dataset.ids.split(' '),n={...eaten(sel)},on=a.every(x=>x in n),AD=dinnerCuts();
-  for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=AD[x]?AD[x][0]:full(x);
+  const a=b.dataset.ids.split(' '),n={...eaten(sel)},sup='sup'in b.dataset,part=sup?a.filter(x=>x in n&&!whole(x)):[],on=a.every(x=>x in n)&&!part.length,AD=dinnerCuts();
+  for(const x of a)if(on)delete n[x];else if(part.includes(x))n[x]=cal0(x);else if(!(x in n))n[x]=AD[x]?AD[x][0]:full(x);
   const ts={...D['eaten/'+sel]?.ts};for(const x of a)if(on)delete ts[x];else if(sel===today()&&!ts[x])ts[x]=clock();
-  msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
+  msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(part.length&&!on){z.q={...z.q};for(const x of part)delete z.q[x];if(!Object.keys(z.q).length)delete z.q}if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
     Object.keys(n).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 async function closeMeal(i,on){mealTap={};const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
   try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl?await d.set(z):await d.delete()}catch(e){fail()}draw()}
