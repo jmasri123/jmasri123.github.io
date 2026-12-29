@@ -705,16 +705,17 @@ async function takeN(x,k){
   try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl?await st.set(z):await st.delete()}catch(e){fail()}draw()}
 // After dinner: which vitamins and minerals the day's food left short, and what could cover them within the calories that are left.
 // Supplements do not fill a gap, taken or not; the ones taken still count toward the safe limits and sodium.
-const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 kiwi','2 kiwis','1 red bell pepper','1 carrot','1 cup cooked spinach','1 cup broccoli','10 almonds','20 almonds','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','½ cup black beans','½ cup edamame','½ baked potato','1 baked potato','¼ avocado','½ avocado','1 cup cantaloupe','150 g strawberries','1 cup mushrooms','1 can sardines'];
+// The check comes once dinner is over, so only what is ready to eat: nothing to cook, and no vegetables to wash and prepare.
+const SNACKS=['1 cup skim milk','1 cup kefir','½ cup Greek yogurt','¾ cup Greek yogurt','½ banana','1 banana','1 orange','1 clementine','2 clementines','1 kiwi','2 kiwis','½ mango','1 mango','1 cup cantaloupe','2 cups cantaloupe','1 pear','4 dried apricots','8 dried apricots','100 g raspberries','150 g strawberries','10 almonds','20 almonds','30 pistachios','1 tbsp pumpkin seeds','2 tbsp pumpkin seeds','1 tbsp sunflower seeds','2 tbsp sunflower seeds','1 boiled egg','2 boiled eggs','¼ avocado','½ avocado','1 can sardines'];
 let gapNo=0,gapKey='';
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
   const F=dayFood(sel),e=eaten(sel),to=Object.keys(SU).filter(x=>!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')),n=F.n,food=F.n.map((q,i)=>q-F.su[i]);
   const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t})).filter(x=>x.p<.9).sort((a,b)=>a.p-b.p),R={left,short,n,to:to.length,ideas:[]};
   if(!short.length||left<15||!window.nutrients)return R;
-  // Within the day's carbs, no food twice, and potato only the evening before HIIT, like the rest of the plan.
-  const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|potato|avocado|spinach).*$/,'$1'),had=new Set(others(sel).map(o=>kind(String(o[0])))),hiit=trainOf(add(sel,1)).t==='HIIT',carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
-  const S1=SNACKS.filter(t=>!had.has(kind(t))&&(hiit||!/potato/.test(t))).map(t=>{const x=estimate(t),c=x.reduce((a,y)=>a+(y.c||0),0),z=nutrients(t,c);return z&&{t,c,m:z.m,n:z.n,g:kind(t)}}).filter(x=>x&&x.c<=left);
+  // Within the day's carbs, and no food twice.
+  const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|avocado|egg|mango|cantaloupe|clementine|apricot|pistachio|raspberr|strawberr).*$/,'$1'),had=new Set(others(sel).map(o=>kind(String(o[0])))),carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
+  const S1=SNACKS.filter(t=>!had.has(kind(t))).map(t=>{const x=estimate(t),c=x.reduce((a,y)=>a+(y.c||0),0),z=nutrients(t,c);return z&&{t,c,m:z.m,n:z.n,g:kind(t)}}).filter(x=>x&&x.c<=left);
   const out=[],go=(k,l,c,a)=>{if(l.length){const v=short.reduce((q,x)=>q+Math.min(1-x.p,a[x.i]/x.t)*100,0)-c*.05-l.length*6;if(v>0)out.push({l,c,a,v})}
     if(l.length<3)for(let i=k;i<S1.length;i++){const x=S1[i],b=a.map((q,j)=>q+x.n[j]);if(c+x.c>left||l.reduce((q,y)=>q+y.m[1],x.m[1])>carbs||l.some(y=>y.g===x.g)||b[10]>Math.max(60,2300-n[10])||b.some((q,j)=>j!==10&&j!==5&&(j===11?q>.5:q)&&n[j]+q>TOP[j]))continue;go(i+1,[...l,x],c+x.c,b)}};go(0,[],0,Array(13).fill(0));
   out.sort((a,b)=>b.v-a.v);for(const x of out){if(R.ideas.length>4)break;if(!R.ideas.some(y=>y.l.filter(q=>x.l.some(w=>w.g===q.g)).length>(x.l.length>1?1:0)))R.ideas.push(x)}
