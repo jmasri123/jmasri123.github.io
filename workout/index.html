@@ -40,6 +40,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 .plan li s{color:var(--mut)}
 .alt{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--bd);width:100%;text-align:left}
 .alt:first-of-type{border-top:0}
+.alt2{display:flex;align-items:center;gap:10px;border-top:1px solid var(--bd)}.alt2 .alt{border:0;flex:1;min-width:0}.alt2 .ghost{flex:none;width:44px;height:40px;padding:0;font-size:20px;color:var(--ac);font-weight:700}
 /* session */
 .sh{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 6px) 0 8px;margin-top:calc(-8px - env(safe-area-inset-top,0px))}
 .sh .row{justify-content:space-between}
@@ -225,7 +226,7 @@ function variants(cat,gym){
   if(cat==='hiit'&&ids.length>1){const lh=lastOf(s=>s.cat==='hiit');
     const lastWasCF=lh&&/^cf_/.test(lh.wid);
     ids.sort((a,b)=>{const ra=(/^cf_/.test(a)===lastWasCF)?1:0,rb=(/^cf_/.test(b)===lastWasCF)?1:0;return ra-rb})}
-  if(cat==='strength'&&ids.length>1){const h=hist(),li=id=>{for(let i=h.length-1;i>=0;i--)if(h[i].wid===id)return i;return -1};
+  if(cat==='strength'&&ids.length>1){const h=hist(),li=id=>{for(let i=h.length-1;i>=0;i--)if(inWk(h[i],id))return i;return -1};
     ids.sort((a,b)=>li(a)-li(b))} // Upper and Lower alternate: least recent first
   const top=id=>id==='full'||/^cf_/.test(id)?0:1;ids.sort((a,b)=>top(a)-top(b)); // his first choices: Full Body for strength, CrossFit for HIIT
   return ids;
@@ -270,6 +271,13 @@ function plans(){
   const walkMin=Math.max(0,Math.min(S.avail,CUT.walk-start));
   return {start,list:out,walkMin,nextCat:n};
 }
+// Two workouts in one session, just for that session: the first one's exercises, then the second's, all their sets. plus = the second one's id.
+let plus=null;
+function combo(a,b){
+  const full=t=>{const x=buildExs(t);x.forEach(e=>{e.max=e.sets;e.min=e.sets});return x},A=full(a),B=full(b);B.forEach(e=>{if(e.pair)e.pair+='+'}); // the second's pairs stay its own
+  const cats=[a.cat,b.cat],k=KINDS.filter(c=>cats.includes(c));
+  return{A,B,exs:[...A,...B],est:est(a,A)+est(b,B),cat:k.length===1?k[0]:a.cat,mix:k.length>1}}
+const inWk=(s,id)=>s.wid===id||!!s.wids?.includes(id);
 function toMin(s){const [h,m]=s.split(':').map(Number);return h*60+m}
 
 /* ---------- views ---------- */
@@ -281,6 +289,7 @@ function render(){
   const tabs=`<div class="tabs">${[['home','Today'],['history','History'],['tpl','Workouts']].map(([v,l])=>`<button data-act="tab" data-v="${v}" class="${view===v?'on':''}">${l}</button>`).join('')}</div>`;
   a.innerHTML=tabs+(view==='home'?homeView():view==='history'?historyView():tplView());
 }
+const planRow=e=>`<li><span>${esc(e.name)}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+(e.sets>1?e.rl==='push'?'es':'s':''):'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`;
 function homeView(){
   let h='';
   if(S.cur){const c=S.cur;h+=`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(c.name)}</b> <span class="mut">in progress${GYMS[c.gym]?' · '+GYMS[c.gym]:''}</span></div><button class="ghost" data-act="resume">Resume</button></div></div>`}
@@ -300,16 +309,24 @@ function homeView(){
   const P=plans();
   const ok=P.list.filter(x=>x.p);
   let cur=ok.find(x=>x.t.id===sel)||ok[0];
-  if(cur){
+  const two=cur&&plus&&plus!==cur.t.id?ok.find(x=>x.t.id===plus):null;if(!two)plus=null;
+  if(two){
+    const a=cur.t,b=two.t,C=combo(a,b),over=Math.round(C.est-S.avail);
+    h+=`<div class="card rec"><span class="tag">${a.cat===b.cat?CATN[a.cat]:CATN[a.cat]+' + '+CATN[b.cat]} · combined</span><div class="mut" style="margin:4px 0 10px">~${Math.round(C.est)} min · done ~${hm(P.start+C.est)}${over>0?` · <b style="color:var(--bad)">${over} min over your ${fm(S.avail)}</b>`:''}</div>
+    ${[[a,C.A],[b,C.B]].map(([t,x],i)=>`<div class="row" style="justify-content:space-between"><h2>${i?'+ ':''}${esc(t.name)}</h2>${i?'<button class="ghost x" data-act="unplus">Remove</button>':''}</div><ul class="plan">${x.map(planRow).join('')}</ul>`).join('')}
+    <button class="big" data-act="start2">Start both</button></div>`;
+  }else if(cur){
     const p=cur.p,t=cur.t,end=P.start+p.est;
     const trimmed=p.exs.some(e=>e.sets<e.max)||p.dropped.length;
     h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?(cur.o.planned?' · planned today':' · next up'):''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div></div>
     <h2>${esc(t.name)}</h2><div class="mut">~${Math.round(p.est)} min · done ~${hm(end)}${trimmed?' · trimmed to fit':''}</div>
-    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+(e.sets>1?e.rl==='push'?'es':'s':''):'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
+    <ul class="plan">${p.exs.map(planRow).join('')}
     ${p.dropped.length?`<li class="mut"><span>Skipped to fit: ${esc(p.dropped.join(', '))}</span></li>`:''}</ul>
     <button class="big" data-act="start" data-v="${t.id}">Start ${esc(t.name)}</button></div>`;
-    const others=P.list.filter(x=>x!==cur);
-    h+=`<div class="card"><div class="mut">Other options</div>${others.map(x=>x.p?`<button class="alt" data-act="sel" data-v="${x.t.id}"><span>${esc(x.t.name)} <span class="mut">${CATN[x.t.cat]}${x.o.same?' · same as last':''}</span></span><span class="mut">~${Math.round(x.p.est)} min ›</span></button>`:
+  }
+  if(cur){
+    const others=P.list.filter(x=>x!==cur&&x!==two);
+    h+=`<div class="card"><div class="mut">Other options · tap + to combine</div>${others.map(x=>x.p?`<div class="alt2"><button class="alt" data-act="sel" data-v="${x.t.id}"><span>${esc(x.t.name)} <span class="mut">${CATN[x.t.cat]}${x.o.same?' · same as last':''}</span></span><span class="mut">~${Math.round(x.p.est)} min ›</span></button><button class="ghost" data-act="plus" data-v="${x.t.id}" aria-label="Combine ${esc(cur.t.name)} with ${esc(x.t.name)}">+</button></div>`:
       `<div class="alt"><span>${esc(x.t.name)} <span class="mut">${CATN[x.t.cat]}</span></span><span class="mut">${x.late&&P.start+15>x.cut?'too late':'needs more time'}</span></div>`).join('')}
       ${P.walkMin>=10?`<button class="alt" data-act="walk"><span>Walk <span class="mut">${P.walkMin} min</span></span><span class="mut">log ›</span></button>`:''}</div>`;
   }else{
@@ -411,6 +428,11 @@ function startSession(id){
     exs:x.p.exs.map(e=>Object.assign(e,{done:Array.from({length:e.sets},()=>Array(bubbles(e,t.burpees)).fill(false)),orig:{load:e.load}}))};
   editMode=false;view='session';save();render();window.scrollTo(0,0);
 }
+function startBoth(){
+  const P=plans(),ok=P.list.filter(x=>x.p),a=(ok.find(x=>x.t.id===sel)||ok[0])?.t,b=T(plus);if(!a||!b)return;const C=combo(a,b);
+  S.cur={wid:a.id+'+'+b.id,wids:[a.id,b.id],mix:C.mix,name:a.name+' + '+b.name,cat:C.cat,gym:S.gym,burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,
+    exs:C.exs.map(e=>Object.assign(e,{done:Array.from({length:e.sets},()=>Array(bubbles(e,0)).fill(false)),orig:{load:e.load}}))};
+  plus=null;editMode=false;view='session';save();render();window.scrollTo(0,0)}
 // The same screen as a real workout, with every exercise. Nothing is logged; it ends in Workouts, where changes can be kept.
 function startSim(t){
   if(S.cur&&!S.cur.sim){toast('Finish or discard your current workout first');return}
@@ -521,7 +543,8 @@ setInterval(stTick,200);
 let RT=null;
 // A mixed workout can repeat its rotating group at the end (upper, lower, upper again). Copies carry rep, so they are logged but never saved into the workout itself.
 function repGroup(c){
-  const t=T(c.wid);if(!t)return null;const pr=(t.ex.find(e=>e.seq)||{}).pair;if(!pr||t.ex.every(e=>e.pair===pr))return null;
+  if(c.wids)for(const w of c.wids){const g=repGroup({...c,wids:null,wid:w,sfx:w===c.wids[1]?'+':''});if(g)return g}
+  const t=T(c.wid);if(!t)return null;let pr=(t.ex.find(e=>e.seq)||{}).pair;if(!pr||t.ex.every(e=>e.pair===pr))return null;if(c.sfx){const o=pr;pr+=c.sfx;const f=c.exs.filter(e=>!e.rep&&e.seq&&e.pair===pr);return f.length?f:buildExs(t).filter(e=>e.pair===o).map(e=>({...e,pair:pr}))}
   const now=c.exs.filter(e=>!e.rep&&e.seq&&e.pair===pr);return now.length?now:buildExs(t).filter(e=>e.pair===pr)}
 const lastRep=c=>{const n=Math.max(0,...c.exs.map(e=>e.rep||0)),l=c.exs.filter(e=>n&&e.rep===n);return l.length&&!l.some(e=>e.done.some(d=>d.some(Boolean)))?n:0}; // not started yet: can be taken back
 function repeatGroup(){
@@ -548,9 +571,10 @@ function restNext(c,ei){
   for(const i of cand){const x=c.exs[i];const si=x.done.findIndex(d=>!setDone(x,d));if(si>=0)return x.name+' · set '+(si+1)}
   return null;
 }
+const restOf=(c,e)=>(T(c.wids?e.src:c.wid)||{}).pairRest||0;
 function restStart(ei){
   const c=S.cur;const next=restNext(c,ei);if(!next){RT=null;render();return}
-  ac();RT={end:Date.now()+T(c.wid).pairRest*1000,next,sec:-1};
+  ac();RT={end:Date.now()+restOf(c,c.exs[ei])*1000,next,sec:-1};
   try{if(!WL&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>WL=w).catch(()=>{})}catch(_){}
   render();
 }
@@ -570,7 +594,7 @@ function finishDialog(){
   const c=S.cur;if(c.st&&c.st.t0)stPause();const mins=Math.max(1,Math.round(c.st?Math.max(0,stEl(c.st)-c.st.ready)/60:(Date.now()-c.start)/60000));
   const done=c.exs.reduce((a,e)=>a+e.done.filter(d=>setDone(e,d)).length,0),tot=c.exs.reduce((a,e)=>a+e.sets,0);
   dlg(`<h3>How long did it take?</h3><div class="row" style="margin-bottom:10px"><input type="number" id="dur" value="${mins}" style="width:90px;font-size:20px"> <span>min</span> <span class="mut">${tot?'· '+done+'/'+tot+' sets':''}${c.st?'· '+stAt(c.st).done+' of '+c.st.n+' stretches':''}${c.bsets?' · <b style="color:var(--fg)">'+burpeeTotal(c)+' burpees</b>':''}</span></div>
-  ${c.open?kindPick(KINDS.includes(nextCat())?nextCat():'strength'):''}
+  ${c.open?kindPick(KINDS.includes(nextCat())?nextCat():'strength'):c.mix?kindPick(c.cat):''}
   ${c.st?'':`<div class="row" style="margin-bottom:12px;gap:10px"><label class="mut" style="flex:1">Active calories<input type="number" inputmode="numeric" id="acal" style="width:100%;font-size:20px;margin-top:2px"></label><label class="mut" style="flex:1">Total calories<input type="number" inputmode="numeric" id="tcal" style="width:100%;font-size:20px;margin-top:2px"></label></div>
   <div class="row" style="margin-bottom:12px;gap:10px"><label class="mut" style="flex:1">Avg BPM<input type="number" inputmode="numeric" id="bavg" style="width:100%;font-size:20px;margin-top:2px"></label><label class="mut" style="flex:1">Max BPM<input type="number" inputmode="numeric" id="bmax" style="width:100%;font-size:20px;margin-top:2px"></label></div>`}
   ${c.edited||(c.sim&&c.exs.some(e=>e.orig&&e.load!==e.orig.load))?`<label class="row" style="margin-bottom:12px"><input type="checkbox" id="keep" ${c.sim?'checked':''}> Keep my exercise changes for next time</label>`:''}
@@ -587,17 +611,18 @@ function saveSession(){
   if(S.cur.sim){const c=S.cur,t=T(c.wid),k=$('#keep')&&$('#keep').checked;if(k&&t)keepChanges(c,t);endSim();toast(k?'Changes kept':'Simulation ended');return}
   const c=S.cur,dur=Math.max(1,parseInt($('#dur').value)||1),keep=$('#keep')&&$('#keep').checked;
   if(c.open){c.cat=kindNow()||'strength';c.name=CATN[c.cat]}
+  if(c.mix)c.cat=kindNow()||c.cat;
   const t=T(c.wid);
   const doneSets=e=>e.done.filter(d=>setDone(e,d)).length;const bt=c.bsets?burpeeTotal(c):undefined;
-  const raw=c.exs.reduce((a,e)=>a+doneSets(e)*perSet(t,e),0);
+  const raw=c.exs.reduce((a,e)=>a+doneSets(e)*perSet(t||T(e.src)||{},e),0);
   const bmin=(c.bsecs||0)/60+((c.bsets||0)-(c.btimed||0))*(c.bper||BURP)/10*BURP_MIN; // optional burpees don't count toward the workout's pace
-  if(raw>=5){const f=Math.max(1,dur-bmin)/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
+  if(raw>=5&&t){const f=Math.max(1,dur-bmin)/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
   // carry loads forward
   for(const e of c.exs){if(e.rep)continue;const src=T(e.src);const te=src&&src.ex.find(x=>x.id===e.id);
     if(te){te.load=e.load;if(e.next==='up')te.load=+(e.load+e.step).toFixed(1)}}
-  if(keep&&t)keepChanges(c,t);
+  if(keep)for(const q of c.wids?c.wids.map(T):[t])if(q)keepChanges(c,q);
   const leg=c.exs.find(e=>e.leg&&doneSets(e)>0);
-  S.sessions.push({id:'s'+Date.now(),date:dstr(new Date(c.start)),wid:c.wid,name:c.name,cat:c.cat,gym:c.gym,dur,
+  S.sessions.push({id:'s'+Date.now(),date:dstr(new Date(c.start)),wid:c.wid,wids:c.wids,mix:c.mix||undefined,name:c.name,cat:c.cat,gym:c.gym,dur,
     legEx:leg?leg.id:undefined,burpees:bt,acal:parseInt($('#acal')?.value)||undefined,tcal:parseInt($('#tcal')?.value)||undefined,bavg:parseInt($('#bavg')?.value)||undefined,bmax:parseInt($('#bmax')?.value)||undefined,sets:c.st?[{id:'stretch',name:'Stretch',load:0,reps:c.st.w,done:stAt(c.st).done,planned:c.st.n}]:c.exs.map(e=>({id:e.id,name:e.name,load:e.load,reps:e.reps,done:doneSets(e),planned:e.sets}))});stLock(false);
   S.cur=null;timers={};sel=null;view='home';save();closeDlg();render();toast('Saved · '+dur+' min'+(bt!=null?' · '+bt+' burpees':''));
 }
@@ -615,7 +640,7 @@ function addExOk(){
   const v=$('#lib').value,base=v!==''?addExDialog.lib[v]:null,name=$('#an').value.trim();if(!name)return;
   const e=base&&base.name===name?clone(base):E('x'+Date.now(),name,1,1,0);
   e.name=name;e.sets=Math.max(1,parseInt($('#as').value)||1);if(e.kind==='reps')e.reps=Math.max(1,parseInt($('#ar').value)||1);e.load=parseFloat($('#al').value)||0;
-  e.src=S.cur.wid;if(!base||base.src!==S.cur.wid)e.id='x'+Date.now();e.max=e.sets;e.added=true;e.setsEdited=true;e.done=[];resize(e);
+  const own=S.cur.wids?S.cur.wids[1]:S.cur.wid;e.src=own;if(!base||base.src!==own)e.id='x'+Date.now();e.max=e.sets;e.added=true;e.setsEdited=true;e.done=[];resize(e);
   S.cur.exs.push(e);S.cur.edited=true;save();closeDlg();render();
 }
 function histEdit(id){
@@ -623,7 +648,7 @@ function histEdit(id){
   const num=(lab,key,val)=>`<label class="mut" style="flex:1">${lab}<input type="number" inputmode="numeric" id="he_${key}" value="${val??''}" style="width:100%;margin-top:2px"></label>`;
   dlg(`<h3>Edit ${esc(x.name)}</h3>
   <div class="row" style="gap:10px"><label class="mut" style="flex:1">Date<input type="date" id="he_date" value="${x.date}" style="width:100%;margin-top:2px"></label>${num('Minutes','dur',x.dur)}</div>
-  ${x.wid==='open'?kindPick(x.cat):''}
+  ${x.wid==='open'||x.mix?kindPick(x.cat):''}
   <div class="row" style="gap:10px">${num('Active calories','acal',x.acal)}${num('Total calories','tcal',x.tcal)}</div>
   <div class="row" style="gap:10px">${num('Avg BPM','bavg',x.bavg)}${num('Max BPM','bmax',x.bmax)}</div>
   <div class="row" style="gap:10px">${num('Burpees','burpees',x.burpees)}<span style="flex:1"></span></div>
@@ -634,7 +659,7 @@ function histEdit(id){
 function histSave(id){
   const x=S.sessions.find(z=>z.id===id);if(!x)return;
   const g=k=>{const v=$('#he_'+k).value.trim();return v===''?undefined:Math.max(0,parseInt(v)||0)};
-  const d=$('#he_date').value;if(d)x.date=d;const kd=kindNow();if(kd){x.cat=kd;x.name=CATN[kd]}
+  const d=$('#he_date').value;if(d)x.date=d;const kd=kindNow();if(kd){x.cat=kd;if(x.wid==='open')x.name=CATN[kd]}
   for(const k of ['dur','acal','tcal','bavg','bmax','burpees'])x[k]=g(k);
   if(x.sets)x.sets.forEach((e,i)=>{const v=g('s'+i);if(v!=null){e.done=v;e.planned=Math.max(e.planned||0,v)}});
   relearn();save();closeDlg();render();toast('Workout updated');
@@ -666,8 +691,11 @@ document.addEventListener('click',ev=>{
     case 'avail':S.avail=+v;sel=null;step=3;save();render();window.scrollTo(0,0);break;
     case 'gym':S.gym=v;sel=null;step=2;save();render();break;
     case 'step':step=+v;render();break;
-    case 'sel':sel=v;render();window.scrollTo({top:0,behavior:'smooth'});break;
+    case 'sel':sel=v;plus=null;render();window.scrollTo({top:0,behavior:'smooth'});break;
     case 'start':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;startSession(v);break;
+    case 'plus':plus=v;render();window.scrollTo({top:0,behavior:'smooth'});break;
+    case 'unplus':plus=null;render();break;
+    case 'start2':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;startBoth();break;
     case 'resume':view='session';render();break;
     case 'home':if(S.cur&&S.cur.sim){finishDialog();break}view='home';render();break;
     case 'stretch':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
@@ -698,7 +726,7 @@ document.addEventListener('click',ev=>{
     case 'sides':{const e=c.exs[i];e.sides=!isSides(e);c.edited=true;save();render();break}
     case 'set':{const e=c.exs[i],d=e.done[s],k=i+'-'+s;
       if(timers[k])delete timers[k]; // timed sets now complete on tap, like the others
-      {const on=!setDone(e,d);d.fill(on);if(hasB(e))d[d.length-1]=null;save();if(on&&e.pair&&!IV&&T(c.wid)&&T(c.wid).pairRest)restStart(i);else render()}break}
+      {const on=!setDone(e,d);d.fill(on);if(hasB(e))d[d.length-1]=null;save();if(on&&e.pair&&!IV&&restOf(c,e))restStart(i);else render()}break}
     case 'setall':{const d=c.exs[i].done[s];const t=!d.every(Boolean);d.fill(t);save();render();break}
     case 'next':c.exs[i].next=v;save();render();break;
     case 'edit':editMode=!editMode;render();break;
@@ -764,7 +792,7 @@ S.start='';
     const rest=list.filter(e=>![ch,dp,bi].includes(e));const first=list.indexOf([ch,dp,bi].sort((a,b)=>list.indexOf(a)-list.indexOf(b))[0]);
     const before=rest.filter(e=>list.indexOf(e)<first),after=rest.filter(e=>list.indexOf(e)>first);list.splice(0,list.length,...before,ch,bi,dp,...after)};
   S.templates.filter(t=>/upper body assist/i.test(t.name)).forEach(t=>fixAssist(t.ex));
-  if(S.cur&&/upper body assist/i.test(S.cur.name))fixAssist(S.cur.exs);save()}
+  if(S.cur&&!S.cur.wids&&/upper body assist/i.test(S.cur.name))fixAssist(S.cur.exs);save()}
 if(typeof S.song==='string'){S.song=false;save()}
 ytLoad();
 if(S.cur&&S.cur.burpees){const c=S.cur;let n=0;for(const e of c.exs){if(c.burpees&&!e.warm)for(const d of e.done){if(d[d.length-1]===true&&(d.slice(0,-1).every(Boolean)))n++}}
