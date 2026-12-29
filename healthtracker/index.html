@@ -285,9 +285,9 @@ const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.fl
   // Two meals a day, whatever the hours: Meal 1, then Dinner.
   if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
   const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
-  // A food replaced from a date on, plan/main {swap: {old id: [new id, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
-  const now=x=>{const w=PL.swap?.[x];return w&&PL.F[w[0]]&&k>=w[1]&&!(x in ate)?w[0]:x};
-  return[['Meal 1',[...pk(d.m),...PL.D1.map(now).filter(x=>!GONE(x)||x in ate)],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
+  // A food replaced from a date on, plan/main {swap: {old id: [new id, or a list of them, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
+  const now=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to:[x]};
+  return[['Meal 1',[...pk(d.m),...PL.D1.flatMap(now).filter(x=>!GONE(x)||x in ate)],pk(d.m).length],['Dinner',[...din,...(o.e||PL.D2)],din.length]]};
 // What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap.
 const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
 // Meal 1 is 1 and Dinner is 2. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Meal 1 is closed, so what is unchecked in it was not eaten.
@@ -433,7 +433,7 @@ function other(){
 let picks=[];const HANDFUL={pecan:'8 pecan halves'}; // offered as a handful: one piece is too small to count on its own
 const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
 function myFoods(){
-  const old=x=>{const w=PL.swap?.[x]?.[0];return w&&PL.F[w]&&PL.F[x]&&foodKey(PL.F[w][0])===foodKey(PL.F[x][0])},ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)].filter(x=>!GONE(x)&&!old(x)),day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
+  const old=x=>{const w=PL.swap?.[x]?.[0];if(Array.isArray(w))return w.every(y=>PL.F[y]);return w&&PL.F[w]&&PL.F[x]&&foodKey(PL.F[w][0])===foodKey(PL.F[x][0])},ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)].filter(x=>!GONE(x)&&!old(x)),day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
   for(const id of ids){if(SU[id]||!PL.F[id]||out.some(x=>x.id===id))continue;const t=PL.F[id][0].replace(' (half portion)',''),k=foodKey(t);if(/ or |\+ ?\d|^\d+–/.test(t)||seen.has(k))continue;
     seen.add(k);out.push({id,t,c:cal0(id),m:D['macro/main']?.m?.[id],in:day.some(x=>foodKey(PL.F[x][0])===k)})}
   return out.sort((a,b)=>a.in-b.in)}
