@@ -266,10 +266,11 @@ const workMeal=(k,x)=>{
 const active=x=>sel>=(SU[x].on||'')&&!(SU[x].off&&sel>=SU[x].off);
 // Supplements are a choice for each day: only those ticked count, and none is ever expected.
 const due=x=>false;
-const mealsPlan=k=>{// Brunch, Snack 1, Dinner, Snack 2. A plan's foods go to Brunch and Dinner.
+const mealsPlan=k=>{// Brunch, Snack 1, Dinner, Snack 2: a plan's day is {m, s, d, s2}. Days before PL.start have no plan.
+  if(PL.start&&k<PL.start)return ORDER.map(i=>[MEAL[i],[],0,i]);
   const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
   const din=pk(d.d);
-  return[[MEAL[1],[...pk(d.m),...PL.D1],pk(d.m).length,1],[MEAL[3],[],0,3],[MEAL[2],[...din,...(o.e||PL.D2)],din.length,2],[MEAL[4],[],0,4]]};
+  return[[MEAL[1],[...pk(d.m),...PL.D1],pk(d.m).length,1],[MEAL[3],pk(d.s||[]),pk(d.s||[]).length,3],[MEAL[2],[...din,...(o.e||PL.D2)],din.length,2],[MEAL[4],pk(d.s2||[]),pk(d.s2||[]).length,4]]};
 // Brunch is 1, Dinner 2, Snack 1 is 3 and Snack 2 is 4; ORDER is how they show. eaten/DATE {ts: {id: 'HH:MM'}} says when each food was entered; {cl: {1: 1}} that Brunch is closed, so what is unchecked in it was not eaten.
 const shut=(i,k=sel)=>!!D['eaten/'+k]?.cl?.[i],MEAL={1:'Brunch',2:'Dinner',3:'Snack 1',4:'Snack 2'},ORDER=[1,3,2,4],mealNo=(ms,j)=>ms[j][3],dinOf=ms=>ms.find(m=>m[3]===2);
 const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},hour12=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
@@ -279,8 +280,8 @@ let pasting=false;
 function results(){
   $('day').textContent='Results';$('note').textContent=msg;
   $('res').innerHTML='<section id="week">'+weekHTML()+`</section><button class="add" data-me>Daily targets</button><button class="add">Restore a backup</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
-const onlySupp=t=>{try{return Object.keys(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#nw=([\w-]+)/)[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))).join()==='supp/main'}catch(e){return false}};
-function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(/#nw=/.test(t)&&onlySupp(t)?'Supplements added.':'Backup restored.');draw();return true}
+const pasted=t=>{try{const K=Object.keys(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#nw=([\w-]+)/)[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))));return K.every(k=>/^(plan|macro)/.test(k))?'Meal plan added.':K.join()==='supp/main'?'Supplements added.':''}catch(e){return''}};
+function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(pasted(t)||'Backup restored.');draw();return true}
 $('res').addEventListener('click',async e=>{
   if(e.target.closest('[data-me]'))return askMe();
   const wk=e.target.closest('[data-wk]');if(wk){wkEnd=add(wkEnd,+wk.dataset.wk);msg='';return draw()}
@@ -369,7 +370,7 @@ function other(){
 let picks=[];const HANDFUL={pecan:'8 pecan halves'}; // offered as a handful: one piece is too small to count on its own
 const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
 function myFoods(){
-  const ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...d.d]).flat(9),...PL.D2,...Object.keys(PL.F)],day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
+  const ids=[...PL.D1,...PL.week.flatMap(d=>[...d.m,...(d.s||[]),...d.d,...(d.s2||[])]).flat(9),...PL.D2,...Object.keys(PL.F)],day=mealsOf(sel).flatMap(m=>m[1]),seen=new Set(),out=[];
   for(const id of ids){if(SU[id]||!PL.F[id]||out.some(x=>x.id===id))continue;const t=PL.F[id][0].replace(' (half portion)',''),k=foodKey(t);if(/ or |\+ ?\d|^\d+–/.test(t)||seen.has(k))continue;
     seen.add(k);out.push({id,t,c:cal0(id),m:D['macro/main']?.m?.[id],in:day.some(x=>foodKey(PL.F[x][0])===k)})}
   return out.sort((a,b)=>a.in-b.in)}
@@ -458,27 +459,9 @@ function adjust(extra=0){
   const din=dinOf(ms)[1].filter(x=>!SU[x]),late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e),left=shut(2)?[]:din.filter(x=>!(x in e));
   // Earlier foods still unchecked by 3 pm were not eaten.
   const end=now+(late?0:ids.filter(x=>!din.includes(x)&&!(x in e)).reduce((t,x)=>t+full(x),0))+left.reduce((t,x)=>t+full(x),0),over=end-B,R={B,now,end,over,o:{},left};
-  if(over<50||!left.length)return R;
-  // Cheapest change first: carbs and extras, then avocado and oil, then the second protein, and the main protein last, never under half.
-  const m=D['macro/main']?.m||{},P=x=>m[x]?.[0]||0,main=din.filter(x=>x!=='salad').sort((a,b)=>P(b)-P(a)||cal0(b)-cal0(a))[0];
-  const w=x=>x===main?4:x==='salad'?1.5:P(x)>=13||P(x)*100/(cal0(x)||1)>=8?2.2:cal0(x)<40||/zucchini|vegetable|broccoli/i.test(PL.F[x][0])?3:1;
-  let best=null;const L=left.map(x=>portions(x,x===main).map(p=>({x,p,cut:full(x)-p[0],cost:p[0]===full(x)?0:15+w(x)*(full(x)-p[0])})));
-  const go=(i,cut,cost,a)=>{if(i===L.length){const ok=cut>=over-25,k=[ok?0:1,ok?cost:-cut,cost];if(!best||k[0]<best.k[0]||k[0]===best.k[0]&&(k[1]<best.k[1]||k[1]===best.k[1]&&k[2]<best.k[2]))best={k,a,cut};return}
-    for(const q of L[i])go(i+1,cut+q.cut,cost+q.cost,q.cut?[...a,q]:a)};go(0,0,0,[]);
-  for(const q of best.a)R.o[q.x]=q.p;R.end-=best.cut;return R}
-// Says that the food so far breaks the plan and what happened to dinner. extra: food typed but not saved yet.
-function warning(extra=0){
-  const pc=(v,B)=>Math.round((v/B-1)*100)+'% over',B0=mealsOf(sel).flatMap(m=>m[1]).reduce((t,x)=>t+cal0(x),0),n0=sum(eaten(sel))+extra;
-  if(sel!==today())return sel>today()||B0<1000||n0<=B0*1.1?'':'<b>You ate too much this day.</b> '+num(n0)+' of '+num(B0)+' cal, '+pc(n0,B0)+'.';
-  const d=adjust(extra);if(!d)return'';const e=eaten(sel),big=d.now>d.B*1.1,din=dinOf(mealsOf(sel))[1].filter(x=>!SU[x]);
-  // Smaller portions already eaten stay in the message; once nothing is left to eat it goes away.
-  const was=din.filter(x=>x in e&&!cust(x)&&e[x]<cal0(x)),ch=din.filter(x=>d.o[x]||was.includes(x)),so=extra?{}:sodium()?.o||{},got=x=>so[x]||d.o[x]||portions(x,true).concat(portions(x)).find(p=>p[0]===e[x])||[e[x],PL.F[x][0]];
-  const over=d.over+was.reduce((t,x)=>t+cal0(x)-e[x],0),open=d.left.some(x=>{const p=so[x]||d.o[x];return!p||p[0]}),fin=d.end-d.left.reduce((t,x)=>t+(so[x]?(d.o[x]?.[0]??full(x))-so[x][0]:0),0);
-  if(!open||!ch.length||over<50)return big?'<b>You ate too much today.</b> '+num(d.now)+' of '+num(d.B)+' cal, '+pc(d.now,d.B)+'. Tomorrow, just go back to the plan.':'';
-  const list=ch.map(x=>got(x)[0]?got(x)[1].replace(/^Salad, /,'salad with '):'no '+plainName(PL.F[x][0])).map(esc).join('; ');
-  return(big?'<b>You ate too much today:</b> '+num(d.now)+' of '+num(d.B)+' cal. ':'<b>Too much food: '+num(over)+' cal over your plan.</b> ')+
-    (extra?'If you save this, dinner becomes: ':'I made dinner smaller: ')+list+'. '+
-    (fin-d.B>50?'Even so, you pass your plan by '+num(fin-d.B)+' cal. Eat nothing beyond this.':'Eat only this and you end at '+num(fin)+' of '+num(d.B)+' cal.')}
+  return R; // Dinner is never cut to make up for other food: the calorie bar shows the excess and the plan goes on.
+}
+const warning=()=>'';
 // Sodium: dinner absorbs what the day has already brought, so that it ends near 2,300 mg. The salad's salt goes first, then its kimchi and sauerkraut, by half or whole.
 // Only if that is not enough do other salty dinner foods get smaller, never the main protein. Portions set by hand stay.
 // eaten/DATE {s: ['kimchi:0.5']} keeps the share left out of a salad that was eaten.
@@ -488,32 +471,7 @@ const halfOf=k=>{const p=saladPart(k);return/^¼ cup /.test(p)?'2 tbsp '+p.slice
 const drink=x=>SU[x]?.n?.[10]>=200;
 const naFood=x=>+(D['macro/main']?.n?.[x]?.[10]??window.nutrients?.(x==='salad'?PL.salad:PL.F[x][0],cal0(x))?.n?.[10])||0;
 function sodium(){
-  if(sel!==today()||noPlan())return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=(dinOf(ms)[1]||[]).filter(x=>!SU[x]),o=adjust()?.o||{},late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e);
-  let t='salad'in e?-cutNa(left0(sel))*part('salad'):0;
-  for(const x in e)if(SU[x])t+=(+SU[x].n?.[10]||0)*part(x);else if(x!=='oth'&&PL.F[x])t+=naFood(x)*part(x);
-  for(const q of others(sel))t+=PL.F[q[5]]?naFood(q[5])*q[6]:window.nutrients?.(q[0],+q[1])?.n?.[10]||0;
-  const sh=x=>{const c=cal0(x);return c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1};
-  for(const x of ids)if(!(x in e)&&(din.includes(x)?!shut(2):!late))t+=naFood(x)*sh(x);
-  const liv=Object.keys(SU).some(x=>x in e&&drink(x)&&SU[x].n[10]*part(x)>=200),left=shut(2)?[]:din.filter(x=>!(x in e)),R={sal:[],o:{},t:''};
-  if(!left.length||(!liv&&t<=2325))return R;
-  let end=t;const say=[];
-  if(left.includes('salad')&&t>2325){const f=sh('salad'),K=SALTY.filter(k=>naOf(k)),W={salt:.3,kimchi:1,sauerkraut:1};let best=null;
-    const go=(i,l,cut,cost)=>{if(i===K.length){const ok=t-cut<=2325,k=ok?cost:1e6-cut;if(!best||k<best.k)best={k,l,cut};return}
-      const n=naOf(K[i])*f;for(const v of[0,.5,1])go(i+1,v?[...l,[K[i],v]]:l,cut+n*v,cost+(v?60:0)+n*v*W[K[i]])};go(0,[],0,0);
-    R.sal=best.l;end-=best.cut;const no=best.l.filter(q=>q[1]===1).map(q=>q[0]),half=best.l.filter(q=>q[1]<1).map(q=>halfOf(q[0]));
-    if(no.length)say.push('no '+no.join(', no ')+' in the salad');if(half.length)say.push('only '+half.join(' and ')+(no.length?'':' in the salad'))}
-  // Up to about 5% over is fine; past that, the next saltiest foods.
-  if(end>2415){const P=x=>D['macro/main']?.m?.[x]?.[0]||0,main=din.filter(x=>x!=='salad').sort((a,b)=>P(b)-P(a)||cal0(b)-cal0(a))[0];
-    for(const x of left.filter(x=>x!=='salad'&&x!==main&&!cust(x)&&naFood(x)*sh(x)>=200).sort((a,b)=>naFood(b)-naFood(a))){if(end<=2415)break;
-      const c=cal0(x),now=o[x]?.[0]??c,ps=portions(x).filter(p=>p[0]<now),p=ps.find(p=>end-naFood(x)*(now-p[0])/c<=2415)||ps[ps.length-1];if(!p)continue;
-      R.o[x]=p;end-=naFood(x)*(now-p[0])/c;say.push(p[0]?p[1]:'no '+plainName(PL.F[x][0]))}
-    if(end>2530&&left.includes(main)&&naFood(main)*sh(main)>=400)say.push('fresh chicken or fish instead of '+plainName(PL.F[main][0])+' if you can')}
-  const r10=v=>num(Math.round(v/10)*10);
-  R.t=say.length?'<b>'+(liv?'Electrolyte drink today':'Salty day')+', so for dinner:</b> '+esc(say.join('; '))+'. Sodium ends near '+r10(end)+' instead of '+r10(t)+' mg.'+(end>2415?' Add nothing salty tonight.':''):
-    t>2325?'<b>Sodium is high today:</b> about '+r10(end)+' of 2,300 mg. Add nothing salty tonight.':'<b>Electrolyte drink today:</b> dinner can stay as it is. Sodium ends near '+r10(t)+' of 2,300 mg.';
-  R.good=!say.length&&t<=2325;
-  if(!left.some(x=>(R.o[x]||o[x])?.[0]!==0))R.t=''; // dinner is done
-  return R}
+  return null} // no advice to cut dinner; the sodium bar shows the day
 const dinnerCuts=()=>({...(adjust()?.o||{}),...(sodium()?.o||{})});
 let SK=null;
 // Green thumbs up: dinner is fine as planned. Red thumbs down: it needs a change.
@@ -529,10 +487,10 @@ function deficit(k){
 const defWord=d=>(d.v<0?'Surplus':'Deficit')+' '+(d.est?'about ':'')+num(Math.abs(Math.round(d.v)))+' cal';
 // Daily targets, from what the user types: settings/main {me: {sex, age, cm, kg, act, on}, rest, cal, t: {p, c, f}}. It stays on this device.
 // Calories at rest: Mifflin-St Jeor; times activity, they keep the weight where it is. More than half a kilo from the goal, 250 a day less (or more),
-// about a quarter of a kilo a week, never under what the body burns at rest or 1,200. Protein 1.2 g per kg, fat 30% of calories, carbs the rest.
+// about a quarter of a kilo a week, never under what the body burns at rest or 1,200. Protein 1.5 g per kg, to keep and build muscle while losing fat, fat 30% of calories, carbs the rest.
 const ACT=[[1.2,'Very low: sitting all day'],[1.375,'Low: some walking'],[1.55,'Medium: exercise 3 to 5 days a week'],[1.725,'High: exercise 6 or 7 days a week']];
 function targets(m){
-  const rest=Math.round(10*m.kg+6.25*m.cm-5*m.age+(m.sex==='f'?-161:5)),keep=rest*m.act,gap=m.goal?m.goal-m.kg:0,cal=Math.round((Math.abs(gap)<=.5?keep:gap<0?Math.min(keep,Math.max(keep-250,rest,1200)):keep+250)/50)*50,p=Math.round(m.kg*1.2/5)*5,f=Math.round(cal*.3/9/5)*5;
+  const rest=Math.round(10*m.kg+6.25*m.cm-5*m.age+(m.sex==='f'?-161:5)),keep=rest*m.act,gap=m.goal?m.goal-m.kg:0,cal=Math.round((Math.abs(gap)<=.5?keep:gap<0?Math.min(keep,Math.max(keep-250,rest,1200)):keep+250)/50)*50,p=Math.round(m.kg*1.5/5)*5,f=Math.round(cal*.3/9/5)*5;
   return{me:m,rest,cal,t:{p,c:Math.round((cal-p*4-f*9)/4/5)*5,f}}}
 // Vitamins and minerals a day by sex and age (NIH), in the order of MIN. Around menopause (m.meno: peri, still with periods, or post, none for a year; from 45 on, peri until said otherwise):
 // calcium 1,200 mg, vitamin D 20 mcg (800 IU) and fiber 25 g; iron goes from 18 to 8 mg once periods have stopped.
@@ -546,7 +504,7 @@ const mine=()=>S; // the settings, where a function has its own S
 const thin=(goal,cm)=>goal/(cm/100)**2<18.5,THIN='That goal is under a healthy weight for this height'; // body mass index
 // The targets follow the 7-day average weight, so the deficit ends by itself at the goal.
 async function follow(){
-  const k=lastKey();if(!S.me||!k)return;const x=targets({...S.me,kg:r1(avgAt(k)),goal:S.goalLow||0});
+  const k=lastKey();if(!S.me)return;const x=targets({...S.me,...(k?{kg:r1(avgAt(k))}:{}),goal:S.goalLow||0});
   if(JSON.stringify(x)!==JSON.stringify({me:S.me,rest:S.rest,cal:S.cal,t:S.t}))await db.doc('settings/main').set({...S,...x})}
 function askMe(){
   const m=S.me||{},k=lastKey(),c=document.createElement('div'),n=(l,i,v,lo,hi)=>`<label>${l}<input id="${i}" type="number" inputmode="decimal" min="${lo}" max="${hi}" value="${v??''}"></label>`;c.id='ed';
@@ -934,7 +892,7 @@ msg='Loading your weights…';draw();
   db=storeOk?store:null;
   if(!db)return bad();
   let a=false,b=false,c=false;
-  const up=()=>{if(a&&b&&c&&!ready){ready=true;clearTimeout(slow);msg='';pick();if(!S.cal&&noPlan())setTimeout(askMe)}draw()};
+  const up=()=>{if(a&&b&&c&&!ready){ready=true;clearTimeout(slow);msg='';pick();if(!S.cal)setTimeout(askMe);else follow().then(draw,()=>{})}draw()};
   db.collection('weights').onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data(),q=Number(v.kg);if(/^\d{4}-\d\d-\d\d$/.test(d.id)&&q>0)n[d.id]={kg:q,...(v.skip?{skip:true}:{})}}W=n;a=true;up()},bad);
   db.collection('moves').onSnapshot(s=>{const n={};for(const d of s.docs){const q=Number(d.data().cal);if(/^\d{4}-\d\d-\d\d$/.test(d.id)&&q>0)n[d.id]=q}M=n;c=true;up()},bad);
   db.doc('settings/main').onSnapshot(s=>{const v=s.exists?JSON.parse(JSON.stringify(s.data())):{};

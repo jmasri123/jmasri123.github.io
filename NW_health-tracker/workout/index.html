@@ -64,6 +64,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 .sn{display:block;font-size:19px;margin-top:6px}.hb{flex:1;text-align:left}.f{flex:1}.f input{width:100%;margin-top:3px;color:var(--fg);font-size:22px;padding:10px}
 #dlg>.card>input{width:100%;font-size:20px;padding:12px;margin-bottom:16px}#dlg .big{margin-bottom:12px}.keep{font-size:16px}
 .wkn{margin:2px 4px 10px;font-size:16px}.how{margin:4px 0 2px;font-size:16px;line-height:1.35;color:var(--mut)}.hb b{font-size:18px}
+.rdy{margin-left:8px;border:1px solid var(--ac);color:var(--ac);border-radius:99px;padding:5px 11px;font-size:14px;font-weight:600}
 </style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
@@ -82,52 +83,51 @@ if(!Array.isArray(S.sessions))S.sessions=[];
 function save(){S.next=(t=>t?{name:t.name,week:weekStart(),n:weekDone(),of:PERWEEK}:null)(nextUp());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(ok)toast('Not saved. This browser is blocking storage.');ok=false}}
 const T=id=>S.templates.find(t=>t.id===id);
 const newEx=()=>({id:uid('x'),name:'',sets:3,reps:10,load:0,kind:'reps',secs:30});
-const amt=e=>e.kind==='time'?e.secs+'s':String(e.reps)+(e.side?'/side':'');
-// The plan: four short sessions, slow and controlled, no jumping and no weights. [name, how, sets, reps or seconds ('60s'), 1 when the reps are for each side].
+const amt=e=>e.kind==='time'?(e.secs>=120?Math.round(e.secs/60)+' min':e.secs+'s'):String(e.reps)+(e.side?'/side':'');
+// The plan: three strength sessions with dumbbells for legs and arms, two brisk walks. No jumping.
+// [name, how, sets, reps or seconds ('60s'), pounds to start with, 1 when the reps are for each side].
 const PLAN=[
-['p-legs','Legs and balance',[
-  ['March and hip circles','Warm up. March in place, then draw slow circles with your hips.',1,'60s'],
-  ['Chair squat','Feet hip-width. Sit back until you touch the chair, then press through your heels to stand.',3,10],
-  ['Glute bridge','On your back, knees bent. Breathe out, lift your hips, pause, lower slowly.',3,12],
-  ['Step-back lunge','Hold a chair. Step one foot back, bend both knees a little, return.',2,8,1],
-  ['Side leg lift','Lie on your side, legs long. Lift the top leg slowly, toes forward.',2,12,1],
-  ['Heel raises','Hold a chair. Rise onto your toes, pause, lower slowly.',3,12],
-  ['One-leg stand','Next to a wall. Stand tall on one leg, switch legs halfway.',2,'60s'],
-  ['Hip stretch','Half kneeling, ease your hips forward. Switch sides halfway.',1,'60s']]],
-['p-back','Arms and back',[
-  ['Cat-cow','On hands and knees. Breathe in and lower your belly, breathe out and round your back.',1,'60s'],
-  ['Counter push-up','Hands on a kitchen counter, body in one line. Lower your chest, press back. A wall is easier.',3,8],
-  ['Bird dog','On hands and knees. Reach one arm and the other leg, hold 3 seconds, switch.',3,6,1],
-  ['Towel row','Pull a towel tight between your hands. Keep pulling as you draw your elbows back.',3,10],
-  ['Lying W lift','Face down, arms bent like a W. Lift your arms and chest a little, neck long.',2,10],
-  ['Narrow wall push-up','Hands close together on a wall, elbows near your ribs. Works the back of the arms.',2,10],
-  ['Plank to down dog','From a plank, knees down if you like, glide your hips up and back, then return.',2,6],
-  ["Child's pose",'Sit back on your heels, arms long, breathe into your back.',1,'60s']]],
-['p-core','Core and pelvic floor',[
-  ['Belly breathing','On your back. Breathe in, belly and pelvic floor soften. Breathe out, they gently draw in.',1,'60s'],
-  ['Pelvic floor hold','Squeeze and lift, as if holding in urine. Hold 3 to 5 seconds, then relax just as long. Keep breathing.',2,10],
-  ['Pelvic floor quick squeeze','Squeeze for 1 second, then let go fully.',2,10],
-  ['Pelvic tilt','On your back, knees bent. Breathe out and press your lower back into the mat.',2,10],
-  ['Dead bug','On your back, arms and knees up. Lower one arm and the other leg, back stays down.',3,6,1],
-  ['Bridge with squeeze','Pillow between your knees. Squeeze it gently as you lift your hips.',2,10],
-  ['Side plank on knees','Forearm and knees down, hips up. Switch sides halfway.',2,'40s'],
-  ['Knee hug','On your back, hug one knee, then the other. Breathe slowly.',1,'60s']]],
-['p-flow','Full body flow',[
-  ['Reach and side bend','Reach up, lean gently to one side, then the other.',1,'60s'],
-  ['Squat and reach','Sink into a small squat, stand up and reach overhead. One breath each way.',3,10],
-  ['Step-back lunge and reach','Step back, bend both knees a little and lift your arms. Hold a chair if you wobble.',3,6,1],
-  ['Counter shoulder taps','Hands on the counter, body in one line. Tap one shoulder, then the other, hips still.',3,8,1],
-  ['Warrior two','Wide stance, front knee bent, arms long. Switch sides halfway.',2,'60s'],
-  ['Slow bridge','Lift your hips slowly, lower them slowly.',2,10],
-  ['Tree pose','Next to a wall. Foot on your ankle or calf, not your knee. Switch legs halfway.',2,'60s'],
-  ['Rest','On your back, legs on a chair. Breathe slowly.',1,'90s']]]];
-const PERWEEK=4;
-// Added once. Deleting one of them later is respected.
-if(S.plan!==1){
+['p2-legs','Strength: legs',[
+  ['Warm up','March in place, hip circles, 5 slow squats.',1,'90s'],
+  ['Goblet squat','Hold one dumbbell at your chest. Sit back and down, press through your heels.',4,10,15],
+  ['Romanian deadlift','A dumbbell in each hand. Push your hips back, back flat, until you feel the back of your thighs. Stand tall.',4,10,10],
+  ['Step-up','A dumbbell in each hand. Step onto a low, solid step, come down slowly.',3,10,5,1],
+  ['Hip thrust','Shoulders on a sofa, dumbbell on your hips. Lift until your body is flat, squeeze, lower slowly.',3,12,15],
+  ['Heel raises','A dumbbell in each hand. Rise, pause, lower slowly.',3,15,10],
+  ['One-leg stand','Next to a wall. Switch legs halfway.',2,'60s'],
+  ['Pelvic floor hold','Squeeze and lift 3 to 5 seconds, relax just as long. Keep breathing.',1,10]]],
+['p2-walk1','Brisk intervals',[
+  ['Easy walk','Warm up at an easy pace.',1,'300s'],
+  ['Fast minute','Walk fast or uphill: you can say only a few words. Then walk easy for about 90 seconds.',8,'60s'],
+  ['Cool down','Easy pace until your breath is calm.',1,'300s']]],
+['p2-arms','Strength: arms and back',[
+  ['Warm up','Arm circles, shoulder rolls, 5 wall push-ups.',1,'90s'],
+  ['Floor chest press','On your back, a dumbbell in each hand. Press up, lower until your elbows touch the floor.',3,10,8],
+  ['One-arm row','Hand on a chair, back flat. Pull the dumbbell to your hip.',4,10,10,1],
+  ['Shoulder press','Seated, a dumbbell in each hand. Press up without arching your back.',3,10,5],
+  ['Biceps curl','A dumbbell in each hand, elbows still. Lower slowly.',3,12,8],
+  ['Overhead triceps press','One dumbbell in both hands behind your head. Straighten your arms.',3,12,8],
+  ['Bird dog','On hands and knees. Reach one arm and the other leg, hold 3 seconds.',2,8,0,1],
+  ['Plank','Forearms down, body in one line, or knees down. Keep breathing.',3,'30s']]],
+['p2-walk2','Long brisk walk',[
+  ['Brisk walk','You can talk but not sing. Swing your arms.',1,'2700s']]],
+['p2-full','Strength: legs and arms',[
+  ['Warm up','March in place, arm circles, 5 slow squats.',1,'90s'],
+  ['Split squat','A dumbbell in each hand, one foot back. Go straight down and up. Hold a wall if you wobble.',3,10,5,1],
+  ['Squat to press','A dumbbell in each hand at your shoulders. Squat, stand, press up.',3,10,5],
+  ['Weighted bridge','On your back, dumbbell on your hips. Lift, pause, lower slowly.',3,12,15],
+  ['Two-arm row','Hips back, back flat. Pull both dumbbells to your ribs.',3,10,8],
+  ['Hammer curl','Palms face each other, elbows still.',3,12,8],
+  ['Triceps kickback','Hips back, elbows high. Straighten your arms behind you.',3,12,5],
+  ['Dead bug','On your back, arms and knees up. Lower one arm and the other leg, back stays down.',3,8,0,1],
+  ['Pelvic floor hold','Squeeze and lift 3 to 5 seconds, relax just as long. Keep breathing.',1,10]]]];
+const PERWEEK=5;
+// Added once; it replaces the earlier gentle plan. Finished sessions stay in the history, and deleting a workout later is respected.
+if(S.plan!==2){
   const have=new Set(S.templates.map(t=>t.id));
-  S.templates=[...PLAN.filter(p=>!have.has(p[0])).map(([id,name,ex])=>({id,name,plan:true,ex:ex.map(([n,how,sets,q,side],i)=>{const t=typeof q==='string';return{id:id+i,name:n,how,sets,reps:t?10:q,load:0,kind:t?'time':'reps',secs:t?parseInt(q):30,...(side?{side:true}:{})}})})),...S.templates];
-  S.plan=1}
-// The week runs Sunday to Saturday. Time-only workouts, such as a walk, do not count toward the four.
+  S.templates=[...PLAN.filter(p=>!have.has(p[0])).map(([id,name,ex])=>({id,name,plan:true,ex:ex.map(([n,how,sets,q,load,side],i)=>{const t=typeof q==='string';return{id:id+i,name:n,how,sets,reps:t?10:q,load:load||0,kind:t?'time':'reps',secs:t?parseInt(q):30,...(side?{side:true}:{})}})})),...S.templates.filter(t=>!/^p-/.test(t.id))];
+  S.plan=2}
+// The week runs Sunday to Saturday. Workouts without exercises do not count toward the five.
 const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return dstr(d)};
 const weekDone=()=>S.sessions.filter(x=>x.date>=weekStart()&&x.date<=today()&&(x.sets||[]).length).length;
 // Next in the plan: the one not done yet, or else the one done longest ago.
@@ -148,10 +148,10 @@ function homeView(){
   let h='';const c=S.cur;
   if(c)h+=`<div class="card row between"><div><b>${esc(c.name)}</b> <span class="mut">in progress</span></div><button class="ghost" data-act="resume">Resume</button></div>`;
   const n=weekDone(),full=n>=PERWEEK,nx=!full&&!c?nextUp():null,l=[...(nx?[nx]:[]),...S.templates.filter(t=>t!==nx)];
-  if(S.templates.some(t=>t.plan))h+=`<p class="wkn"><b>${n} of ${PERWEEK}</b> this week${full?'. Rest now, or take an easy walk':''}</p>`;
+  if(S.templates.some(t=>t.plan))h+=`<p class="wkn"><b>${n} of ${PERWEEK}</b> this week${full?'. Rest now':''}</p>`;
   const last=t=>{const q=lastOf(t.id);return q?'Last: '+dayLabel(q.date)+(q.dur?', '+q.dur+' min':''):''},names=t=>t.ex.length?t.ex.map(e=>esc(e.name||'Exercise')).join(', '):'Time and calories only';
   h+=l.map(t=>t===nx?`<div class="card"><div class="row between"><h2><span class="tag">Next</span> ${esc(t.name)}</h2><button class="ghost" data-act="edit" data-id="${t.id}">Edit</button></div>
-    <div class="mut">${names(t)}${last(t)?'<br>'+last(t):''}${S.sessions.length?'':'<br>Move slowly and keep breathing. Stop if something hurts.'}</div>
+    <div class="mut">${names(t)}${last(t)?'<br>'+last(t):''}${S.sessions.length?'':'<br>Pick a weight that makes the last 2 or 3 reps hard but clean. Stop if something hurts.'}</div>
     <button class="big" data-act="start" data-id="${t.id}">Start</button></div>`
     :`<div class="card row between"><button class="hb" data-act="edit" data-id="${t.id}"><b>${esc(t.name)}</b><div class="mut">${last(t)||names(t)}</div></button><button class="ghost" data-act="start" data-id="${t.id}">Start</button></div>`).join('');
   if(!S.templates.length)h+='<div class="card"><h2>Create your first workout</h2><p class="mut">Give it a name, then add its exercises with sets, reps or seconds, and weight. For a walk or a run, a name is enough.</p></div>';
@@ -167,13 +167,16 @@ function editView(){
   <button class="ghost wide" data-act="tadd">+ Exercise</button>
   <button class="ghost wide x" data-act="tdel">${arm==='T'?'Tap again to delete':'Delete workout'}</button>`}
 
+// Every set done at this weight the last two times: time for a little more.
+const ready=(e,c)=>{if(!e.load)return false;const l=S.sessions.filter(x=>x.wid===c.wid).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,2).map(x=>x.sets?.find(q=>q.id===e.id));return l.length===2&&l.every(q=>q&&q.done>=q.planned&&q.load===e.load)};
+const stepUp=v=>v<10?1:5,stepDn=v=>v<=10?1:5;
 let howT={};
 const howOpen=(e,c)=>e.how&&(howT[e.id]??S.sessions.filter(x=>x.wid===c.wid).length<2);
 const stepper=(l,i,f,v)=>`<label>${l}<span class="st"><button data-act="st" data-e="${i}" data-f="${f}" data-d="-1" aria-label="Less">−</button><span>${v}</span><button data-act="st" data-e="${i}" data-f="${f}" data-d="1" aria-label="More">+</button></span></label>`;
 function sessionView(){
   const c=S.cur;
   return`<div class="sh"><div class="row"><button class="ghost" data-act="tab" data-v="home">‹ Back</button><span id="clock"></span><div class="row">${c.exs.length?`<button class="ghost" data-act="sedit">${edit?'Done':'Edit'}</button>`:''}<button class="ghost pri" data-act="finish">Finish</button></div></div><b class="sn">${esc(c.name)}</b></div>
-  ${c.exs.map((e,i)=>{const n=e.done.filter(Boolean).length;return`<div class="card ex ${n&&n===e.sets?'alld':''}"><div class="exh"><div ${e.how?`data-act="how" data-e="${i}" role="button" tabindex="0" aria-expanded="${!!howOpen(e,c)}"`:''}><b>${esc(e.name||'Exercise')}</b>${e.load?` <span class="wt">${e.load} lb</span>`:e.how&&!howOpen(e,c)?' <span class="mut">how?</span>':''}</div>${edit?`<button class="x" data-act="rm" data-e="${i}">Remove</button>`:`<span class="mut">${n}/${e.sets}</span>`}</div>
+  ${c.exs.map((e,i)=>{const n=e.done.filter(Boolean).length;return`<div class="card ex ${n&&n===e.sets?'alld':''}"><div class="exh"><div ${e.how?`data-act="how" data-e="${i}" role="button" tabindex="0" aria-expanded="${!!howOpen(e,c)}"`:''}><b>${esc(e.name||'Exercise')}</b>${e.load?` <span class="wt">${e.load} lb</span>`:''}${ready(e,c)&&!edit?`<button class="rdy" data-act="more" data-e="${i}">Try ${e.load+stepUp(e.load)} lb</button>`:e.how&&!howOpen(e,c)?' <span class="mut">how?</span>':''}</div>${edit?`<button class="x" data-act="rm" data-e="${i}">Remove</button>`:`<span class="mut">${n}/${e.sets}</span>`}</div>
     ${howOpen(e,c)&&!edit?`<p class="how">${esc(e.how)}</p>`:''}${edit?`<div class="edrow">${stepper('Sets',i,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',i,'secs',e.secs):stepper('Reps',i,'reps',e.reps)}${stepper('Weight, lb',i,'load',e.load)}</div>`:''}
     <div class="sets">${e.done.map((d,s)=>{const run=timer&&timer.e===i&&timer.s===s;return`<button class="sb ${d?'on':''} ${run?'run':''}" data-act="set" data-e="${i}" data-s="${s}" aria-pressed="${!!d}"><span class="top"><b>${s+1}</b><small ${run?'id="tm"':''}>${d?'✓':amt(e)+(e.kind==='time'||e.side?'':' reps')}</small></span></button>`}).join('')}<button class="sb addset" data-act="addset" data-e="${i}"><b>+</b><small>set</small></button></div></div>`}).join('')}
   <button class="ghost wide" data-act="addex">+ Add exercise</button>`}
@@ -185,7 +188,7 @@ function historyView(){
 function tick(){
   const c=S.cur;if(!c||view!=='session')return;const s=Math.floor((Date.now()-c.start)/1000),el=$('#clock');if(el)el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);
   if(!timer)return;const left=Math.ceil((timer.end-Date.now())/1000);
-  if(left<=0){const e=c.exs[timer.e];if(e)e.done[timer.s]=true;timer=null;save();beep();render()}else{const t=$('#tm');if(t)t.textContent=left+'s'}}
+  if(left<=0){const e=c.exs[timer.e];if(e)e.done[timer.s]=true;timer=null;save();beep();render()}else{const t=$('#tm');if(t)t.textContent=left>=100?Math.floor(left/60)+':'+pad(left%60):left+'s'}}
 setInterval(tick,250);
 let AC=null;const audio=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
 function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(!AC)return;try{for(const d of[0,.25]){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+d;o.frequency.value=1200;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.22)}}catch(e){}}
@@ -223,10 +226,11 @@ document.addEventListener('click',ev=>{
   else if(a==='set'){const e=c.exs[i],s=+b.dataset.s;audio();
     if(e.kind==='time'&&!e.done[s]&&!(timer&&timer.e===i&&timer.s===s))timer={e:i,s,end:Date.now()+e.secs*1000}; // a timed set counts down; a second tap ends it early
     else{e.done[s]=!e.done[s];if(timer&&timer.e===i&&timer.s===s)timer=null}save();render()}
+  else if(a==='more'){const e=c.exs[i];e.load+=stepUp(e.load);c.edited=true;save();render()}
   else if(a==='how'){const e=c.exs[i];howT[e.id]=!howOpen(e,c);render()}
   else if(a==='addset'){const e=c.exs[i];e.sets++;e.done.push(false);c.edited=true;save();render()}
   else if(a==='sedit'){edit=!edit;render()}
-  else if(a==='st'){const e=c.exs[i],f=b.dataset.f,d=+b.dataset.d;e[f]=f==='load'?Math.max(0,+(e.load+d*5).toFixed(1)):Math.max(1,e[f]+d*(f==='secs'?5:1));if(f==='sets'){while(e.done.length<e.sets)e.done.push(false);e.done.length=e.sets;if(timer&&timer.e===i)timer=null}c.edited=true;save();render()}
+  else if(a==='st'){const e=c.exs[i],f=b.dataset.f,d=+b.dataset.d;e[f]=f==='load'?Math.max(0,+(e.load+(d>0?stepUp(e.load):-stepDn(e.load))).toFixed(1)):Math.max(1,e[f]+d*(f==='secs'?5:1));if(f==='sets'){while(e.done.length<e.sets)e.done.push(false);e.done.length=e.sets;if(timer&&timer.e===i)timer=null}c.edited=true;save();render()}
   else if(a==='rm'){c.exs.splice(i,1);timer=null;c.edited=true;save();render()}
   else if(a==='addex')dlg(`<h3>Add exercise</h3><input id="an" placeholder="Exercise name" aria-label="Exercise name"><div class="row">${field('Sets','as',3)}${field('Reps','ar',10)}${field('Weight, lb','al',0)}</div><button class="big" data-act="addok">Add</button><button class="ghost" data-act="close">Cancel</button>`);
   else if(a==='addok'){const n=$('#an').value.trim();if(!n)return toast('Give it a name');const e={...newEx(),name:n,sets:val('as')||1,reps:val('ar')||1,load:parseFloat($('#al').value)||0};e.done=Array(e.sets).fill(false);c.exs.push(e);c.edited=true;save();closeDlg();render()}
