@@ -349,6 +349,12 @@ const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];let NX={};
    segs = logged sets {n burpees, s seconds}, run = set under way since, ask = number being entered (i: a set being corrected), rest = break since */
 const bBar=()=>bRun?`<div style="height:90px"></div><div class="bbar"><div><b>Burpees</b><div class="mut"><span id="btime">0:00</span>${S.song&&ytReady?' · song playing':''}</div></div><button class="big" data-act="bend">Done</button><button class="ghost" data-act="bcancel">Cancel</button></div>`:'';
 const segBest=c=>c.segs.length?Math.max(...c.segs.map(x=>x.n)):0;
+// The day's burpee target comes from HealthTracker's data on this phone; other sessions saved the same day count toward it.
+function burpLeft(c){try{const B=JSON.parse(localStorage.getItem('weight-v1')||'{}')['plan/main'].burp,k=dstr(new Date(c.start));if(!(B.n>0)||k<B.from)return null;
+  return B.n-burpeeTotal(c)-S.sessions.filter(x=>x.date===k).reduce((a,x)=>a+(+x.burpees||0)+(x.sets||[]).reduce((q,e)=>q+(/burpee/i.test(e.name||'')?(+e.reps||0)*(+e.done||0):0),0),0)}catch(e){return null}}
+const leftTxt=c=>{const n=burpLeft(c);return n==null?'':n>0?` · ${n} to go`:' · day done ✓'};
+window.startBurpees=()=>{if(!S.cur||S.cur.sim)newBurpees();else{view='session';render()}};
+function newBurpees(){S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',segs:[],burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render()}
 function segView(c){
   const A=c.ask,tot=burpeeTotal(c),N=c.segs.length,big='class="big" style="font-size:22px;padding:20px"';
   const top=(n,l)=>`<div style="font-size:76px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${n}</div><div class="mut" style="font-size:17px;margin:6px 0 20px">${l}</div>`;
@@ -358,8 +364,8 @@ function segView(c){
     <div style="font-size:76px;font-weight:800;line-height:1;margin-bottom:16px;font-variant-numeric:tabular-nums${A.n&&!A.old?'':';color:var(--mut)'}">${A.n}</div>
     <div class="segk">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="segk" data-v="${n}">${n}</button>`).join('')}<button data-act="segk" data-v="del" aria-label="Delete digit">⌫</button><button data-act="segk" data-v="0">0</button><button class="ok" data-act="seglog"${A.n?'':' disabled'}>${ed?'Save':'Log'}</button></div><div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost x" data-act="segdel">${ed?'Remove set':'Discard set'}</button>${ed?'<button class="ghost" data-act="segback">Cancel</button>':`<span class="mut">Break <span id="segt">0:00</span></span>`}</div>`;
     return h+'</div>'}
-  if(c.run)h+=top('<span id="segt">0:00</span>',`set ${N+1} · ${tot} burpees so far`)+`<button ${big} data-act="segstop">Stop</button>`;
-  else h+=top(tot,'burpees'+(N?` · best set ${segBest(c)}`:''))+(N?`<div style="font-size:22px;font-weight:700;margin:-6px 0 18px">Break <span id="segt" style="font-variant-numeric:tabular-nums">0:00</span></div>`:'')+`<button ${big} data-act="segstart">▶ Start${N?' set '+(N+1):''}</button>`;
+  if(c.run)h+=top('<span id="segt">0:00</span>',`set ${N+1} · ${tot} burpees${leftTxt(c)||' so far'}`)+`<button ${big} data-act="segstop">Stop</button>`;
+  else h+=top(tot,'burpees'+(N?` · best set ${segBest(c)}`:'')+leftTxt(c))+(N?`<div style="font-size:22px;font-weight:700;margin:-6px 0 18px">Break <span id="segt" style="font-variant-numeric:tabular-nums">0:00</span></div>`:'')+`<button ${big} data-act="segstart">▶ Start${N?' set '+(N+1):''}</button>`;
   h+=N&&!c.run?`<div class="chips" style="justify-content:center;margin-top:18px">${c.segs.map((x,i)=>`<button class="chip" style="font-size:18px;padding:8px 14px" data-act="seged" data-v="${i}" aria-label="Set ${i+1}: ${x.n} burpees, tap to change">${x.n}</button>`).join('')}</div>`:'';
   return h+'</div>'}
 function segStart(){const c=S.cur,t=Date.now();if(!c.segs.length&&!c.t1){c.start=t;c.t1=1}c.run=t;WL=null;stLock(true);if(S.song)ytPlay();save();render()}
@@ -731,7 +737,7 @@ document.addEventListener('click',ev=>{
     case 'walk':case 'open':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
       {const w=b.dataset.act==='walk';S.cur={wid:w?'walk':'open',name:w?'Walk':'Open workout',cat:w?'walk':'open',open:true,gym:'',burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,exs:[]};}editMode=false;view='session';save();render();window.scrollTo(0,0);break;
     case 'burpeeonly':if(S.cur&&!S.cur.sim&&!confirm('Discard the workout in progress?'))return;
-      S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',segs:[],burpees:0,bper:BURP,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render();break;
+      newBurpees();break;
     case 'rep':{const e=c.exs[i];const isB=c.burpees&&!e.warm&&+b.dataset.r===e.done[s].length-1;
       if(e.kind==='time'&&!isB&&!e.done[s][+b.dataset.r]){runTimer(i,s,+b.dataset.r);break}
       e.done[s][+b.dataset.r]=!e.done[s][+b.dataset.r];save();render();break}

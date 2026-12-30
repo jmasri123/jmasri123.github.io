@@ -145,9 +145,9 @@ body:not(.other) #of{display:none}
 #sg button>b{flex:none}#sg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 6px;text-align:left;font-size:17px;border-bottom:1px solid var(--line)}#sg small{font-size:14px;color:var(--mute)}
 #ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
   .warnbox{margin:10px 0;padding:11px 13px;border-radius:10px;font-size:16px;line-height:1.35;background:light-dark(#fde8e8,#431a1c);color:light-dark(#9b1420,#ffc9c9)}.warnbox b{font-weight:800}
-#wk,#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
-#wk,#todo{border-bottom:1px solid var(--line)}
-#wk small{display:block;font-size:15px;color:var(--mute)}#wk b{font-weight:800}
+#wk,#bu:not([hidden]),#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
+#wk,#bu,#todo{border-bottom:1px solid var(--line)}
+#wk small,#bu small{display:block;font-size:15px;color:var(--mute)}#wk b,#bu b{font-weight:800}#bu.yes b,#bu.yes .go{color:var(--good,light-dark(#1a7f37,#4cc26a))}
 .go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
 #sa{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line);font-size:18px}#sa b{font-weight:800;flex:1}#sa span{display:flex;gap:6px}#sa span button{min-width:42px;height:38px;border-radius:10px;background:var(--key);font-size:16px;font-weight:600}#sa small{font-size:15px;color:var(--mute)}
 #act #sa{border:0}#act .lv li{border:0;border-bottom:1px solid var(--line);font-size:18px;font-weight:800;min-height:52px}#act #sa span button{background:light-dark(#dfe6fb,#2a3355);min-width:38px}
@@ -353,11 +353,31 @@ const trainOf=k=>{const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(T
   const y=add(k,-1),was=gymDay(y).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||(y>=today()?trainOf(y).t:'');
   return was!==w.t?w:n>2&&n<6?{t:'Rest day',s:'Easy walk if you like'}:{...w,t:TURN[w.t]}};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
+// Daily burpee streak. The target and first day come with the pasted plan (burp:{n,from}), so they stay on the phone. Burpees from every saved session count.
+// Today stays open until it ends; a day short of the target starts the streak over.
+const burpOf=x=>(+x.burpees||0)+(x.sets||[]).reduce((a,e)=>a+(/burpee/i.test(e?.name||'')?(+e.reps||0)*(+e.done||0):0),0);
+function streak(k){
+  const B=PL.burp,T=today();if(!(B?.n>0)||!B.from||k<B.from||k>T)return null;
+  const m={};let run=0,best=0;for(const x of gyms())m[x.date]=(m[x.date]||0)+burpOf(x);
+  for(let d=B.from;d<k;d=add(d,1)){run=m[d]>=B.n?run+1:0;best=Math.max(best,run)}
+  const n=m[k]||0,ok=n>=B.n;let now=0;
+  if(k===T&&!ok)try{const c=JSON.parse(localStorage.getItem('workout.v1'))?.cur;if(c&&!c.sim)now=c.segs?c.segs.reduce((a,x)=>a+(+x.n||0),0):c.bsets?Math.max(0,c.bsets*(c.bper||10)+(c.boff||0)):0}catch(e){}
+  return{n,of:B.n,ok,now,day:ok||k===T?run+1:0,best}}
+const plainGym=k=>streak(k)?gymDay(k).filter(x=>x.cat!=='burpee'):gymDay(k); // with a streak on, burpee sessions show in its line
+function paintBurp(){
+  const b=$('bu');if(!b)return;const s=streak(sel);b.hidden=!s;if(!s)return;
+  const l=gymDay(sel).filter(x=>x.cat==='burpee'),d=l.reduce((a,x)=>a+(+x.dur||0),0),c=l.reduce((a,x)=>a+(+(x.acal||x.tcal)||0),0);
+  b.classList.toggle('yes',s.ok);b.innerHTML='<span><b></b><small></small></span><span class="go"></span>';
+  b.querySelector('b').textContent='Burpees '+num(s.n)+'/'+num(s.of);
+  b.querySelector('small').textContent=[s.day?'🔥 Day '+s.day:'Missed',s.best>s.day&&'best '+s.best,s.now&&s.now+' more in progress',d&&d+' min',c&&num(c)+' cal'].filter(Boolean).join(' · ');
+  b.lastChild.textContent=s.ok?'Done':sel===today()?num(Math.max(0,s.of-s.n-s.now))+' to go ›':'Open';
+  b.onclick=()=>{openGym();if(s.ok||sel!==today())return;const f=$('gym'),go=()=>{try{f.contentWindow.startBurpees()}catch(e){}};if(f.contentWindow?.startBurpees)go();else f.addEventListener('load',go,{once:true})}}
 function paintLog(){
+  paintBurp();
   const z=$('todo'),h=new Date().getHours(),t=today();
   if(z){const w=sel===t&&h>=4&&h<12&&!W[t],k=calDay(),m=sel===t&&(h>=20||h<4)&&!M[k];z.hidden=!(w||m);
     if(w||m){z.innerHTML='<b></b><span class="go">Add</span>';z.firstChild.textContent=w?'Morning weight':'Move calories';z.onclick=()=>$(w?'tw':'tm').click()}}
-  const b=$('wk');if(!b)return;const g=gymDay(sel);
+  const b=$('wk');if(!b)return;const g=plainGym(sel);
   b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
   for(const w of g.length&&!(sel===today()&&g.every(x=>LIGHT.includes(x.cat)))?g:[...g,null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):sel===today()?'Start workout':'Workout';m.textContent=w?line(w):'';a.append(t,m)}
   b.lastChild.textContent=g.length?'Open':sel===today()?'›':'None logged'}
@@ -876,8 +896,8 @@ function gapCard(ms){
   return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),body,mealOpen('g'))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(allOthers(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
 function paintAct(){
-  const el=$('lw');if(!el)return;const g=gymDay(sel),v=D['sauna/'+sel]?.min,e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
-  if(!g.length)a.push(sel===today()?trainOf(sel).t:'None logged');if(v)a.push('sauna '+num(v)+' min');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
+  const el=$('lw');if(!el)return;const g=plainGym(sel),st=streak(sel),v=D['sauna/'+sel]?.min,e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
+  if(!g.length)a.push(sel===today()?trainOf(sel).t:'None logged');if(st)a.push('burpees '+num(st.n)+'/'+num(st.of));if(v)a.push('sauna '+num(v)+' min');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
   el.textContent=a.join(' · ')}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
@@ -894,7 +914,7 @@ function plan(){
     // Food eaten outside the meals has a card of its own after Dinner.
     const extra=()=>{const rows=mealRows(sel,3);if(fut)return'';const T=[0,0,0,0];for(const[x]of rows){const m=x[2]!=null?x.slice(2,5):window.nutrients?.(x[0],+x[1])?.m;T[0]+=+x[1]||0;m?.forEach((v,i)=>T[i+1]+=+v||0)}
       return card('3','<button class="ad1" data-add="3" aria-label="Add food eaten outside the meals">+</button>',MEAL[3],rows.length?`${num(Math.round(T[0]))} cal${D['macro/main']?`, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}`:''}`:'Nothing outside your meals',rows.length?'<ul>'+rows.map(adRow).join('')+'</ul>':'<p>Tap + to log food you eat between meals.</p>',mealOpen('3'))};
-    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',mealOpen('w')))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k).filter(([x])=>!off||!x[9]),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="pmk" class="warnbox tip" hidden></div><div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
+    $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><button id="bu" hidden></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',mealOpen('w')))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k).filter(([x])=>!off||!x[9]),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="pmk" class="warnbox tip" hidden></div><div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
       for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,dayM(D['macro/main']?.m||{})[x],c?v/c:cust(x)?.[2]??1)}
