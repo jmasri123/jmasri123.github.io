@@ -68,7 +68,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 </style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
-// A gentle bodyweight plan to start with, and workouts made by the user. What is done and changed is saved on this device only; nothing personal belongs in this file.
+// A plan to start with, and workouts made by the user. What is done and changed is saved on this device only; nothing personal belongs in this file.
 const KEY='nw-workout-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -80,58 +80,63 @@ let S,ok=true;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!Array.isArray(S.templates))S={v:1,templates:[],sessions:[],cur:null};
 if(!Array.isArray(S.sessions))S.sessions=[];
-function save(){S.next=(t=>t?{name:t.name,week:weekStart(),n:weekDone(),of:PERWEEK}:null)(nextUp());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(ok)toast('Not saved. This browser is blocking storage.');ok=false}}
+function save(){S.next={week:weekStart(),n:weekDone(),of:PERWEEK,plan:S.templates.filter(t=>t.plan).map(t=>[t.day,t.name,doneWk(t.id)])};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(ok)toast('Not saved. This browser is blocking storage.');ok=false}}
 const T=id=>S.templates.find(t=>t.id===id);
 const newEx=()=>({id:uid('x'),name:'',sets:3,reps:10,load:0,kind:'reps',secs:30});
 const amt=e=>e.kind==='time'?(e.secs>=120?Math.round(e.secs/60)+' min':e.secs+'s'):String(e.reps)+(e.side?'/side':'');
-// The plan: three strength sessions with dumbbells for legs and arms, two brisk walks. No jumping.
-// [name, how, sets, reps or seconds ('60s'), pounds to start with, 1 when the reps are for each side].
+// The plan: three gym strength days for legs, arms and back, a Pilates or barre class, a yoga class, one interval day, Sunday off. No jumping.
+// [id, name, weekday, [[name, how, sets, reps or seconds ('60s'), pounds to start with, 1 when the reps are for each side]]].
 const PLAN=[
-['p2-legs','Strength: legs',[
-  ['Warm up','March in place, hip circles, 5 slow squats.',1,'90s'],
-  ['Goblet squat','Hold one dumbbell at your chest. Sit back and down, press through your heels.',4,10,15],
-  ['Romanian deadlift','A dumbbell in each hand. Push your hips back, back flat, until you feel the back of your thighs. Stand tall.',4,10,10],
-  ['Step-up','A dumbbell in each hand. Step onto a low, solid step, come down slowly.',3,10,5,1],
-  ['Hip thrust','Shoulders on a sofa, dumbbell on your hips. Lift until your body is flat, squeeze, lower slowly.',3,12,15],
-  ['Heel raises','A dumbbell in each hand. Rise, pause, lower slowly.',3,15,10],
-  ['One-leg stand','Next to a wall. Switch legs halfway.',2,'60s'],
-  ['Pelvic floor hold','Squeeze and lift 3 to 5 seconds, relax just as long. Keep breathing.',1,10]]],
-['p2-walk1','Brisk intervals',[
-  ['Easy walk','Warm up at an easy pace.',1,'300s'],
-  ['Fast minute','Walk fast or uphill: you can say only a few words. Then walk easy for about 90 seconds.',8,'60s'],
-  ['Cool down','Easy pace until your breath is calm.',1,'300s']]],
-['p2-arms','Strength: arms and back',[
-  ['Warm up','Arm circles, shoulder rolls, 5 wall push-ups.',1,'90s'],
-  ['Floor chest press','On your back, a dumbbell in each hand. Press up, lower until your elbows touch the floor.',3,10,8],
-  ['One-arm row','Hand on a chair, back flat. Pull the dumbbell to your hip.',4,10,10,1],
-  ['Shoulder press','Seated, a dumbbell in each hand. Press up without arching your back.',3,10,5],
+['p3-mat','Pilates or barre class',1,[
+  ['Class','Tell the teacher it is your first time. No class? 45 minutes of a Pilates video on a mat.',1,'2700s']]],
+['p3-legs','Strength: legs',2,[
+  ['Warm up','Easy bike or treadmill, then 5 slow squats.',1,'300s'],
+  ['Leg press','Feet hip width. Lower slowly until your knees are at 90 degrees, press through your heels, do not lock your knees.',3,10,50],
+  ['Romanian deadlift','A dumbbell in each hand. Push your hips back, back flat, until you feel the back of your thighs. Stand tall.',3,10,10],
+  ['Hip thrust','Shoulders on a bench, dumbbell on your hips. Lift until your body is flat, squeeze, lower slowly.',3,12,20],
+  ['Leg curl','Machine, seated or lying. Pull your heels in, return slowly.',3,10,25],
+  ['Step-up','A dumbbell in each hand. Step onto a low box, come down slowly.',2,10,5,1],
+  ['Heel raises','A dumbbell in each hand. Rise, pause, lower slowly.',2,15,10]]],
+['p3-yoga','Yoga class',3,[
+  ['Class','Power or flow yoga is best here, gentle yoga if you are tired or sore.',1,'2700s']]],
+['p3-arms','Strength: arms and back',4,[
+  ['Warm up','Easy rowing machine or bike, then arm circles.',1,'300s'],
+  ['Lat pull-down','Pull the bar to your upper chest, elbows down, return slowly.',3,10,40],
+  ['Chest press','Machine, or a dumbbell in each hand on a bench. Press without locking your elbows.',3,10,20],
+  ['Seated row','Chest tall. Pull to your ribs, squeeze your shoulder blades.',3,10,40],
+  ['Shoulder press','Seated, a dumbbell in each hand. Press up without arching your back.',2,10,5],
   ['Biceps curl','A dumbbell in each hand, elbows still. Lower slowly.',3,12,8],
-  ['Overhead triceps press','One dumbbell in both hands behind your head. Straighten your arms.',3,12,8],
-  ['Bird dog','On hands and knees. Reach one arm and the other leg, hold 3 seconds.',2,8,0,1],
-  ['Plank','Forearms down, body in one line, or knees down. Keep breathing.',3,'30s']]],
-['p2-walk2','Long brisk walk',[
-  ['Brisk walk','You can talk but not sing. Swing your arms.',1,'2700s']]],
-['p2-full','Strength: legs and arms',[
-  ['Warm up','March in place, arm circles, 5 slow squats.',1,'90s'],
-  ['Split squat','A dumbbell in each hand, one foot back. Go straight down and up. Hold a wall if you wobble.',3,10,5,1],
-  ['Squat to press','A dumbbell in each hand at your shoulders. Squat, stand, press up.',3,10,5],
-  ['Weighted bridge','On your back, dumbbell on your hips. Lift, pause, lower slowly.',3,12,15],
-  ['Two-arm row','Hips back, back flat. Pull both dumbbells to your ribs.',3,10,8],
-  ['Hammer curl','Palms face each other, elbows still.',3,12,8],
-  ['Triceps kickback','Hips back, elbows high. Straighten your arms behind you.',3,12,5],
-  ['Dead bug','On your back, arms and knees up. Lower one arm and the other leg, back stays down.',3,8,0,1],
+  ['Triceps push-down','Cable, elbows at your sides. Straighten your arms, return slowly.',3,12,15],
+  ['Dead bug','On your back, arms and knees up. Lower one arm and the other leg, back stays down.',2,8,0,1]]],
+['p3-cardio','Brisk intervals',5,[
+  ['Easy start','Treadmill, bike or outside, at an easy pace.',1,'300s'],
+  ['Fast minute','Fast or uphill: you can say only a few words. Then go easy for about 90 seconds.',10,'60s'],
+  ['Cool down','Easy pace until your breath is calm, then stretch.',1,'300s']]],
+['p3-full','Strength: whole body',6,[
+  ['Warm up','Easy bike or treadmill, arm circles, 5 slow squats.',1,'300s'],
+  ['Goblet squat','Hold one dumbbell at your chest. Sit back and down, press through your heels.',3,10,15],
+  ['One-arm row','Hand on a bench, back flat. Pull the dumbbell to your hip.',3,10,10,1],
+  ['Split squat','A dumbbell in each hand, one foot back. Go straight down and up. Hold a rail if you wobble.',2,10,5,1],
+  ['Incline chest press','Bench tilted up, a dumbbell in each hand. Press up, lower slowly.',3,10,8],
+  ['Hammer curl','Palms face each other, elbows still.',2,12,8],
+  ['Overhead triceps press','One dumbbell in both hands behind your head. Straighten your arms.',2,12,8],
+  ['Suitcase carry','A heavier dumbbell in one hand. Walk tall without leaning. Switch hands halfway.',2,'60s',15],
   ['Pelvic floor hold','Squeeze and lift 3 to 5 seconds, relax just as long. Keep breathing.',1,10]]]];
-const PERWEEK=5;
-// Added once; it replaces the earlier gentle plan. Finished sessions stay in the history, and deleting a workout later is respected.
-if(S.plan!==2){
+const PERWEEK=6,DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+// Added once; it replaces the earlier plans. Finished sessions stay in the history, and deleting a workout later is respected.
+if(S.plan!==3){
   const have=new Set(S.templates.map(t=>t.id));
-  S.templates=[...PLAN.filter(p=>!have.has(p[0])).map(([id,name,ex])=>({id,name,plan:true,ex:ex.map(([n,how,sets,q,load,side],i)=>{const t=typeof q==='string';return{id:id+i,name:n,how,sets,reps:t?10:q,load:load||0,kind:t?'time':'reps',secs:t?parseInt(q):30,...(side?{side:true}:{})}})})),...S.templates.filter(t=>!/^p-/.test(t.id))];
-  S.plan=2}
-// The week runs Sunday to Saturday. Workouts without exercises do not count toward the five.
+  S.templates=[...PLAN.filter(p=>!have.has(p[0])).map(([id,name,day,ex])=>({id,name,day,plan:true,ex:ex.map(([n,how,sets,q,load,side],i)=>{const t=typeof q==='string';return{id:id+i,name:n,how,sets,reps:t?10:q,load:load||0,kind:t?'time':'reps',secs:t?parseInt(q):30,...(side?{side:true}:{})}})})),
+    ...(have.has('p3-walk')?[]:[{id:'p3-walk',name:'Easy walk after dinner',ex:[]}]),...S.templates.filter(t=>!/^p2?-/.test(t.id))];
+  S.plan=3}
+// Class times are private data: the health page keeps them as gym/main {times: {workout id: text}}.
+const times=id=>{try{return JSON.parse(localStorage.getItem('nw-health-v1'))?.['gym/main']?.times?.[id]||''}catch(e){return''}};
+// The week runs Sunday to Saturday. Workouts without exercises do not count toward the six.
 const weekStart=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return dstr(d)};
 const weekDone=()=>S.sessions.filter(x=>x.date>=weekStart()&&x.date<=today()&&(x.sets||[]).length).length;
-// Next in the plan: the one not done yet, or else the one done longest ago.
-const nextUp=()=>S.templates.filter(t=>t.plan).map((t,i)=>({t,i,d:lastOf(t.id)?.date||''})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i)[0]?.t;
+// Next in the plan: today's workout, then the coming days of the week, then what was missed.
+const doneWk=id=>S.sessions.some(x=>x.wid===id&&x.date>=weekStart()&&x.date<=today());
+const nextUp=()=>{const d=new Date().getDay();return S.templates.filter(t=>t.plan&&!doneWk(t.id)).sort((a,b)=>(a.day-d+7)%7-(b.day-d+7)%7)[0]};
 const lastOf=id=>S.sessions.filter(x=>x.wid===id).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)[0];
 function dayLabel(k){if(k===today())return'today';const y=new Date();y.setDate(y.getDate()-1);return k===dstr(y)?'yesterday':new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
@@ -150,10 +155,10 @@ function homeView(){
   const n=weekDone(),full=n>=PERWEEK,nx=!full&&!c?nextUp():null,l=[...(nx?[nx]:[]),...S.templates.filter(t=>t!==nx)];
   if(S.templates.some(t=>t.plan))h+=`<p class="wkn"><b>${n} of ${PERWEEK}</b> this week${full?'. Rest now':''}</p>`;
   const last=t=>{const q=lastOf(t.id);return q?'Last: '+dayLabel(q.date)+(q.dur?', '+q.dur+' min':''):''},names=t=>t.ex.length?t.ex.map(e=>esc(e.name||'Exercise')).join(', '):'Time and calories only';
-  h+=l.map(t=>t===nx?`<div class="card"><div class="row between"><h2><span class="tag">Next</span> ${esc(t.name)}</h2><button class="ghost" data-act="edit" data-id="${t.id}">Edit</button></div>
-    <div class="mut">${names(t)}${last(t)?'<br>'+last(t):''}${S.sessions.length?'':'<br>Pick a weight that makes the last 2 or 3 reps hard but clean. Stop if something hurts.'}</div>
+  h+=l.map(t=>t===nx?`<div class="card"><div class="row between"><h2><span class="tag">${t.day===new Date().getDay()?'Today':DAYN[t.day]||'Next'}</span> ${esc(t.name)}</h2><button class="ghost" data-act="edit" data-id="${t.id}">Edit</button></div>
+    <div class="mut">${times(t.id)?esc(times(t.id)):names(t)}${last(t)?'<br>'+last(t):''}${S.sessions.length?'':'<br>Pick a weight that makes the last 2 or 3 reps hard but clean. Stop if something hurts.'}</div>
     <button class="big" data-act="start" data-id="${t.id}">Start</button></div>`
-    :`<div class="card row between"><button class="hb" data-act="edit" data-id="${t.id}"><b>${esc(t.name)}</b><div class="mut">${last(t)||names(t)}</div></button><button class="ghost" data-act="start" data-id="${t.id}">Start</button></div>`).join('');
+    :`<div class="card row between"><button class="hb" data-act="edit" data-id="${t.id}"><b>${t.plan?DAYN[t.day]+': ':''}${esc(t.name)}</b>${doneWk(t.id)?' ✓':''}<div class="mut">${last(t)||times(t.id)&&esc(times(t.id))||names(t)}</div></button><button class="ghost" data-act="start" data-id="${t.id}">Start</button></div>`).join('');
   if(!S.templates.length)h+='<div class="card"><h2>Create your first workout</h2><p class="mut">Give it a name, then add its exercises with sets, reps or seconds, and weight. For a walk or a run, a name is enough.</p></div>';
   return h+`<button class="${S.templates.length?'ghost wide':'big'}" data-act="new">+ New workout</button>`}
 
@@ -245,6 +250,7 @@ document.addEventListener('input',ev=>{
   const el=ev.target,t=view==='edit'&&T(edId);if(!t)return;
   if(el.id==='tname')t.name=el.value.trim()||t.name;
   else if(el.dataset.ef){const e=t.ex[+el.dataset.e],f=el.dataset.ef;e[f]=f==='name'?el.value:f==='load'?Math.max(0,parseFloat(el.value)||0):Math.min(f==='sets'?30:9999,Math.max(1,parseInt(el.value)||1))}else return;save()});
+addEventListener('storage',e=>{if(e.key==='nw-health-v1'&&view==='home')render()});
 save();render();
 </script>
 </body></html>

@@ -189,7 +189,7 @@ body:not(.other) #of{display:none}
 const LS='nw-health-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
-const OKKEY=/^((weights|moves|eaten)\/\d{4}-\d\d-\d\d|settings\/main|plan\/main|macro\/main|supp\/main)$/;
+const OKKEY=/^((weights|moves|eaten)\/\d{4}-\d\d-\d\d|settings\/main|plan\/main|macro\/main|supp\/main|gym\/main)$/;
 // The workout page keeps its own data under nw-workout-v1. A pasted backup brings its workouts and adds sessions that are missing; sessions already here stay.
 let gymMsg='';
 function takeGym(g,paste){
@@ -204,7 +204,7 @@ function takeGym(g,paste){
 function take(t,paste){
   const m=String(t).match(/#nw=([\w-]+)/);if(!m)return 0;
   try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),n={...D};let c=0;
-    for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(plan|macro|supp)/.test(k);
+    for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(plan|macro|supp|gym)/.test(k);
       n[k]=k==='supp/main'&&D[k]?{...o[k],...D[k],from:[o[k].from,D[k].from].filter(Boolean).sort()[0],list:paste?{...D[k].list,...o[k].list}:{...o[k].list,...D[k].list}}:k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
     if(JSON.stringify(n)!==JSON.stringify(D))keep(n);const g=o['workout/main'];if(g&&takeGym(g,paste))c=c||-1;return c||-1}catch(e){return 0}}
 const restore=()=>take(location.hash);
@@ -280,7 +280,7 @@ let pasting=false;
 function results(){
   $('day').textContent='Results';$('note').textContent=msg;
   $('res').innerHTML='<section id="week">'+weekHTML()+`</section><button class="add" data-me>Daily targets</button><button class="add">Restore a backup</button>${pasting?'<textarea id="pb" placeholder="Press and hold here, then choose Paste"></textarea>':''}`}
-const pasted=t=>{try{const K=Object.keys(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#nw=([\w-]+)/)[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))));return K.every(k=>/^(plan|macro)/.test(k))?'Meal plan added.':K.join()==='supp/main'?'Supplements added.':''}catch(e){return''}};
+const pasted=t=>{try{const K=Object.keys(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#nw=([\w-]+)/)[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))));return K.every(k=>/^(plan|macro|gym)/.test(k))?'Meal plan added.':K.join()==='supp/main'?'Supplements added.':''}catch(e){return''}};
 function added(t){gymMsg='';const c=take(t,true);if(!c)return false;pasting=false;told();msg=gymMsg||(pasted(t)||'Backup restored.');draw();return true}
 $('res').addEventListener('click',async e=>{
   if(e.target.closest('[data-me]'))return askMe();
@@ -452,7 +452,7 @@ function portions(x,main){
   else if(!t.includes('+')&&(q=t.match(/^(\d+) cans (.*)/)))for(let n=q[1]-1;n>=q[1]/2;n--)put(n/q[1],n+(n>1?' cans ':' can ')+q[2]);
   else if(main)put(.5,'Half of this: '+t);
   if(!main)out.push([0,'']);return out}
-const plainName=t=>t.replace(/^[\d¼½¾.]+ ?(g|cup|cans?|tbsp)?\b ?/,'').replace(/\b(COOKED|RAW|DRY) |\s*\(.*?\)/g,'');
+const plainName=t=>t.replace(/^(Smoothie):.*$/,'$1').replace(/^[\d¼½¾.]+ ?(g|cup|cans?|tbsp)?\b ?/,'').replace(/\b(COOKED|RAW|DRY) |\s*\(.*?\)/g,'');
 function adjust(extra=0){
   const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),B=ids.reduce((t,x)=>t+cal0(x),0),now=sum(e)+extra;
   if(sel!==today()||ms.length<2||B<1000||!now)return null; // short days, such as the evening after a fast, have no real budget
@@ -492,13 +492,14 @@ const ACT=[[1.2,'Very low: sitting all day'],[1.375,'Low: some walking'],[1.55,'
 function targets(m){
   const rest=Math.round(10*m.kg+6.25*m.cm-5*m.age+(m.sex==='f'?-161:5)),keep=rest*m.act,gap=m.goal?m.goal-m.kg:0,cal=Math.round((Math.abs(gap)<=.5?keep:gap<0?Math.min(keep,Math.max(keep-250,rest,1200)):keep+250)/50)*50,p=Math.round(m.kg*1.5/5)*5,f=Math.round(cal*.3/9/5)*5;
   return{me:m,rest,cal,t:{p,c:Math.round((cal-p*4-f*9)/4/5)*5,f}}}
-// Vitamins and minerals a day by sex and age (NIH), in the order of MIN. Around menopause (m.meno: peri, still with periods, or post, none for a year; from 45 on, peri until said otherwise):
-// calcium 1,200 mg, vitamin D 20 mcg (800 IU) and fiber 25 g; iron goes from 18 to 8 mg once periods have stopped.
+// Vitamins and minerals a day by sex and age (NIH), in the order of MIN. Around menopause (m.meno: peri, still with periods, spacing out, or post, none for a year; from 45 on, peri until said otherwise):
+// calcium 1,200 mg, vitamin D 20 mcg (800 IU) and fiber 25 g. Iron is 18 mg with regular periods and 8 mg once they have stopped;
+// 13 mg while they space out is the middle of the two, this app's own choice.
 // Omega-3: 250 mg a day, about two servings of fish a week.
 const menoOf=(m,a=m.age)=>m.sex!=='f'?'':m.meno??(a>=45?'peri':'no');
 function setMin(){
   const m=S.me;if(!m)return;const a=m.age+Math.floor(diff(m.on,today())/365.25),w=m.sex==='f',z=menoOf(m,a),M=z==='peri'||z==='post';
-  [w?(a>30?320:310):(a>30?420:400),w?700:900,w?2600:3400,w?75:90,a>70||w&&a>50||M?1200:1000,a>70||M?20:15,w&&(z==='peri'||z==='no'&&a<51)?18:8,15,w?8:11,2.4,
+  [w?(a>30?320:310):(a>30?420:400),w?700:900,w?2600:3400,w?75:90,a>70||w&&a>50||M?1200:1000,a>70||M?20:15,w&&z==='no'&&a<56?18:w&&z==='peri'?13:8,15,w?8:11,2.4,
     w?25:a>50?30:38,250,400,w?(a>50||M?1.5:1.3):a>50?1.7:1.3,w?90:120,w?425:550,55,w?1.1:1.2,w?1.1:1.3,w?14:16,5,700,.9,w?1.8:2.3].forEach((v,i)=>MIN[i][1]=v)}
 const mine=()=>S; // the settings, where a function has its own S
 const thin=(goal,cm)=>goal/(cm/100)**2<18.5,THIN='That goal is under a healthy weight for this height'; // body mass index
@@ -508,7 +509,7 @@ async function follow(){
   if(JSON.stringify(x)!==JSON.stringify({me:S.me,rest:S.rest,cal:S.cal,t:S.t}))await db.doc('settings/main').set({...S,...x})}
 function askMe(){
   const m=S.me||{},k=lastKey(),c=document.createElement('div'),n=(l,i,v,lo,hi)=>`<label>${l}<input id="${i}" type="number" inputmode="decimal" min="${lo}" max="${hi}" value="${v??''}"></label>`;c.id='ed';
-  c.innerHTML=`<div class="me" role="dialog" aria-modal="true" aria-label="Daily targets"><p><b>Daily targets</b></p><div class="g2"><label>Sex<select id="mx"><option value="f">Female</option><option value="m">Male</option></select></label>${n('Age','mg',m.age,18,100)}${n('Height, cm','mh',m.cm,120,220)}${n('Weight, kg','mw',k?W[k].kg:m.kg,40,200)}${n('Goal weight, kg','mz',S.goalLow||m.kg,40,200)}</div><p id="mm" role="alert" hidden></p><label>Activity<select id="mt">${ACT.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><label id="ml">Menopause<select id="mo"><option value="no">Not yet</option><option value="peri">Started, still have periods</option><option value="post">No period for a year or more</option></select></label><button class="es">Save</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
+  c.innerHTML=`<div class="me" role="dialog" aria-modal="true" aria-label="Daily targets"><p><b>Daily targets</b></p><div class="g2"><label>Sex<select id="mx"><option value="f">Female</option><option value="m">Male</option></select></label>${n('Age','mg',m.age,18,100)}${n('Height, cm','mh',m.cm,120,220)}${n('Weight, kg','mw',k?W[k].kg:m.kg,40,200)}${n('Goal weight, kg','mz',S.goalLow||m.kg,40,200)}</div><p id="mm" role="alert" hidden></p><label>Activity<select id="mt">${ACT.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><label id="ml">Menopause<select id="mo"><option value="no">Not yet, regular periods</option><option value="peri">Started, periods spacing out</option><option value="post">No period for a year or more</option></select></label><button class="es">Save</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
   document.body.append(c);const q=i=>c.querySelector(i);q('#mx').value=m.sex||'f';let own=!!m.meno;const meno=()=>{q('#ml').hidden=q('#mx').value!=='f';if(!own)q('#mo').value=+q('#mg').value>=45?'peri':'no'};q('#mo').value=m.meno||'no';meno();q('#mo').onchange=()=>own=true;q('#mg').addEventListener('input',meno);q('#mx').addEventListener('change',meno);q('#mt').value=String(m.act||1.375);
   c.onclick=async e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return c.remove();if(!b)return;
     const bad=[...c.querySelectorAll('input')].find(i=>!(+i.value>=+i.min&&+i.value<=+i.max));if(bad){bad.style.borderColor='var(--bad)';return bad.focus()}
@@ -614,10 +615,12 @@ function gapCard(ms){
   return card('g','','Gap check',lf+' · low in '+names(G.short),body,tapOr('g',true))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(others(sel).concat([addedRow(x.t,x.c,x.m,null,0,4)]),false,'Added to '+MEAL[4]+'.')}
 // What the workout page suggests next, or that the week's sessions are done.
-const nextWk=()=>{try{const n=JSON.parse(localStorage.getItem('nw-workout-v1')).next,d=new Date();d.setDate(d.getDate()-d.getDay());const w=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return n?n.week===w&&n.n>=n.of?`${n.n} of ${n.of} this week, rest`:'Next: '+n.name:''}catch(e){return''}};
+// The workout page saves its week as next: {week, n, of, plan: [[weekday, name, done]]}. A day shows its own workout, or rest.
+const nextWk=k=>{try{const n=JSON.parse(localStorage.getItem('nw-workout-v1')).next,wk=x=>add(x,-new Date(x+'T12:00').getDay()),d=new Date(k+'T12:00').getDay();if(!n?.plan)return'';
+  if(n.week===wk(k)&&n.n>=n.of&&k===today())return`${n.n} of ${n.of} this week, rest`;const l=n.plan.filter(x=>x[0]===d);return l.length?l.map(x=>x[1]).join(', '):'Rest day'}catch(e){return''}};
 function paintAct(){
   const el=$('lw');if(!el)return;const g=gymDay(sel),e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
-  if(!g.length)a.push(sel>=today()&&trainOf(sel).t||sel===today()&&nextWk()||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
+  if(!g.length)a.push(sel>=today()&&trainOf(sel).t||sel>=today()&&nextWk(sel)||'None logged');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
   el.textContent=a.join(' · ')}
 // Supplements, under the last meal. + adds one, the circle checks it for the day, its name opens it to change or remove.
 function suppCard(ate,fut){
