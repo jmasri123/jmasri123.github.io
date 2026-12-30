@@ -759,7 +759,7 @@ let SB=null;
 const whole=x=>x in eaten(sel)&&(!pieces(x)||taken(x)>=pieces(x).n),suppDone=()=>SB?SB.ids.filter(whole).length:0; // all of its tablets or capsules
 function suppHTML(){
   if(!SB)return'';const n=suppDone(),N=SB.ids.length,f=sel>today();
-  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${NOW?.sn&&N?`<p class="tkw">${takeLine(NOW.sn)}<br>${NOW.sn.need.length?'Food leaves low: '+NOW.sn.need.map(([m,t,i])=>nmOf(i)+' '+Math.round(NOW.pn[i]/t*100)+'%').join(', ')+(NOW.sn.left.length&&NOW.sn.left.length<=NOW.sn.need.length?'. Not covered within safe limits: '+NOW.sn.left.map(([m,t,i])=>nmOf(i)).join(', '):''):'Food gives at least 80% of everything'}${NOW.sn.l.some(x=>!x.done&&!/bedtime/i.test(x.nm))&&!shut(2)?'<br>Take it with the food, not before: the fat in dinner helps you absorb it. Right after works too.':''}</p>`:''}${SB.html}</div>`}
+  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${NOW?.sn&&N?`<p class="tkw">${takeLine(NOW.sn)}<br>${NOW.sn.need.length?'Food leaves low: '+NOW.sn.need.map(([m,t,i])=>nmOf(i)+' '+Math.round(NOW.fd[i]/t*100)+'%').join(', ')+(NOW.sn.left.length&&NOW.sn.left.length<=NOW.sn.need.length?'. Not covered within safe limits: '+NOW.sn.left.map(([m,t,i])=>nmOf(i)).join(', '):''):'Food gives at least 80% of everything'}${NOW.un.length?`<br>Not checked in Meal 1: ${esc(NOW.un.join(', '))}. Counted here as eaten; skip what you did not have.`:''}${NOW.sn.l.some(x=>!x.done&&!/bedtime/i.test(x.nm))&&!shut(2)?'<br>Take it with the food, not before: the fat in dinner helps you absorb it. Right after works too.':''}</p>`:''}${SB.html}</div>`}
 const idsOf=b=>b.dataset.ids.split(' ').filter(Boolean),adsOf=b=>(b.dataset.ads||'').split(' ').filter(Boolean).map(Number),ckKey=b=>b.dataset.ids+'|'+(b.dataset.ads||'');
 function paintCk(){const e=eaten(sel),R=allOthers(sel);for(const b of $('plan').querySelectorAll('.ck'))b.setAttribute('aria-pressed',b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:idsOf(b).every('sup'in b.dataset?whole:x=>x in e)&&adsOf(b).every(i=>R[i]&&!R[i][9]));capWarn();
   // Green row: take it today. Gray: the food covers it, no need, but it can still be checked.
@@ -780,6 +780,8 @@ function avgHTML(od,at){
   const{A,P}=week7(),plan=P.n>0,W=v=>Math.min(100,Math.max(0,v/1.5*100)),pc=v=>Math.round(v*100);
   return'<div class="g mi">'+[...MIN,...LIM].map(([n,t,i],k,L)=>{const a=A.v[i]/t,p=P.v[i]/t,bad=(Q)=>isLim(i)&&Q.v[i]>TOP[i],j=od-4;
     return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan&&A.n?' class="two"':''}>${A.n?`<u><s style="width:${W(a)}%;background:${bad(A)?'var(--bad)':'var(--good)'}"></s></u>`:''}${plan?`<u><s style="width:${W(p)}%;background:${bad(P)?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b>${A.n?`<em${bad(A)?' class="b"':''}>${pc(a)}</em>`:''}${plan?`<small${bad(P)?' class="b"':''}>${A.n?' → ':''}${pc(p)}%</small>`:A.n?'%':''}</b></div>`+((k%2||k===L.length-1)&&j>=0&&(j>>1)===(k>>1)?srcHTML(4+L[j][2],{wk:1,ate:plan?P.S:A.S,to:[],no:[],more:!isLim(L[j][2])&&(plan?P:A).v[L[j][2]]/L[j][1]<.9&&RICH[L[j][2]]},L[j][1],UNIT[L[j][2]],L[j][0].replace(/^[MNPCIZSF]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('')+'</div><p class="wk7">'+[A.n?`Green: eaten, ${A.n===1?'only 1 full day':A.n+' full days'} in the last 7`:'No full day eaten yet in the last 7',plan?`Pink: planned, ${short(sel)} to ${short(add(sel,6))}`:''].filter(Boolean).join('. ')+'.</p>'}
+// Meal 1 foods neither checked nor skipped while the meal is still open, once the forecast has stopped expecting them.
+const openMeal1=ms=>{if(sel!==today()||ms.length<2||shut(1))return[];const e=eaten(sel);return new Date().getHours()>=15||ms[ms.length-1][1].some(x=>x in e)?ms[0][1].filter(x=>!SU[x]&&!(x in e)&&!skp(x)):[]};
 function bars4(ms,only){
   const S={ate:[],to:[],no:[]},nm=x=>x==='salad'?'salad':bare(plainName(SU[x]?pieces(x)?.name||PL.F[x][0]:PL.F[x][0]).replace(/^(tsp|tbsp|scoops?|capsules?|tablets?|softgels?|sticks?|bars?|pinch(es)?|slices?|pieces?) (of )?/i,''));
   const X=D['macro/main'],m=dayM(X?.m||{}),ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
@@ -801,7 +803,9 @@ function bars4(ms,only){
   const ra=Object.keys(e).reduce((t,x)=>t+(SU[x]&&!SU[x].bc?(+SU[x].n?.[5]||0)*part(x):0),0),ret=ra+others(sel).filter(o=>/liver/i.test(o[0])).reduce((a,o)=>a+(NU(o[0],+o[1])?.n[5]||0),0); // the vitamin A limit is for supplements and liver, not for the kind in vegetables
   const on=mi.map((q,i)=>q+su[i]),pn=mi.map((q,i)=>q+rest[i]);if(SK?.sal.length){const q=cutNa(SK.sal)*(adjust()?.o.salad?.[0]??full('salad'))/cal0('salad'),a=S.to.find(z=>z[0]==='salad');pn[10]-=q;if(a)a[1][14]-=q}
   if(only)return{mi,pn,S};
-  NOW={mi,su,on,pn,a:ret};const SN=sel>=today()?suppNeed(pn):null;if(SN)NOW.sn=SN;
+  // For the supplement advice, a Meal 1 food that is only unchecked counts as eaten: he skips it or closes the meal when he did not have it.
+  const un=openMeal1(ms),fd=un.reduce((a,x)=>{const n=vec(x),c=cal0(x),f=c?full(x)/c:cust(x)?.[2]??1;return a.map((q,i)=>q+n[i]*f)},pn);
+  NOW={mi,su,on,pn,fd,un:un.map(nm),a:ret};const SN=sel>=today()?suppNeed(fd):null;if(SN)NOW.sn=SN;
   const od=src[0]===sel?src[1]:-1,at=k=>` data-src="${k}" role="button" tabindex="0" aria-expanded="${od===k}"`;const df=deficit(sel);
   // Protein has a planned bar too: eaten + what is still to come. When the day would end more than 6% under the goal, a line says so while there is time to act.
   const pp=X&&sel>=today()?v[0]+S.to.reduce((t,q)=>t+(+q[1][1]||0),0):-1,open=S.to.some(q=>q[1][1]>=1),low=pp>=0&&open&&pp<T[0]*.94?`<p class="pw">The plan ends at ${Math.round(pp)} g protein, ${Math.round(T[0]-pp)} g short</p>`:pp>=0&&!open&&pp<T[0]*.94?`<p class="pw">${Math.round(T[0]-pp)} g protein short, nothing left in the plan</p>`:'';
@@ -835,12 +839,12 @@ async function share(b){const t=SHARE[b.dataset.share];if(!t)return;
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);b.textContent='Copied';setTimeout(()=>b.isConnected&&draw(),1500)}catch(e){prompt('Copy this meal',t)}}
 const card=(k,left,h,sub,body,op,off)=>`<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${left}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b><small id="l${k}">${sub}</small></span>${CHEV}</button></div><div class="mb"${op?'':' hidden'}>${body}</div></section>`;
-// A supplement of several tablets or capsules has one circle for each: tap how many were taken. The share is kept like any changed amount, eaten/DATE {q}.
+// A supplement of several tablets or capsules has one circle for each: tap how many were taken; tapping the same number again clears it. The share is kept like any changed amount, eaten/DATE {q}.
 const pieces=x=>{const a=SU[x]&&amount(String(SU[x].t)),u=a?.units[0].u;return a&&/^(tablet|capsule|softgel)s$/.test(u)&&a.v>=2&&a.v<=6&&a.v%1===0?{n:a.v,u,name:a.rest.replace(/^\w+ /,'')}:null};
 const taken=x=>x in eaten(sel)?Math.round((cust(x)?.[2]??1)*pieces(x).n):0;
 const unitRow=(x,p)=>{const f=sel>today();return`<li data-x="${x}"><div>${esc(p.name.charAt(0).toUpperCase()+p.name.slice(1))} <small>${p.u}</small></div>${Array.from({length:p.n},(_,i)=>`<button class="ck un" data-ids="${x}" data-un="${i+1}" aria-label="${i+1} ${i?p.u:p.u.slice(0,-1)} ${esc(p.name)}"${f?' disabled':''}><i>${i+1}</i></button>`).join('')}</li>`};
 async function takeN(x,k){
-  tapped=x;const n=pieces(x).n,c=taken(x)===k?k-1:k,d=D['eaten/'+sel]||{},i={...d.i},q={...d.q},ts={...d.ts};
+  tapped=x;const n=pieces(x).n,c=taken(x)===k?0:k,d=D['eaten/'+sel]||{},i={...d.i},q={...d.q},ts={...d.ts};
   if(c){i[x]=Math.round(cal0(x)*c/n);c===n?delete q[x]:q[x]=Math.round(c/n*1e4)/1e4;if(sel===today()&&!ts[x])ts[x]=clock()}else{delete i[x];delete q[x];delete ts[x]}
   const z={...d,i,q,ts};if(!Object.keys(q).length)delete z.q;if(!Object.keys(ts).length)delete z.ts;msg='';undo=null;
   try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl||z.o||z.sx?await st.set(z):await st.delete()}catch(e){fail()}draw()}
@@ -871,7 +875,7 @@ function gapTake(F){
 // When: vitamins A, D and E need fat, and dinner has the most of it (salad with oil and avocado). Once dinner is over, right away. Magnesium says bedtime in its name.
 const takeWhen=l=>l.every(x=>/bedtime/i.test(x.nm))?'':sel===today()&&(shut(2)||dinnerOver(mealsOf(sel)))?'now, right after dinner':'during dinner';
 // The line on the closed Nutrients card, so the morning tells what to take without waiting for the gap check.
-const takeLine=n=>{const c=t=>t.charAt(0).toUpperCase()+t.slice(1),w=x=>esc(x.p?x.k+' '+(x.k>1?x.p.u:x.p.u.slice(0,-1))+' '+x.nm:x.nm),a=n.l.filter(x=>!x.done),d=n.l.filter(x=>x.done);
+const takeLine=n=>{const c=t=>t.charAt(0).toUpperCase()+t.slice(1),w=x=>{const m=!x.done&&x.add<x.k,q=m?x.add:x.k;return esc(x.p?q+(m?' more ':' ')+(q>1?x.p.u:x.p.u.slice(0,-1))+' '+x.nm:x.nm)},a=n.l.filter(x=>!x.done),d=n.l.filter(x=>x.done);
   return a.length?`<span class="tk0">Take ${a.filter(x=>!/bedtime/i.test(x.nm)).concat(a.filter(x=>/bedtime/i.test(x.nm))).map((x,i,A)=>w(x)+(!/bedtime/i.test(x.nm)&&(i===A.length-1||/bedtime/i.test(A[i+1].nm))?' '+takeWhen(a):'')).join(' and ')}</span>`:n.l.length?`<span class="ok">${c(d.map(w).join(' and '))} taken ✓</span>`:n.need.length?'No supplement covers what is low':'No supplement needed '+(sel===today()?'today':'this day')};
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&!skp(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
@@ -886,7 +890,7 @@ function gaps(){
   out.sort((a,b)=>b.v-a.v);for(const x of out){if(R.ideas.length>4)break;if(!R.ideas.some(y=>y.l.filter(q=>x.l.some(w=>w.g===q.g)).length>(x.l.length>1?1:0)))R.ideas.push(x)}
   return R}
 function gapCard(ms){
-  if(!dinnerOver(ms))return'';const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
+  if(!dinnerOver(ms))return'';if(openMeal1(ms).length)return card('g','','Gap check','Finish Meal 1 first',`<p>Not checked in Meal 1: ${openMeal1(ms).map(x=>esc(PL.F[x][0])).join(', ')}. Check what you ate, then tap Done with Meal 1.</p>`,mealOpen('g'));const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
   if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food gave at least 80% of every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
   const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.q+(I?I.a[x.i]/x.t:0),nm=x=>x.nm.charAt(0).toUpperCase()+x.nm.slice(1),
