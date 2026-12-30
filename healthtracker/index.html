@@ -99,7 +99,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #er{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}#er button{height:60px;border-radius:12px;background:var(--key);font-size:28px;font-weight:600}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
 #eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
-#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
+#ed .nt{font-size:14px;margin:8px 0 0}#uk{display:block;width:100%;height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding:0 12px;margin-bottom:12px}#sg p.un{margin:12px 6px 4px;font-size:14px;color:var(--mute)}#sg .us{color:var(--link,#1c46c9);color:light-dark(#1c46c9,#8fb0ff);font-weight:600}#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.more>:first-child{color:var(--good)}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
@@ -142,7 +142,7 @@ body:not(.other) #of{display:none}
 #ol .r b{white-space:nowrap}#ol .q b{color:var(--bad)}
 #ol .x{flex:none;width:40px;height:44px;font-size:22px;color:var(--mute)}
 #of{display:flex;flex-direction:column}#of>*{flex:none}#sg{order:5}#sg.typed{order:0}
-#sg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 6px;text-align:left;font-size:17px;border-bottom:1px solid var(--line)}#sg small{font-size:14px;color:var(--mute)}
+#sg button>b{flex:none}#sg button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 6px;text-align:left;font-size:17px;border-bottom:1px solid var(--line)}#sg small{font-size:14px;color:var(--mute)}
 #ol p{margin:8px 0 2px;font-size:14px;color:var(--mute)}
   .warnbox{margin:10px 0;padding:11px 13px;border-radius:10px;font-size:16px;line-height:1.35;background:light-dark(#fde8e8,#431a1c);color:light-dark(#9b1420,#ffc9c9)}.warnbox b{font-weight:800}
 #wk,#todo:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
@@ -189,7 +189,7 @@ nav{position:relative}nav #ar{display:none;position:absolute;right:0;top:4px;wid
 const LS='weight-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
-const OKKEY=/^((weights|moves|eaten|sauna|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
+const OKKEY=/^(usda\/main$|(weights|moves|eaten|sauna|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
 // The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
 let gymMsg='';
 function takeGym(g,paste){
@@ -223,6 +223,8 @@ let PL=NOP,SU={},AFTER=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p
   // Berries are weighed: a plan that says cups is shown in grams, the same amount.
   for(const x in PL.F){const q=String(PL.F[x][0]).match(/^(\d*)([¼½¾]?) ?cups? ((?:\w+ )?\w*berr(?:y|ies))$/i);if(q&&window.estimate){const w=estimate(PL.F[x][0])[0]?.wt;if(w)PL.F={...PL.F,[x]:[Math.round(w/5)*5+' g '+q[3],...PL.F[x].slice(1)]}}}
   // Supplements come with the private data: supp/main {from, list: {id: {t: text, n: [amounts in the order of MIN's columns]}}}. They are checked like foods, with 0 calories.
+  // Foods picked from USDA are kept on this phone, usda/main {F, m, n, g} by id, and work like the plan's own label foods.
+  const us=D['usda/main'];if(us?.F&&PL!==NOP){PL.F={...PL.F,...us.F};const X=D['macro/main'];if(X)D['macro/main']={...X,m:{...X.m,...us.m},n:{...X.n,...us.n},g:{...X.g,...us.g}}}
   SU={};AFTER=[];if(PL!==NOP){const l=D['supp/main']?.list||{};PL.F={...PL.F};for(const k in l){SU['s_'+k]=l[k];PL.F['s_'+k]=[l[k].t,+l[k].c||0]}
     AFTER=Object.keys(SU).filter(x=>/turmeric/i.test(SU[x].t)); // taken with the meal that follows a workout, and only then
     // A multivitamin of two capsules was once kept in two parts, id_1 and id_2. Days saved that way are joined again: one part is half the amount.
@@ -450,7 +452,56 @@ function suggest(){
     picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
     if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const t=HANDFUL[f.n]||(/berr(y|ies)$/.test(f.n)?'100 g '+f.n.replace(/y$/,'ies'):f.n),e=estimate(t)[0];if(e&&e.c!==null)picks.push({t,c:e.c,m:e.m})}}}
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
-  el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)})}
+  el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)});usdaList(el,raw)}
+// USDA FoodData Central: public domain, brands included. Only the words of a food search leave the phone, and only when he taps the search button.
+// The key is his own. It stays in this browser, outside the data that backups and reports carry.
+const UKEY='usda-key',ukey=()=>{try{return localStorage.getItem(UKEY)||''}catch(e){return''}};
+let US={q:'',st:'',l:[]};
+const usdaQ=raw=>{const t=raw.split(/[;+\n]|,(?!\d)/).pop().trim();return/^\d{8,14}$/.test(t)?t:t.replace(/^[\d¼½¾⅓⅔.\/ ]+(g|gr|grams?|oz|ounces?|cups?|tbsp|tsp|cans?|scoops?|slices?|pieces?)?\b(?!%)\s*(of )?/i,'').replace(/[^\p{L}\p{N}%&'. -]/gu,' ').replace(/\s+/g,' ').trim().slice(0,60)};
+// Nutrient numbers in the order of the vitamins and minerals here: Mg K Ca Fe Zn A C D E B12 Na, saturated fat, fiber, B6, selenium, niacin, folate.
+const UN=[1090,1092,1087,1089,1095,1106,1162,1114,1109,1178,1093,1258,1079,1175,1103,1167,1190];
+function usdaFood(f){
+  const N={};for(const x of f.foodNutrients||[])if(x&&x.value!=null&&!(x.nutrientId in N))N[x.nutrientId]=+x.value;
+  if(N[1114]==null&&N[1110]!=null)N[1114]=N[1110]/40;if(N[1190]==null&&N[1177]!=null)N[1190]=N[1177];
+  const P=N[1003]||0,F=N[1004]||0,fib=N[1079]||0,C=Math.max(0,(N[1005]||0)-fib),k=N[1008]??N[2048]??N[2047]??4*P+4*C+9*F;if(!(k>=0)||N[1003]==null&&N[1005]==null&&N[1004]==null)return null;
+  const brand=f.dataType==='Branded',ml=/^ml/i.test(f.servingSizeUnit||''),S=brand&&+f.servingSize>0&&/^(g|ml)/i.test(f.servingSizeUnit||'')?+f.servingSize:100,q=S/100;
+  const cap=t=>/[a-z]/.test(t)?t:t.toLowerCase(),clean=t=>cap(String(t||'')).replace(/\([^)]*\)/g,' ').replace(/[,;:+]/g,' ').replace(/ or /gi,'/').replace(/\s+/g,' ').trim();
+  let nm=clean(f.description),b=clean(f.brandName||f.brandOwner).replace(/\b(inc|llc|co|corp|corporation|company|ltd|usa)\b\.?/gi,'').replace(/[. ]+$/,'').trim();
+  {const w=nm.split(' '),seen=new Set();nm=w.filter(x=>{const l=x.toLowerCase();if(l.length>3&&seen.has(l))return false;seen.add(l);return true}).join(' ')}
+  if(b&&nm.toLowerCase().startsWith(b.toLowerCase()))nm=nm.slice(b.length).trim()||nm;
+  const T=t=>t.replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase());let name=brand&&b?T(b)+' '+nm.toLowerCase():nm.charAt(0).toLowerCase()+nm.slice(1);name=name.replace(/^\d/,c=>'No. '+c);const whole=name;if(name.length>52){const z=name.split(' ').pop();name=name.slice(0,51-z.length).replace(/\s\S*$/,'')+' '+z} // the last word is usually the food itself
+  const h=String(f.householdServingFullText||'').toLowerCase().match(/^(\d*\.?\d+)(?:\/(\d+))? ?(cups?|tbsp|tablespoons?|tsp|teaspoons?|cans?|scoops?)\b/),n=h?+h[1]/(+h[2]||1):0,u=h?h[3].replace(/^tablespoons?/,'tbsp').replace(/^teaspoons?/,'tsp').replace(/s$/,''):'';
+  const fr=v=>{const a=nq(v);return/^[\d¼½¾⅓⅔.]+$/.test(a)?a:String(Math.round(v*100)/100)},g=Math.round(S),t=h&&n>0&&n<=8?`${fr(n)} ${u}${n>1&&/cup|can|scoop/.test(u)?'s':''} (${g} g) ${name}`:ml&&S>=60?`${fr(S/240)} cup${S>250?'s':''} (${g} g) ${name}`:`${g} g ${name}`;
+  const r2=v=>Math.round(v*100)/100,n17=UN.map(i=>N[i]==null?null:r2(N[i]*q));
+  return{id:'fdc'+f.fdcId,d:g+' g '+whole,no:+f.fdcId,brand,t,c:Math.round(k*q),m:[P,C,F].map(v=>r2(v*q)),n:n17,g,up:String(f.gtinUpc||'').replace(/^0+/,'')}}
+async function usdaFind(q){
+  const key=ukey();if(!key)return usdaKey(q);US={q,st:'busy',l:[]};suggest();
+  const code=/^\d{8,14}$/.test(q),get=async(type,n,all)=>{const u='https://api.nal.usda.gov/fdc/v1/foods/search?'+new URLSearchParams({api_key:key,query:q,dataType:type,pageSize:n,requireAllWords:all}),z=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+    if(!z.ok)throw z.status;return((await z.json()).foods||[]).map(usdaFood).filter(Boolean)};
+  try{let[a,b]=await Promise.all([code?[]:get('Foundation,SR Legacy',5,true),get('Branded',25,true)]);
+    if(code)b=b.filter(x=>x.up===q.replace(/^0+/,''));else if(!a.length&&!b.length)[a,b]=await Promise.all([get('Foundation,SR Legacy',5,false),get('Branded',25,false)]);
+    // The same product is often listed again when its label is renewed: the newest stays.
+    const seen=new Set();b=b.filter((x,_,A)=>{const k=x.up||x.t.toLowerCase(),k2=x.t.toLowerCase()+x.c;if(seen.has(k)||seen.has(k2)||A.some(y=>y.up&&y.up===x.up&&y.no>x.no))return false;seen.add(k).add(k2);return true}).slice(0,15);
+    if(US.q===q)US={q,st:'',l:[...b.slice(0,3),...a,...b.slice(3)]}}
+  catch(e){if(US.q!==q)return;US={q,l:[],st:e===403||e===401?'key':e===429?'USDA allows no more searches for now. Try again in an hour.':typeof e==='number'?'USDA did not answer (error '+e+'). Try again later.':'Could not reach USDA. Check your connection.'};if(US.st==='key'){try{localStorage.removeItem(UKEY)}catch(x){}US.st='';suggest();return usdaKey(q,true)}}
+  suggest()}
+function usdaKey(q,bad){
+  const c=document.createElement('div');c.id='ed';c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="USDA key"><p><b>${bad?'USDA did not accept that key':'Add your USDA key'}</b></p><p>It stays on this phone. Paste the key from USDA's email, or <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener noreferrer">get one free</a>.</p><input id="uk" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="USDA key"><button class="es" disabled>Save key</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
+  const i=c.querySelector('#uk'),b=c.querySelector('.es'),v=()=>i.value.trim();i.oninput=()=>b.disabled=!/^\w{20,80}$/.test(v());
+  c.onclick=e=>{const x=e.target.closest('button');if(e.target!==c&&!x)return;if(x===b){try{localStorage.setItem(UKEY,v())}catch(z){}c.remove();return void usdaFind(q)}c.remove()};document.body.append(c);i.focus()}
+function usdaList(el,raw){
+  const q=usdaQ(raw);if(q.length<3||od.length&&!raw.trim())return;const add=(cls,html,f)=>{const b=document.createElement(f?'button':'p');b.className=cls;b.innerHTML=html;if(f)b.onclick=f;el.append(b)};
+  if(US.q!==q)return add('us','<span>Search USDA for “'+esc(q)+'”</span>',()=>{$('oq').blur();usdaFind(q)});
+  if(US.st==='busy')return add('un','Searching USDA…');if(US.st){add('un',esc(US.st));return add('us','<span>Try again</span>',()=>usdaFind(q))}
+  add('un',US.l.length?'USDA FoodData Central':'USDA has no match. Try fewer words.');
+  US.l.forEach(x=>add('','<span>'+esc(x.t.charAt(0).toUpperCase()+x.t.slice(1))+'</span><b>'+num(x.c)+'</b>',()=>usdaPick(x)))}
+function usdaPick(x){
+  const L=[...MIN,...LIM].filter(z=>z[2]!==12&&x.n[z[2]]!=null).map(z=>z[0].charAt(0).toLowerCase()+z[0].slice(1)),U=unitsOf(x.t,x.c,x.g);
+  openEd({t:x.t,c:x.c,f:1,units:U,note:L.length>=12?'Vitamins and minerals from USDA.':L.length?'From the label: '+L.join(', ')+'. Other vitamins and minerals are estimates.':'The label gives no vitamins or minerals: those are estimates.',meals:openMeals(),save:async(f,u,meal)=>{if(!f)return;$('oq').value='';US={q:'',st:'',l:[]};
+    // What USDA leaves out is filled from a similar basic food, read from the whole name.
+    const e=nut(x.d,x.c,x.m[0]*100/x.c>10,x.m[2])?.n,n=x.n.map((v,i)=>v??(e?Math.round((e[i]||0)*100)/100:null));
+    const o=D['usda/main']||{};try{await store.doc('usda/main').set({F:{...o.F,[x.id]:[x.t,x.c]},m:{...o.m,[x.id]:x.m},n:{...o.n,[x.id]:n},g:{...o.g,[x.id]:x.g}})}catch(e){return fail()}
+    setOther(allOthers(sel).concat([addedRow(textIn(x.t,f,u,U),x.c*f,x.m.map(v=>v*f),x.id,f,meal)]),false,'Added to '+MEAL[meal]+'.')}})}
 // Closed meals are not offered. With one meal open there is nothing to ask.
 let forMeal=0;
 const openMeals=()=>{if(forMeal)return[forMeal===3?3:mealsOf(sel).length<2?2:forMeal];if(mealsOf(sel).length<2)return[2,3];const o=[1,2].filter(i=>!shut(i));return[...(o.length?o:[1,2]),3]};
@@ -823,7 +874,7 @@ function plan(){
 let ed=null;
 function openEd(o){
   const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===(o.u||(/berr(y|ies)\b/i.test(o.t)?'g':'')))),f=o.f;c.id='ed';
-  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div><div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}${(o.move||[]).map(i=>`<button class="es mv" data-meal="${i}">Move to ${MEAL[i]}</button>`).join('')}<div id="eb"><button id="ex">Cancel</button>${o.skip||o.del?`<button id="es0">${o.del?'Remove':'Skip'}</button>`:''}${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
+  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div>${o.note?`<p class="nt">${esc(o.note)}</p>`:''}<div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}${(o.move||[]).map(i=>`<button class="es mv" data-meal="${i}">Move to ${MEAL[i]}</button>`).join('')}<div id="eb"><button id="ex">Cancel</button>${o.skip||o.del?`<button id="es0">${o.del?'Remove':'Skip'}</button>`:''}${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
   const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));c.querySelectorAll('.es').forEach(b=>b.disabled=!(f>=0&&f<=(o.max||20)))};
   const close=()=>{c.remove();ed=null};
