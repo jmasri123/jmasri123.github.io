@@ -25,7 +25,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 .mut{color:var(--mut);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--bd);border-radius:99px;padding:6px 12px;font-size:14px;background:var(--card)}
-.segb{width:64px;height:64px;border-radius:50%;border:2px solid var(--bd);font-size:32px;font-weight:700;color:var(--ac)}.segq{flex:1;border:1px solid var(--bd);border-radius:10px;padding:12px 0;font-size:19px;font-weight:700}.segq.on{border-color:var(--ac);color:var(--ac)}
+.segk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:manipulation}.segk button{height:64px;border:1px solid var(--bd);border-radius:12px;font-size:28px;font-weight:600;touch-action:manipulation}.segk .ok{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700;font-size:24px}.segk .ok:disabled{opacity:.4}
 .chip.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--bd);border-radius:99px;overflow:hidden}
 .seg button{padding:6px 12px;font-size:14px}
@@ -355,16 +355,15 @@ function segView(c){
   let h='<div class="card" style="text-align:center;padding:26px 12px">';
   if(A){const ed=A.i!=null;
     h+=`<div style="font-size:19px;font-weight:700;margin-bottom:12px">${ed?'Set '+(A.i+1):'How many?'}</div>
-    <div class="row" style="justify-content:center;gap:18px;margin-bottom:16px"><button class="segb" data-act="segn" data-v="-1" aria-label="One less">−</button><div style="font-size:76px;font-weight:800;line-height:1;min-width:110px;font-variant-numeric:tabular-nums">${A.n}</div><button class="segb" data-act="segn" data-v="1" aria-label="One more">+</button></div>
-    <div class="row" style="gap:6px;margin-bottom:18px">${[5,10,15,20,25].map(n=>`<button class="segq ${A.n===n?'on':''}" data-act="segq" data-v="${n}">${n}</button>`).join('')}</div>
-    <button ${big} data-act="seglog">${ed?'Save':'Log '+A.n}</button><div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost x" data-act="segdel">${ed?'Remove set':'Discard set'}</button>${ed?'<button class="ghost" data-act="segback">Cancel</button>':`<span class="mut">Break <span id="segt">0:00</span></span>`}</div>`;
+    <div style="font-size:76px;font-weight:800;line-height:1;margin-bottom:16px;font-variant-numeric:tabular-nums${A.n&&!A.old?'':';color:var(--mut)'}">${A.n}</div>
+    <div class="segk">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="segk" data-v="${n}">${n}</button>`).join('')}<button data-act="segk" data-v="del" aria-label="Delete digit">⌫</button><button data-act="segk" data-v="0">0</button><button class="ok" data-act="seglog"${A.n?'':' disabled'}>${ed?'Save':'Log'}</button></div><div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost x" data-act="segdel">${ed?'Remove set':'Discard set'}</button>${ed?'<button class="ghost" data-act="segback">Cancel</button>':`<span class="mut">Break <span id="segt">0:00</span></span>`}</div>`;
     return h+'</div>'}
   if(c.run)h+=top('<span id="segt">0:00</span>',`set ${N+1} · ${tot} burpees so far`)+`<button ${big} data-act="segstop">Stop</button>`;
   else h+=top(tot,'burpees'+(N?` · best set ${segBest(c)}`:''))+(N?`<div style="font-size:22px;font-weight:700;margin:-6px 0 18px">Break <span id="segt" style="font-variant-numeric:tabular-nums">0:00</span></div>`:'')+`<button ${big} data-act="segstart">▶ Start${N?' set '+(N+1):''}</button>`;
   h+=N&&!c.run?`<div class="chips" style="justify-content:center;margin-top:18px">${c.segs.map((x,i)=>`<button class="chip" style="font-size:18px;padding:8px 14px" data-act="seged" data-v="${i}" aria-label="Set ${i+1}: ${x.n} burpees, tap to change">${x.n}</button>`).join('')}</div>`:'';
   return h+'</div>'}
 function segStart(){const c=S.cur,t=Date.now();if(!c.segs.length&&!c.t1){c.start=t;c.t1=1}c.run=t;WL=null;stLock(true);if(S.song)ytPlay();save();render()}
-function segStop(){const c=S.cur,t=Date.now();ytStop();c.ask={n:c.segs.length?c.segs[c.segs.length-1].n:10,s:Math.round((t-c.run)/1000),was:c.rest};c.run=0;c.rest=t;save();render()}
+function segStop(){const c=S.cur,t=Date.now();ytStop();c.ask={n:0,s:Math.round((t-c.run)/1000),was:c.rest};c.run=0;c.rest=t;save();render()}
 function sessionView(){
   const c=S.cur;NX={};[...new Set(c.exs.filter(x=>x.pair).map(x=>x.pair))].forEach(p=>NX[p]=groupNext(c,p));
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button>${c.open?'':'<span id="clock"></span>'}<div class="row">${c.st||c.open||c.segs?'':`<button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button>`}${c.open?'':`<button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button>`}</div></div>
@@ -739,12 +738,11 @@ document.addEventListener('click',ev=>{
     case 'ivstop':ivEnd(false);break;
     case 'segstart':if(!S.song&&!songAsked&&!c.t1){songAsked=1;songDialog();break}segStart();break;
     case 'segstop':segStop();break;
-    case 'segn':c.ask.n=Math.max(1,c.ask.n+ +v);save();render();break;
-    case 'segq':c.ask.n=+v;save();render();break;
-    case 'seglog':{const A=c.ask;if(A.i!=null)c.segs[A.i].n=A.n;else c.segs.push({n:A.n,s:A.s});c.bsets=c.segs.length;delete c.ask;save();render();break}
+    case 'segk':{const A=c.ask,n=A.old?0:A.n;A.n=v==='del'?Math.floor(n/10):n<100?n*10+ +v:n;delete A.old;save();render();break}
+    case 'seglog':{const A=c.ask;if(!A.n)break;if(A.i!=null)c.segs[A.i].n=A.n;else c.segs.push({n:A.n,s:A.s});c.bsets=c.segs.length;delete c.ask;save();render();break}
     case 'segdel':{const A=c.ask;if(A.i!=null)c.segs.splice(A.i,1);else c.rest=A.was;c.bsets=c.segs.length;delete c.ask;save();render();break}
     case 'segback':delete c.ask;save();render();break;
-    case 'seged':c.ask={i:+v,n:c.segs[+v].n};save();render();break;
+    case 'seged':c.ask={i:+v,n:c.segs[+v].n,old:1};save();render();break;
     case 'bstart':if(!S.song&&!songAsked){songAsked=1;songDialog();break}bRun=Date.now();ytPlay();render();break;
     case 'bend':ytStop();c.bsecs=(c.bsecs||0)+(Date.now()-bRun)/1000;c.btimed=(c.btimed||0)+1;bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bcancel':ytStop();bRun=0;render();break;
