@@ -99,7 +99,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #er{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}#er button{height:60px;border-radius:12px;background:var(--key);font-size:28px;font-weight:600}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
 #eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
-#et{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;background:var(--key);border-radius:12px}#et button{height:42px;border-radius:9px;font-size:17px;color:var(--mute)}#et button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}#eu [hidden]{display:none}#ed .nt{font-size:14px;margin:8px 0 0}#uk{display:block;width:100%;height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding:0 12px;margin-bottom:12px}#sg p.un{margin:12px 6px 4px;font-size:14px;color:var(--mute)}#sg .us{color:var(--link,#1c46c9);color:light-dark(#1c46c9,#8fb0ff);font-weight:600}#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
+#et{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;background:var(--key);border-radius:12px}#et button{height:42px;border-radius:9px;font-size:17px;color:var(--mute)}#et button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}#eu [hidden]{display:none}#bars .tk0{color:var(--ink);font-weight:700}#bars .tkw{margin:4px 0 6px;font-size:15px;color:var(--mute)}#ed .nt{font-size:14px;margin:8px 0 0}#uk{display:block;width:100%;height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding:0 12px;margin-bottom:12px}#sg p.un{margin:12px 6px 4px;font-size:14px;color:var(--mute)}#sg .us{color:var(--link,#1c46c9);color:light-dark(#1c46c9,#8fb0ff);font-weight:600}#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.more>:first-child{color:var(--good)}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
@@ -737,7 +737,7 @@ let SB=null;
 const whole=x=>x in eaten(sel)&&(!pieces(x)||taken(x)>=pieces(x).n),suppDone=()=>SB?SB.ids.filter(whole).length:0; // all of its tablets or capsules
 function suppHTML(){
   if(!SB)return'';const n=suppDone(),N=SB.ids.length,f=sel>today();
-  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${SB.html}</div>`}
+  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${NOW?.sn&&N?`<p class="tkw">${takeLine(NOW.sn)}<br>${NOW.sn.need.length?'Food leaves low: '+NOW.sn.need.map(([m,t,i])=>nmOf(i)+' '+Math.round(NOW.pn[i]/t*100)+'%').join(', ')+(NOW.sn.left.length&&NOW.sn.left.length<=NOW.sn.need.length?'. Not covered within safe limits: '+NOW.sn.left.map(([m,t,i])=>nmOf(i)).join(', '):''):'Food gives at least 80% of everything'}</p>`:''}${SB.html}</div>`}
 const idsOf=b=>b.dataset.ids.split(' ').filter(Boolean),adsOf=b=>(b.dataset.ads||'').split(' ').filter(Boolean).map(Number),ckKey=b=>b.dataset.ids+'|'+(b.dataset.ads||'');
 function paintCk(){const e=eaten(sel),R=allOthers(sel);for(const b of $('plan').querySelectorAll('.ck'))b.setAttribute('aria-pressed',b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:idsOf(b).every('sup'in b.dataset?whole:x=>x in e)&&adsOf(b).every(i=>R[i]&&!R[i][9]));capWarn()}
 // The week: what the food gives a day, on average, supplements left out. They are for what food keeps missing over a week, so one low day says little.
@@ -777,7 +777,7 @@ function bars4(ms,only){
   const ra=Object.keys(e).reduce((t,x)=>t+(SU[x]&&!SU[x].bc?(+SU[x].n?.[5]||0)*part(x):0),0),ret=ra+others(sel).filter(o=>/liver/i.test(o[0])).reduce((a,o)=>a+(NU(o[0],+o[1])?.n[5]||0),0); // the vitamin A limit is for supplements and liver, not for the kind in vegetables
   const on=mi.map((q,i)=>q+su[i]),pn=mi.map((q,i)=>q+rest[i]);if(SK?.sal.length){const q=cutNa(SK.sal)*(adjust()?.o.salad?.[0]??full('salad'))/cal0('salad'),a=S.to.find(z=>z[0]==='salad');pn[10]-=q;if(a)a[1][14]-=q}
   if(only)return{mi,pn,S};
-  NOW={mi,su,on,pn,a:ret};
+  NOW={mi,su,on,pn,a:ret};const SN=sel>=today()?suppNeed(pn):null;if(SN)NOW.sn=SN;
   const od=src[0]===sel?src[1]:-1,at=k=>` data-src="${k}" role="button" tabindex="0" aria-expanded="${od===k}"`;const df=deficit(sel);
   // Protein has a planned bar too: eaten + what is still to come. When the day would end more than 6% under the goal, a line says so while there is time to act.
   const pp=X&&sel>=today()?v[0]+S.to.reduce((t,q)=>t+(+q[1][1]||0),0):-1,open=S.to.some(q=>q[1][1]>=1),low=pp>=0&&open&&pp<T[0]*.94?`<p class="pw">The plan ends at ${Math.round(pp)} g protein, ${Math.round(T[0]-pp)} g short</p>`:pp>=0&&!open&&pp<T[0]*.94?`<p class="pw">${Math.round(T[0]-pp)} g protein short, nothing left in the plan</p>`:'';
@@ -789,7 +789,7 @@ function bars4(ms,only){
       return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan?' class="two"':''}><u><s style="width:${W(mi[i])}%;background:${c}"></s><s style="width:${W(mi[i]+su[i])-W(mi[i])}%;background:${c};opacity:.5"></s></u>${plan?`<u><s style="width:${W(pn[i])}%;background:${hi?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b><em${c==='var(--bad)'?' class="b"':''}>${q}</em>${u?`<small class="sp${tk?' b':''}">+${u}</small>`:''}${plan&&p!==q?`<small class="${hi?'b':''}">${u?'→':' → '}${p}%</small>`:'%'}</b></div>`+((k%2||k===A.length-1)&&od>3&&(od-4>>1)===(k>>1)?srcHTML(4+A[od-4][2],S,A[od-4][1],UNIT[A[od-4][2]],A[od-4][0].replace(/^[MNPCIZSF]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('');
   // Calories always show. The macros too. The vitamins and minerals are a card that opens and closes; closed, it still says what is over a limit.
   $('bars').innerHTML=(df&&!df.est?`<div class="df"><b class="${df.v<0?'b':'ok'}">${defWord(df)}</b> burned ${num(df.out)}, ate ${num(df.n)}</div>`:'')+'<div class="g ma">'+mac.join('')+low+'</div>'+
-    card('n','','Nutrients',([SB&&sel<=today()?`${!SB.ids.length?'Supplements skipped':suppDone()===SB.ids.length?'All supplements taken':suppDone()+' of '+SB.ids.length+' supplements taken'}`:'',over.length?`<em class="ov">${sel>today()||sel===today()&&!shut(2)?'Will be over':'Over'}: ${esc(over.join(', '))}</em>`:''].join('')||'Vitamins and minerals'),`<div class="wkb"><span>${wk7?'Food only, a day on average':'Vitamins and minerals'}</span>${['Day','7 days'].map((n,i)=>`<button data-wk7="${i}" aria-pressed="${wk7===!!i}">${n}</button>`).join('')}</div>`+(wk7?avgHTML(od,at):'<div class="g mi">'+mic+'</div>')+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:'')+(wk7?'':suppHTML()),nutOpen())}
+    card('n','','Nutrients',([SN&&SB?.ids.length?takeLine(SN):SB&&sel<=today()?`${!SB.ids.length?'Supplements skipped':suppDone()===SB.ids.length?'All supplements taken':suppDone()+' of '+SB.ids.length+' supplements taken'}`:'',over.length?`<em class="ov">${sel>today()||sel===today()&&!shut(2)?'Will be over':'Over'}: ${esc(over.join(', '))}</em>`:''].join('')||'Vitamins and minerals'),`<div class="wkb"><span>${wk7?'Food only, a day on average':'Vitamins and minerals'}</span>${['Day','7 days'].map((n,i)=>`<button data-wk7="${i}" aria-pressed="${wk7===!!i}">${n}</button>`).join('')}</div>`+(wk7?avgHTML(od,at):'<div class="g mi">'+mic+'</div>')+(no?`<p>${num(no)} cal are not in the details: I don't know that food</p>`:'')+(wk7?'':suppHTML()),nutOpen())}
 // Redrawing the list keeps the place: the tapped food, or else the first one in view, stays where it was on the screen. Another day starts at the top.
 let placeDay='',placeTop=0,tapped='';
 $('plan').addEventListener('scroll',()=>{if(view==='plan')placeTop=$('plan').scrollTop},{passive:true});
@@ -822,18 +822,29 @@ let gapNo=0,gapKey='',gapSup=''; // gapSup: the day he chose supplements over th
 // Food ideas only when the day has this many calories left. With less, food would push him over, so the supplements on his list fill what they can.
 const GAPCAL=200;
 // The fewest tablets or capsules, of those not taken yet, that fill the gaps, and none that would pass a safe limit.
-function gapTake(F,open){
-  const v=[...F.n],su=[...F.su],got={};let a=F.ra+F.liver;
-  const L=(SB?SB.ids:[]).map(x=>{const p=pieces(x),n=p?p.n:1;return{x,n,k:p?taken(x):x in eaten(sel)?1:0,g:Array.from({length:17},(_,i)=>(+SU[x].n?.[i]||0)/n)}});
-  for(;;){let b=null;for(const y of L){if(y.k>=y.n)continue;
-      if(y.g.some((q,i)=>q>0&&!isLim(i)&&isOver(i,v[i]+q,su[i]+q,a+(i===5&&!SU[y.x].bc?q:0))))continue;
-      const w=open.reduce((t,z)=>t+(v[z.i]/z.t<.9?Math.min(z.t-v[z.i],y.g[z.i])/z.t:0),0);if(w>=.1&&(!b||w>b.w+1e-9))b={y,w}}
-    if(!b)break;const y=b.y;y.k++;got[y.x]=y.k;y.g.forEach((q,i)=>{v[i]+=q;su[i]+=q});if(!SU[y.x].bc)a+=y.g[5]}
-  return{v,l:Object.entries(got).map(([x,k])=>{const p=pieces(x),d=p?k-taken(x):1;return{x,k,t:p?d+(taken(x)?' more ':' ')+(d>1?p.u:p.u.slice(0,-1))+' '+p.name:PL.F[x]?.[0]||SU[x].t}})}}
+// Which supplements the day needs if he eats the plan: food only, eaten and still to come, against ENOUGH of each goal.
+// The fewest products, then the fewest pills, that bring up all that can be; nothing past a safe limit. One low vitamin gets its own pill, several get the multivitamin.
+const ENOUGH=.795; // shows as 80%
+function suppNeed(pn,lv=0){
+  const ok=(v,t)=>v/t>=ENOUGH,need=MIN.filter(([,t,i])=>!ok(pn[i],t)),e=eaten(sel),ids=SB?SB.ids:[];if(!need.length||!ids.length)return{need,l:[],left:need};
+  const base=Array(17).fill(0);for(const x in e)if(SU[x]&&!ids.includes(x))base.forEach((_,i)=>base[i]+=(+SU[x].n?.[i]||0)*part(x));
+  const L=ids.map(x=>{const p=pieces(x),n=p?p.n:1;return{x,p,n,k0:p?taken(x):x in e?1:0,g:base.map((_,i)=>(+SU[x].n?.[i]||0)/n),bc:SU[x].bc}});let best=null;
+  const go=(j,su,a,l)=>{if(j===L.length){const left=need.filter(([,t,i])=>!ok(pn[i]+su[i],t)),u=l.reduce((q,y)=>q+y[1],0),c=[left.length,l.length,u];
+      if(!best||c.some((v,k)=>v<best.c[k]&&c.slice(0,k).every((w,z)=>w===best.c[z])))best={c,l,left};return}
+    const y=L[j];for(let k=y.k0;k<=y.n;k++){const w=su.map((q,i)=>q+y.g[i]*k),b=a+(y.bc?0:y.g[5]*k);if(k>y.k0&&y.g.some((q,i)=>q>0&&!isLim(i)&&isOver(i,pn[i]+w[i],w[i],b)))break;go(j+1,w,b,k?[...l,[y,k]]:l)}};
+  go(0,base,lv,[]);
+  return{need,left:best.left,l:best.l.map(([y,k])=>({x:y.x,k,add:k-y.k0,g:y.g,done:k===y.k0,nm:y.p?y.p.name:String(PL.F[y.x]?.[0]||SU[y.x].t).replace(/^\d+ (tablets?|capsules?|softgels?) /i,''),p:y.p}))}}
+function gapTake(F){
+  const v=[...F.n],l=suppNeed(F.n.map((q,i)=>q-F.su[i]),F.liver).l.filter(x=>x.add);
+  for(const x of l)x.g.forEach((q,i)=>v[i]+=q*x.add);
+  return{v,l:l.map(x=>({x:x.x,k:x.k,t:x.p?x.add+(x.k>x.add?' more ':' ')+(x.add>1?x.p.u:x.p.u.slice(0,-1))+' '+x.nm:PL.F[x.x]?.[0]||SU[x.x].t}))}}
+// The line on the closed Nutrients card, so the morning tells what to take without waiting for the gap check.
+const takeLine=n=>{const c=t=>t.charAt(0).toUpperCase()+t.slice(1),w=x=>esc(x.p?x.k+' '+(x.k>1?x.p.u:x.p.u.slice(0,-1))+' '+x.nm:x.nm),a=n.l.filter(x=>!x.done),d=n.l.filter(x=>x.done);
+  return a.length?`<b class="tk0">Take ${a.map(w).join(' and ')}</b>`:n.l.length?`<span class="ok">${c(d.map(w).join(' and '))} taken ✓</span>`:n.need.length?'No supplement covers what is low':'No supplement needed '+(sel===today()?'today':'this day')};
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&!skp(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
   const F=dayFood(sel),e=eaten(sel),to=Object.keys(SU).filter(x=>!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')),n=F.n,food=F.n.map((q,i)=>q-F.su[i]);
-  const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t,q:n[i]/t})).filter(x=>x.p<.9).sort((a,b)=>a.q-b.q),open=short.filter(x=>x.q<.9),R={left,short,open,n,to:to.length,ideas:[],take:gapTake(F,open)};
+  const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t,q:n[i]/t})).filter(x=>x.p<ENOUGH).sort((a,b)=>a.q-b.q),open=short.filter(x=>x.q<ENOUGH),R={left,short,open,n,to:to.length,ideas:[],take:gapTake(F)};
   if(!open.length||left<GAPCAL||!window.nutrients)return R;
   // Within the day's carbs, and no food twice.
   const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|avocado|egg|mango|cantaloupe|clementine|apricot|pistachio|raspberr|strawberr).*$/,'$1'),had=new Set(allOthers(sel).map(o=>kind(String(o[0])))),carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
@@ -845,19 +856,19 @@ function gaps(){
 function gapCard(ms){
   if(!dinnerOver(ms))return'';const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
-  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food covered every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
+  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food gave at least 80% of every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
   const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.q+(I?I.a[x.i]/x.t:0),nm=x=>x.nm.charAt(0).toUpperCase()+x.nm.slice(1),
-    now=x=>{const u=Math.round(x.q*100)-Math.round(x.p*100);return pc(x.p)+(u>0?` <span class="ok">+ ${u}%</span>`:'')},cov=G.short.filter(x=>x.q>=.9),done=cov.length?`<p>${cov.map(x=>`${nm(x)} ${now(x)} <b class="ok">✓</b>`).join('<br>')}</p>`:'',
+    now=x=>{const u=Math.round(x.q*100)-Math.round(x.p*100);return pc(x.p)+(u>0?` <span class="ok">+ ${u}%</span>`:'')},cov=G.short.filter(x=>x.q>=ENOUGH),done=cov.length?`<p>${cov.map(x=>`${nm(x)} ${now(x)} <b class="ok">✓</b>`).join('<br>')}</p>`:'',
     key=G.short.some(x=>x.q-x.p>=.005)?'<p class="gk">Food <span class="ok">+ supplements</span></p>':'';
   if(!G.open.length)return card('g','','Gap check',lf+' · covered with supplements',key+done+'<p>Your supplements filled what food left short. No need to eat more.</p>',mealOpen('g'));
   const K=G.take,useS=!I||gapSup===sel&&K.l.length;
-  if(useS){const up=G.open.filter(x=>K.v[x.i]/x.t>=.9),no=G.open.filter(x=>K.v[x.i]/x.t<.9);
+  if(useS){const up=G.open.filter(x=>K.v[x.i]/x.t>=ENOUGH),no=G.open.filter(x=>K.v[x.i]/x.t<ENOUGH);
     return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),
       (K.l.length?`<ul>${K.l.map(x=>`<li><div>${esc(x.t)}</div><button class="go" data-gaptake="${x.x}" data-k="${x.k}" aria-label="Take ${esc(x.t)}">Take</button></li>`).join('')}</ul>`:'')+key+
       (up.length&&K.l.length?`<p>${up.map(x=>`${nm(x)} ${now(x)} → <b class="ok">${pc(K.v[x.i]/x.t)}</b>`).join('<br>')}</p>`:'')+done+
       (no.length?`<p>${K.l.length?'Your supplements do not cover ':'Only food covers '}${no.map(x=>x.nm+' ('+pc(K.v[x.i]/x.t)+')').join(', ')}. One low day is fine; the weekly report shows what keeps running low.</p>`:'')+
       (I?'<div class="mf"><button data-gapsup="0">Show food ideas</button></div>':''),mealOpen('g'))}
-  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul>${key}<p>${G.open.map(x=>`${nm(x)} ${now(x)} → <b class="${after(x)>=.9?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p>${done}<p>${num(I.c)} of the ${num(G.left)} cal you have left.</p><div class="mf">${G.ideas.length>1?'<button data-gapnext>Another idea</button>':''}${K.l.length?'<button data-gapsup="1">Use supplements</button>':''}</div>`:'';
+  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul>${key}<p>${G.open.map(x=>`${nm(x)} ${now(x)} → <b class="${after(x)>=ENOUGH?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p>${done}<p>${num(I.c)} of the ${num(G.left)} cal you have left.</p><div class="mf">${G.ideas.length>1?'<button data-gapnext>Another idea</button>':''}${K.l.length?'<button data-gapsup="1">Use supplements</button>':''}</div>`:'';
   return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),body,mealOpen('g'))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(allOthers(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
 function paintAct(){
