@@ -693,8 +693,13 @@ let bRun=0,ytReady=false,songAsked=0;const audio=new Audio();audio.loop=true;aud
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('workout',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function songSave(file){const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(file,'song');t.oncomplete=ok;t.onerror=()=>no(t.error)});S.songName=file.name;S.song=true;save();ytLoad()}
 function ytLoad(){if(!S.song)return;idb().then(db=>{const r=db.transaction('files').objectStore('files').get('song');r.onsuccess=()=>{if(r.result){if(audio.src)URL.revokeObjectURL(audio.src);audio.src=URL.createObjectURL(r.result);ytReady=true}}}).catch(()=>{})}
-function ytPlay(){if(!ytReady){toast('No recording loaded');return}try{audio.currentTime=0;const p=audio.play();if(p&&p.catch)p.catch(()=>toast('Could not play the recording'))}catch(e){}}
-function ytStop(){try{audio.pause();audio.currentTime=0}catch(e){}}
+// The song repeats until Done or Stop. loop does it; if a phone lets the recording end or stall at its end anyway, start it over.
+let songOn=false,songAt=-1,songStuck=0;
+const songAgain=()=>{if(!songOn)return;songStuck=0;try{audio.currentTime=0;const p=audio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+audio.addEventListener('ended',songAgain);
+setInterval(()=>{if(!songOn)return;if(audio.ended)return songAgain();if(audio.paused){songStuck=0;return}songStuck=audio.currentTime===songAt?songStuck+1:0;songAt=audio.currentTime;if(songStuck>=3)songAgain()},1000);
+function ytPlay(){if(!ytReady){toast('No recording loaded');return}songOn=true;try{audio.currentTime=0;const p=audio.play();if(p&&p.catch)p.catch(()=>toast('Could not play the recording'))}catch(e){}}
+function ytStop(){songOn=false;try{audio.pause();audio.currentTime=0}catch(e){}}
 function songDialog(){
   dlg(`<h3>Burpee song</h3><div class="mut" style="margin-bottom:10px">Pick your recording. From Voice Memos, first use Share → Save to Files.</div>
   <label class="big" style="margin-bottom:8px">Choose recording<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label>
