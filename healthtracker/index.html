@@ -289,7 +289,7 @@ const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.fl
   // One product per item, never two joined.
   // Two meals a day, whatever the hours: Meal 1, then Dinner.
   if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
-  const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
+  const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(o.d||d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
   // A food replaced from a date on, plan/main {swap: {old id: [new id, or a list of them, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
   const now=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to:[x]};
   const m1=pk(d.m).flatMap(now);
