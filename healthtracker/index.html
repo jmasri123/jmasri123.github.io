@@ -759,7 +759,7 @@ let SB=null;
 const whole=x=>x in eaten(sel)&&(!pieces(x)||taken(x)>=pieces(x).n),suppDone=()=>SB?SB.ids.filter(whole).length:0; // all of its tablets or capsules
 function suppHTML(){
   if(!SB)return'';const n=suppDone(),N=SB.ids.length,f=sel>today();
-  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${NOW?.sn&&N?`<p class="tkw">${takeLine(NOW.sn)}<br>${NOW.sn.need.length?'Food leaves low: '+NOW.sn.need.map(([m,t,i])=>nmOf(i)+' '+Math.round(NOW.fd[i]/t*100)+'%').join(', ')+(NOW.sn.left.length&&NOW.sn.left.length<=NOW.sn.need.length?'. Not covered within safe limits: '+NOW.sn.left.map(([m,t,i])=>nmOf(i)).join(', '):''):'Food gives at least 80% of everything'}${NOW.un.length?`<br>Not checked in Meal 1: ${esc(NOW.un.join(', '))}. Counted here as eaten; skip what you did not have.`:''}${NOW.sn.l.some(x=>!x.done&&!/bedtime/i.test(x.nm))&&!shut(2)?'<br>Take it with the food, not before: the fat in dinner helps you absorb it. Right after works too.':''}</p>`:''}${SB.html}</div>`}
+  return`<div class="sup${n===N?' off':''}"><div class="sph"><b>Supplements</b><span>${!N?'Skipped':f?N+' to take':n===N?'All taken':n+' of '+N+' taken'}</span>${N?'':'<!--'}<button class="ck" data-sup data-ids="${SB.ids.join(' ')}" aria-label="Took all supplements"${f?' disabled':''}><i></i></button>${N?'':'-->'}</div>${NOW?.sn&&N?`<p class="tkw">${takeLine(NOW.sn)}<br>${NOW.sn.need.length?(NOW.sn.W.big?'Your day changed. ':'')+'Food leaves low: '+NOW.sn.need.map(([m,t,i])=>nmOf(i)+' '+Math.round(NOW.fd[i]/t*100)+'%').join(', ')+(NOW.sn.l.length&&NOW.sn.left.length?'. Better from food than a pill: '+NOW.sn.left.map(([m,t,i])=>nmOf(i)).join(', '):'')+'. Other low bars even out over the week.':'Your food covers what you need over the week; low bars today even out.'}${NOW.un.length?`<br>Not checked in Meal 1: ${esc(NOW.un.join(', '))}. Counted here as eaten; skip what you did not have.`:''}${NOW.sn.l.some(x=>!x.done&&!/bedtime/i.test(x.nm))&&!shut(2)?'<br>Take it with the food, not before: the fat in dinner helps you absorb it. Right after works too.':''}</p>`:''}${SB.html}</div>`}
 const idsOf=b=>b.dataset.ids.split(' ').filter(Boolean),adsOf=b=>(b.dataset.ads||'').split(' ').filter(Boolean).map(Number),ckKey=b=>b.dataset.ids+'|'+(b.dataset.ads||'');
 function paintCk(){const e=eaten(sel),R=allOthers(sel);for(const b of $('plan').querySelectorAll('.ck'))b.setAttribute('aria-pressed',b.dataset.un?taken(b.dataset.ids)>=+b.dataset.un:idsOf(b).every('sup'in b.dataset?whole:x=>x in e)&&adsOf(b).every(i=>R[i]&&!R[i][9]));capWarn();
   // Green row: take it today. Gray: the food covers it, no need, but it can still be checked.
@@ -857,17 +857,33 @@ let gapNo=0,gapKey='',gapSup=''; // gapSup: the day he chose supplements over th
 const GAPCAL=200;
 // The fewest tablets or capsules, of those not taken yet, that fill the gaps, and none that would pass a safe limit.
 // Which supplements the day needs if he eats the plan: food only, eaten and still to come, against ENOUGH of each goal.
-// The fewest products, then the fewest pills, that bring up all that can be; nothing past a safe limit. One low vitamin gets its own pill, several get the multivitamin.
+// The fewest pills, then the fewest products, that bring up all that can be; nothing past a safe limit. A pill that gives under 10% of a goal does not count for it.
 const ENOUGH=.795; // shows as 80%
+// Food first, and one answer a day. A supplement is only for what the plan's food leaves short over two weeks and leaves short that day too, so it is known in the morning.
+// It changes only when the day changes a lot: a meal mostly missed, or BIG calories or more from outside the plan. Then what fell under half of its goal counts as well, and for that one day ONEDAY of a goal is enough, so one capsule usually does it.
+const BIG=400,HOLE=.5,ONEDAY=.4;
+const foodN=x=>{const m=D['macro/main']?.m||{},l=D['macro/main']?.n?.[x],n=nut(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n;return Array.from({length:17},(_,i)=>+(l?.[i]??n?.[i])||0)};
+const planN=k=>mealsOf(k).flatMap(m=>m[1]).filter(x=>!SU[x]&&PL.F[x]).reduce((a,x)=>{const n=foodN(x);return a.map((q,i)=>q+n[i])},Array(17).fill(0));
+let wkC={};
+function planAvg(k){
+  const a=add(k,-((dt(k).getDay()+6)%7)),key=a+JSON.stringify([PL.F,PL.week,PL.swap,PL.once,D['macro/main']])+gyms().length+today();if(wkC.key===key)return wkC.v;
+  const v=Array(17).fill(0);for(let i=0;i<14;i++)planN(add(a,i)).forEach((q,j)=>v[j]+=q/14);wkC={key,v};return v}
+function bigChange(k){
+  if(others(k).reduce((a,o)=>a+(+o[1]||0),0)>=BIG)return true;const ms=mealsOf(k),e=eaten(k);
+  return ms.some(([,z],j)=>{const f=z.filter(x=>!SU[x]&&cal0(x)),all=f.reduce((a,x)=>a+cal0(x),0),got=f.reduce((a,x)=>a+(+e[x]||0),0)+mealRows(k,mealNo(ms,j)).reduce((a,[o])=>a+(+o[1]||0),0);return all>0&&got<all/2&&(shut(mealNo(ms,j),k)||f.every(x=>skp(x)))})}
+function dayNeed(pn){
+  const av=planAvg(sel),pl=planN(sel),low=MIN.filter(([,t,i])=>av[i]/t<ENOUGH&&pl[i]/t<ENOUGH),big=bigChange(sel);
+  if(!big)return{l:low,big,tgt:ENOUGH,av};
+  return{l:MIN.filter(q=>pn[q[2]]/q[1]<(av[q[2]]/q[1]<ENOUGH?ENOUGH:HOLE)&&(low.includes(q)||pl[q[2]]/q[1]>=HOLE)),big,tgt:ONEDAY,av}}
 function suppNeed(pn,lv=0){
-  const ok=(v,t)=>v/t>=ENOUGH,need=MIN.filter(([,t,i])=>!ok(pn[i],t)),e=eaten(sel),ids=SB?SB.ids:[];if(!need.length||!ids.length)return{need,l:[],left:need};
+  const W=dayNeed(pn),ok=(v,t)=>v/t>=W.tgt,need=W.l,e=eaten(sel),ids=SB?SB.ids:[];if(!need.length||!ids.length)return{need,W,l:[],left:need};
   const base=Array(17).fill(0);for(const x in e)if(SU[x]&&!ids.includes(x))base.forEach((_,i)=>base[i]+=(+SU[x].n?.[i]||0)*part(x));
-  const L=ids.map(x=>{const p=pieces(x),n=p?p.n:1;return{x,p,n,k0:p?taken(x):x in e?1:0,g:base.map((_,i)=>(+SU[x].n?.[i]||0)/n),bc:SU[x].bc}});let best=null;
-  const go=(j,su,a,l)=>{if(j===L.length){const left=need.filter(([,t,i])=>!ok(pn[i]+su[i],t)),u=l.reduce((q,y)=>q+y[1],0),c=[left.length,l.length,u];
+  const L=ids.map(x=>{const p=pieces(x),n=p?p.n:1;return{x,p,n,k0:p?taken(x):x in e?1:0,g:base.map((_,i)=>(+SU[x].n?.[i]||0)/n),h:base.map((_,i)=>{const q=(+SU[x].n?.[i]||0)/n,t=MIN.find(z=>z[2]===i);return t&&q/t[1]<.1?0:q}),bc:SU[x].bc}});let best=null;
+  const go=(j,su,a,l)=>{if(j===L.length){const hp=l.reduce((q,[y,k])=>q.map((v,i)=>v+y.h[i]*k),base),left=need.filter(([,t,i])=>!ok(pn[i]+hp[i],t)),u=l.reduce((q,y)=>q+y[1],0),c=[left.length,u,l.length];
       if(!best||c.some((v,k)=>v<best.c[k]&&c.slice(0,k).every((w,z)=>w===best.c[z])))best={c,l,left};return}
     const y=L[j];for(let k=y.k0;k<=y.n;k++){const w=su.map((q,i)=>q+y.g[i]*k),b=a+(y.bc?0:y.g[5]*k);if(k>y.k0&&y.g.some((q,i)=>q>0&&!isLim(i)&&isOver(i,pn[i]+w[i],w[i],b)))break;go(j+1,w,b,k?[...l,[y,k]]:l)}};
   go(0,base,lv,[]);
-  return{need,left:best.left,l:best.l.map(([y,k])=>({x:y.x,k,add:k-y.k0,g:y.g,done:k===y.k0,nm:y.p?y.p.name:String(PL.F[y.x]?.[0]||SU[y.x].t).replace(/^\d+ (tablets?|capsules?|softgels?) /i,''),p:y.p}))}}
+  return{need,W,left:best.left,l:best.l.map(([y,k])=>({x:y.x,k,add:k-y.k0,g:y.g,done:k===y.k0,nm:y.p?y.p.name:String(PL.F[y.x]?.[0]||SU[y.x].t).replace(/^\d+ (tablets?|capsules?|softgels?) /i,''),p:y.p}))}}
 function gapTake(F){
   const v=[...F.n],l=suppNeed(F.n.map((q,i)=>q-F.su[i]),F.liver).l.filter(x=>x.add);
   for(const x of l)x.g.forEach((q,i)=>v[i]+=q*x.add);
@@ -880,7 +896,7 @@ const takeLine=n=>{const c=t=>t.charAt(0).toUpperCase()+t.slice(1),w=x=>{const m
 const dinnerOver=ms=>{const e=eaten(sel),d=ms[ms.length-1][1].filter(x=>!SU[x]&&cal0(x)&&!skp(x)&&dinnerCuts()[x]?.[0]!==0),n=d.filter(x=>x in e).length;return sel===today()&&(shut(2)||d.length>0&&n===d.length||n>0&&new Date().getHours()>=20)};
 function gaps(){
   const F=dayFood(sel),e=eaten(sel),to=Object.keys(SU).filter(x=>!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')),n=F.n,food=F.n.map((q,i)=>q-F.su[i]);
-  const left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=MIN.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t,q:n[i]/t})).filter(x=>x.p<ENOUGH).sort((a,b)=>a.q-b.q),open=short.filter(x=>x.q<ENOUGH),R={left,short,open,n,to:to.length,ideas:[],take:gapTake(F)};
+  const W=dayNeed(food),left=Math.floor(F.plan-F.cal-to.reduce((t,x)=>t+full(x),0)),short=W.l.map(([nm,t,i])=>({nm:nm.toLowerCase().replace(/ (.*)/,q=>q.toUpperCase()),t,i,p:food[i]/t,q:n[i]/t})).filter(x=>x.p<ENOUGH).sort((a,b)=>a.q-b.q),open=short.filter(x=>x.q<W.tgt),R={left,short,open,n,to:to.length,ideas:[],take:gapTake(F),W};
   if(!open.length||left<GAPCAL||!window.nutrients)return R;
   // Within the day's carbs, and no food twice.
   const kind=t=>foodKey(t).replace(/^.*(almond|yogurt|banana|kiwi|pumpkin|sunflower|avocado|egg|mango|cantaloupe|clementine|apricot|pistachio|raspberr|strawberr).*$/,'$1'),had=new Set(allOthers(sel).map(o=>kind(String(o[0])))),carbs=Math.max(15,(D['macro/main']?.t?.c||200)-F.m[1]);
@@ -892,19 +908,19 @@ function gaps(){
 function gapCard(ms){
   if(!dinnerOver(ms))return'';if(openMeal1(ms).length)return card('g','','Gap check','Finish Meal 1 first',`<p>Not checked in Meal 1: ${openMeal1(ms).map(x=>esc(PL.F[x][0])).join(', ')}. Check what you ate, then tap Done with Meal 1.</p>`,mealOpen('g'));const G=gaps(),pc=x=>Math.round(x*100)+'%',names=l=>l.map(x=>x.nm).join(', '),k=sel+JSON.stringify(D['eaten/'+sel]);if(gapKey!==k){gapKey=k;gapNo=0}
   const lf=G.left>=25?num(G.left)+' cal left':G.left<=-25?num(-G.left)+' cal over':'on your calories';
-  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Your food gave at least 80% of every vitamin and mineral today. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
+  if(!G.short.length)return card('g','','Gap check',lf+' · no gaps','<p>Nothing to fix. What is low today evens out over the week. '+(G.left>=25?'No need to eat the rest.':'')+'</p>',mealOpen('g'));
   const I=G.ideas[gapNo%(G.ideas.length||1)],after=x=>x.q+(I?I.a[x.i]/x.t:0),nm=x=>x.nm.charAt(0).toUpperCase()+x.nm.slice(1),
-    now=x=>{const u=Math.round(x.q*100)-Math.round(x.p*100);return pc(x.p)+(u>0?` <span class="ok">+ ${u}%</span>`:'')},cov=G.short.filter(x=>x.q>=ENOUGH),done=cov.length?`<p>${cov.map(x=>`${nm(x)} ${now(x)} <b class="ok">✓</b>`).join('<br>')}</p>`:'',
+    now=x=>{const u=Math.round(x.q*100)-Math.round(x.p*100);return pc(x.p)+(u>0?` <span class="ok">+ ${u}%</span>`:'')},cov=G.short.filter(x=>x.q>=G.W.tgt),done=cov.length?`<p>${cov.map(x=>`${nm(x)} ${now(x)} <b class="ok">✓</b>`).join('<br>')}</p>`:'',
     key=G.short.some(x=>x.q-x.p>=.005)?'<p class="gk">Food <span class="ok">+ supplements</span></p>':'';
   if(!G.open.length)return card('g','','Gap check',lf+' · covered with supplements',key+done+'<p>Your supplements filled what food left short. No need to eat more.</p>',mealOpen('g'));
   const K=G.take,useS=!I||gapSup===sel&&K.l.length;
-  if(useS){const up=G.open.filter(x=>K.v[x.i]/x.t>=ENOUGH),no=G.open.filter(x=>K.v[x.i]/x.t<ENOUGH);
+  if(useS){const up=G.open.filter(x=>K.v[x.i]/x.t>=G.W.tgt),no=G.open.filter(x=>K.v[x.i]/x.t<G.W.tgt);
     return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),
       (K.l.length?`<ul>${K.l.map(x=>`<li><div>${esc(x.t)}</div><button class="go" data-gaptake="${x.x}" data-k="${x.k}" aria-label="Take ${esc(x.t)}">Take</button></li>`).join('')}</ul>`:'')+key+
       (up.length&&K.l.length?`<p>${up.map(x=>`${nm(x)} ${now(x)} → <b class="ok">${pc(K.v[x.i]/x.t)}</b>`).join('<br>')}</p>`:'')+done+
       (no.length?`<p>${K.l.length?'Your supplements do not cover ':'Only food covers '}${no.map(x=>x.nm+' ('+pc(K.v[x.i]/x.t)+')').join(', ')}. One low day is fine; the weekly report shows what keeps running low.</p>`:'')+
       (I?'<div class="mf"><button data-gapsup="0">Show food ideas</button></div>':''),mealOpen('g'))}
-  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul>${key}<p>${G.open.map(x=>`${nm(x)} ${now(x)} → <b class="${after(x)>=ENOUGH?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p>${done}<p>${num(I.c)} of the ${num(G.left)} cal you have left.</p><div class="mf">${G.ideas.length>1?'<button data-gapnext>Another idea</button>':''}${K.l.length?'<button data-gapsup="1">Use supplements</button>':''}</div>`:'';
+  const body=I?`<ul>${I.l.map((x,i)=>`<li><div>${esc(x.t)}</div><b>${num(x.c)}</b><button class="go" data-gap="${i}" aria-label="Add ${esc(x.t)} to dinner">Add</button></li>`).join('')}</ul>${key}<p>${G.open.map(x=>`${nm(x)} ${now(x)} → <b class="${after(x)>=G.W.tgt?'ok':'b'}">${pc(after(x))}</b>`).join('<br>')}</p>${done}<p>${num(I.c)} of the ${num(G.left)} cal you have left.</p><div class="mf">${G.ideas.length>1?'<button data-gapnext>Another idea</button>':''}${K.l.length?'<button data-gapsup="1">Use supplements</button>':''}</div>`:'';
   return card('g','','Gap check',lf+' · low in '+(G.open.length>4?names(G.open.slice(0,3))+' and '+(G.open.length-3)+' more':names(G.open)),body,mealOpen('g'))}
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(allOthers(sel).concat([addedRow(x.t,x.c,x.m,null,0,2)]),false,'Added to Dinner.')}
 function paintAct(){
