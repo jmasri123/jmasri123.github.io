@@ -140,7 +140,8 @@ body.store #sv{display:block}body.store #home{display:none}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:13px 12px;margin-bottom:6px;font-size:19px}
 .row:before{content:"";flex:none;width:22px;height:22px;border-radius:99px;border:2px solid var(--bd)}
 .row small{margin-left:auto;font-size:13px;color:var(--mut)}
-.rem{display:flex;align-items:center;gap:10px;background:#fde9c8;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600}.rem span{flex:1}.rem button{background:var(--ac);color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}@media (prefers-color-scheme:dark){.rem{background:#3d2c10;border-color:#7a5a20}}
+@keyframes remflash{0%,100%{background:#fde9c8;border-color:#f0c27a;box-shadow:0 0 0 0 rgba(229,72,77,0)}50%{background:#ffb02e;border-color:#e5484d;box-shadow:0 0 0 5px rgba(229,72,77,.55)}}
+.rem{animation:remflash .9s ease-in-out infinite;color:#1d1b16;display:flex;align-items:center;gap:10px;background:#fde9c8;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600}.rem span{flex:1}.rem button{background:var(--ac);color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}@media (prefers-color-scheme:dark){.rem{background:#3d2c10;border-color:#7a5a20}}
 .remadd{display:block;margin:22px auto 0;color:var(--mut);font-size:14px;text-decoration:underline}
 .sub{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
 /* sheet */
@@ -175,7 +176,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261227175522'; // bumped on every publish
+const VER='20261230152135'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
