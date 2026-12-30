@@ -99,7 +99,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #er{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}#er button{height:60px;border-radius:12px;background:var(--key);font-size:28px;font-weight:600}
 #ei{width:100%;height:60px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:30px;font-weight:800;text-align:center}
 #eu{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px}#eu button{min-height:44px;padding:0 13px;border-radius:10px;font-size:16px;color:var(--mute)}#eu button[aria-pressed=true]:not(:only-child){background:var(--key);color:var(--ink);font-weight:700}
-#ed .nt{font-size:14px;margin:8px 0 0}#uk{display:block;width:100%;height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding:0 12px;margin-bottom:12px}#sg p.un{margin:12px 6px 4px;font-size:14px;color:var(--mute)}#sg .us{color:var(--link,#1c46c9);color:light-dark(#1c46c9,#8fb0ff);font-weight:600}#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
+#et{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;background:var(--key);border-radius:12px}#et button{height:42px;border-radius:9px;font-size:17px;color:var(--mute)}#et button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}#eu [hidden]{display:none}#ed .nt{font-size:14px;margin:8px 0 0}#uk{display:block;width:100%;height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding:0 12px;margin-bottom:12px}#sg p.un{margin:12px 6px 4px;font-size:14px;color:var(--mute)}#sg .us{color:var(--link,#1c46c9);color:light-dark(#1c46c9,#8fb0ff);font-weight:600}#ed .es+.es{margin-top:8px}#ed .es{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-weight:700;font-size:18px}#ed .es:disabled{opacity:.4}#ed .mv{background:var(--key);color:var(--ink);height:46px;font-size:16.5px}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.more>:first-child{color:var(--good)}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
@@ -232,7 +232,8 @@ let PL=NOP,SU={},AFTER=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p
       const z={...d,i:{...d.i},q:{...d.q},ts:{...d.ts}},c=+SU[x].c||0,t=T.map(y=>z.ts[y]).filter(Boolean).pop();for(const g of['i','q','ts'])for(const y of P)delete z[g][y];
       if(T.length&&!(x in z.i)){z.i[x]=Math.round(c*T.length/2);if(T.length<2)z.q[x]=.5;if(t)z.ts[x]=t}if(!Object.keys(z.q).length)delete z.q;if(!Object.keys(z.ts).length)delete z.ts;D[k]=z}}};
 usePlan();
-const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Food texts keep RAW, COOKED or DRY before the name; on the screen it follows in brackets: 270 g chicken breast (raw).
+const brk=v=>String(v).replace(/\b(RAW|COOKED|DRY) ([^,;(<]*[^,;(<\s])(?: \(half portion\))?/g,(z,a,b)=>b+' ('+a.toLowerCase()+(/half portion/.test(z)?', half portion':'')+')'),esc=v=>brk(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify((()=>{let g=null;try{g=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}return g?{...D,'workout/main':{...g,cur:null}}:D})())),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>{usePlan();delete document.getElementById('plan').dataset.k;subs.forEach(f=>f())};
 const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
@@ -452,7 +453,7 @@ function suggest(){
     picks=[...myFoods(),...before()].filter(x=>hit(x.t));picks.forEach(x=>have.add(foodKey(x.t)));
     if(window.estimate){const db=new Set();for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=12)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const t=HANDFUL[f.n]||(/berr(y|ies)$/.test(f.n)?'100 g '+f.n.replace(/y$/,'ies'):f.n),e=estimate(t)[0];if(e&&e.c!==null)picks.push({t,c:e.c,m:e.m})}}}
   else if(!raw.trim()&&!od.length&&!buf)picks=[...myFoods(),...before()];
-  el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=x.t.charAt(0).toUpperCase()+x.t.slice(1);if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)});usdaList(el,raw)}
+  el.textContent='';picks.forEach((x,i)=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b');a.textContent=brk(x.t.charAt(0).toUpperCase()+x.t.slice(1));if(x.in){const q=document.createElement('small');q.textContent=' also in today\'s plan';a.append(q)}c.textContent=num(x.c);b.append(a,c);b.onclick=()=>pick1(i);el.append(b)});usdaList(el,raw)}
 // USDA FoodData Central: public domain, brands included. Only the words of a food search leave the phone, and only when he taps the search button.
 // The key is his own. It stays in this browser, outside the data that backups and reports carry.
 const UKEY='usda-key',ukey=()=>{try{return localStorage.getItem(UKEY)||''}catch(e){return''}};
@@ -548,7 +549,7 @@ const nq=v=>{const w=Math.floor(v+.001),f=v-w,k=Object.keys(HV).find(h=>Math.abs
 // Reads the amount at the start of a food's text. null: it has none, or several, and is changed as a share of the portion.
 function amount(t){
   if(/,| or |\+ ?\d/.test(t))return null;const m=t.match(/^(\d+(?:\.\d+)?)?([¼½¾⅓⅔])? ?(.*)/),v=(+m[1]||0)+(HV[m[2]]||0);if(!v||!m[3])return null;
-  const u=m[3].match(/^(g|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|softgels?|sticks?|pinch(?:es)?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule|softgel|pinch)/.test(u)?.5:1;
+  const u=m[3].match(/^(g|oz|cups?|cans?|scoops?|tbsp|tsp|tablets?|capsules?|softgels?|sticks?|pinch(?:es)?)\b/)?.[1],p=m[3].match(/\((\d+) g\)/),st=u==='g'?10:/^cup/.test(u)||(!u&&v<1)?.25:u&&!/^(tbsp|tablet|capsule|softgel|pinch)/.test(u)?.5:1;
   return{v,rest:m[3],units:[{u:u||m[3].replace(/^(a|an|of) /,''),v,st},...(p?[{u:'g',v:+p[1],st:5}]:[])]}}
 function scaled(t,f){
   if(Math.abs(f-1)<.001)return t;if(!f)return'Skip '+plainName(t);const a=amount(t);if(!a)return nq(f)+' × '+t;const v=a.v*f,g=a.units[0].u==='g';
@@ -559,18 +560,23 @@ function scaled(t,f){
 // Every way to enter one food's amount: its own unit, then grams, ounces, cups and spoons where the weight is known. v is the amount in the plan's portion.
 // Weight: macro/main {g: {id: grams}} from the labels, else the text's own "(26 g)", else the usual weights in foods.js.
 const unitMemo={};
+// The same food weighed the other way. y: cooked weight for 1 g raw or dry, from USDA's calories and protein per 100 g of each; cup: grams in a cup, cooked.
+const COOK=[[/chicken|turkey/i,.74],[/beef|broil|steak|lamb/i,.75],[/salmon|fish|cod|tilapia/i,.8],[/sweet potato/i,.82],[/lentil/i,3,198],[/buckwheat/i,3.7,168],[/\boats?\b/i,5.3,234]];
+const stateOf=t=>String(t).match(/\b(RAW|COOKED|DRY)\b/)?.[1]||'',cookOf=t=>stateOf(t)&&COOK.find(q=>q[0].test(t))||null,ub=u=>u.split('~')[0],us=(u,t)=>u.split('~')[1]||stateOf(t);
 function unitsOf(t,cal,own){
   const key=t+'|'+cal+'|'+own;if(unitMemo[key])return unitMemo[key];
   const a=amount(t),U=a?[a.units[0]]:[{u:'portion',v:1,st:.25}],mixed=/,|\+ ?\d/.test(t),e=mixed||!window.estimate?[]:estimate(t.replace(/ in .*/,'').replace(/ or .*/,'').replace(/\(.*?\)/g,''));
-  const z=e.length===1&&e[0].wt>0?e[0]:null,nu=U[0].u;let W=own||a?.units[1]?.v||(nu==='g'?a.v:0)||(z?(a||!cal||!z.raw?z.wt:z.wt*cal/z.raw):0);
+  const z=e.length===1&&e[0].wt>0?e[0]:null,nu=U[0].u;let W=own||a?.units[1]?.v||(nu==='g'?a.v:nu==='oz'?a.v*28.35:0)||(z?(a||!cal||!z.raw?z.wt:z.wt*cal/z.raw):0);
   if(W>=1&&!mixed){const vn={cup:1,cups:1,tbsp:16,tsp:48}[nu],D=vn?W/a.v*vn:z?.vol&&!/\bRAW\b|\bcans?\b|chicken|beef|broil|\bdate|egg|walnut|pecan|slice|pizza|bread/i.test(t)?z.vol:0,put=(u,v,st)=>{if(u!==nu&&!(u==='cup'&&nu==='cups'))U.push({u,v,st})};
     put('g',W,W>=100?10:W>=20?5:W>=5?1:.5);if(W>=25)put('oz',W/28.35,.5);
     if(D){if(W/D>=.2)put('cup',W/D,.25);if(W/D<.8)put('tbsp',W/D*16,1);if(W/D<.13)put('tsp',W/D*48,.25)}}
+  const ck=mixed?null:cookOf(t);if(ck&&W>=1){const st=stateOf(t),to=st==='COOKED'?(ck[1]>1?'DRY':'RAW'):'COOKED',w=to==='COOKED'?W*ck[1]:W/ck[1];
+    U.push({u:'g~'+to,v:w,st:w>=100?10:5});if(w>=25)U.push({u:'oz~'+to,v:w/28.35,st:.5});if(to==='COOKED'&&ck[2])U.push({u:'cup~'+to,v:w/ck[2],st:.25})}
   return unitMemo[key]=U}
 const bare=t=>t.replace(/^[\d¼½¾⅓⅔.]+ ?((g|cups?|cans?|scoops?|tbsp|tsp|pinch(es)?|slices?|pieces?|bowls?|glass(es)?|servings?|portions?)\b)? ?/,'').replace(/^of /,'').replace(/ ?\((\d+ g|half portion)\)/g,'').trim();
 // The food's text for a share f of its portion, in the unit it was entered in.
 function textIn(t,f,u,U){
-  const w=u&&U.find(x=>x.u===u);if(!w||w===U[0]||!f)return scaled(t,f);const v=w.v*f;
+  const w=u&&U.find(x=>x.u===u);if(!w||w===U[0]||!f)return scaled(t,f);const v=w.v*f;if(u.includes('~')){t=t.replace(/\b(RAW|COOKED|DRY)\b/,us(u,t));u=ub(u)}
   return(u==='g'?(v<10?Math.round(v*10)/10:Math.round(v)):u==='oz'?Math.round(v*10)/10:nq(v))+' '+(u==='cup'&&v>1.01?'cups':u)+' '+(/^[\d¼½¾⅓⅔]/.test(t)?bare(t):t.charAt(0).toLowerCase()+t.slice(1))}
 const ownG=x=>D['macro/main']?.g?.[x]||0,unitsFor=x=>x==='salad'?[{u:'portion',v:1,st:.25}]:unitsOf(PL.F[x][0],cal0(x),ownG(x));
 const cust=(x,k=sel)=>{const f=D['eaten/'+k]?.q?.[x];return f===undefined||!PL.F[x]?null:[Math.round(cal0(x)*f/5)*5,textIn(PL.F[x][0],f,D['eaten/'+k]?.qu?.[x],unitsFor(x)),f]},full=(x,k=sel)=>cust(x,k)?.[0]??cal0(x);
@@ -887,13 +893,16 @@ function plan(){
 let ed=null;
 function openEd(o){
   const U=o.st?[{u:'min',v:1,st:o.st}]:o.units,c=document.createElement('div');let k=Math.max(0,U.findIndex(x=>x.u===(o.u||(/berr(y|ies)\b/i.test(o.t)?'g':'')))),f=o.f;c.id='ed';
-  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div>${o.note?`<p class="nt">${esc(o.note)}</p>`:''}<div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(u.u)}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}${(o.move||[]).map(i=>`<button class="es mv" data-meal="${i}">Move to ${MEAL[i]}</button>`).join('')}<div id="eb"><button id="ex">Cancel</button>${o.skip||o.del?`<button id="es0">${o.del?'Remove':'Skip'}</button>`:''}${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
+  const ST=o.st?[]:[...new Set(U.map(x=>us(x.u,o.t)))].filter(Boolean).sort((a,b)=>(a==='COOKED')-(b==='COOKED'));
+  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change amount"><p id="en"></p><div id="er"><button data-d="-1" aria-label="Less">−</button><label><input id="ei" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount"></label><button data-d="1" aria-label="More">+</button></div>${o.note?`<p class="nt">${esc(o.note)}</p>`:''}${ST.length>1?`<div id="et">${ST.map(z=>`<button data-st="${z}">${z.charAt(0)+z.slice(1).toLowerCase()}</button>`).join('')}</div>`:''}<div id="eu">${U.map((u,i)=>`<button data-u="${i}">${esc(ub(u.u))}</button>`).join('')}</div>${o.meals?o.meals.map(i=>`<button class="es" data-meal="${i}">Add to ${MEAL[i]}</button>`).join(''):'<button class="es">Save</button>'}${(o.move||[]).map(i=>`<button class="es mv" data-meal="${i}">Move to ${MEAL[i]}</button>`).join('')}<div id="eb"><button id="ex">Cancel</button>${o.skip||o.del?`<button id="es0">${o.del?'Remove':'Skip'}</button>`:''}${o.reset?'<button id="ez">Back to plan</button>':''}</div></div>`;
   document.body.append(c);ed=c;const q=i=>c.querySelector(i),inp=q('#ei');
-  const show=t=>{const n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100))/(U[k].u==='g'&&U[k].v>=10?1:U[k].u==='oz'?10:100));c.querySelectorAll('[data-u]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));c.querySelectorAll('.es').forEach(b=>b.disabled=!(f>=0&&f<=(o.max||20)))};
+  const show=t=>{const b0=ub(U[k].u),p=b0==='g'&&U[k].v>=10?1:b0==='oz'?10:100,z=us(U[k].u,o.t),n=o.st?(f?Math.round(f)+' min sauna':'No sauna'):textIn(o.t,f,U[k].u,U);q('#en').innerHTML=`<b>${esc(n.charAt(0).toUpperCase()+n.slice(1))}</b>${o.c?' '+num(Math.round(o.c*f/5)*5)+' cal':''}`;if(!t)inp.value=String(Math.round(U[k].v*f*p)/p);
+    c.querySelectorAll('[data-u]').forEach((b,i)=>{b.setAttribute('aria-pressed',i===k);b.hidden=ST.length>1&&us(U[i].u,o.t)!==z});c.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===z));c.querySelectorAll('.es').forEach(b=>b.disabled=!(f>=0&&f<=(o.max||20)))};
   const close=()=>{c.remove();ed=null};
   inp.oninput=()=>{const v=parseFloat(inp.value.replace(',','.'));f=v>=0?v/U[k].v:NaN;if(f>=0)show(true);else c.querySelectorAll('.es').forEach(b=>b.disabled=true)};
   c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return close();if(!b)return;
     if(b.dataset.d){const u=U[k],v=(f>=0?f:0)*u.v,s=u.st,d=+b.dataset.d;f=Math.max(0,d>0?Math.floor(v/s+.001)*s+s:Math.ceil(v/s-.001)*s-s)/u.v;show()}
+    else if(b.dataset.st){const z=b.dataset.st,w=ub(U[k].u);if(us(U[k].u,o.t)!==z){const L=U.map((x,i)=>i).filter(i=>us(U[i].u,o.t)===z),g=L.find(i=>ub(U[i].u)===w)??L.find(i=>ub(U[i].u)==='g')??L[0];k=g;if(!(f>=0))f=1;show()}}
     else if(b.dataset.u){k=+b.dataset.u;if(!(f>=0))f=1;show()}
     else if(b.id==='ez'){close();o.reset()}else if(b.id==='es0'){close();(o.del||o.skip)()}else if(b.classList.contains('es')){close();o.save(f,k?U[k].u:null,+b.dataset.meal)}};
   show()}
@@ -908,7 +917,7 @@ function editFood(x){
   const c=cal0(x),v=cust(x)?.[2]??(c?(x in eaten(sel)?grow(x).find(p=>p[0]===eaten(sel)[x])?.[2]??eaten(sel)[x]/c:adjust()?.o[x]?.[2]??(adjust()?.o[x]?.[0]??c)/c):1);
   openEd({t:PL.F[x][0],c,f:v,units:unitsFor(x),u:D['eaten/'+sel]?.qu?.[x],save:put,skip:skp(x)?null:()=>put(0),reset:cust(x)?()=>put(null):null})}
 function editOther(i){const h=allOthers(sel),r=h[i];if(!r)return;
-  const U=unitsOf(String(r[0]),+r[1],PL.F[r[5]]?ownG(r[5])*r[6]:0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,move:[...(mealsOf(sel).length<2?[2]:[1,2]),3].filter(q=>q!==(mealsOf(sel).length<2&&rowMeal(r)!==3?2:rowMeal(r))),save:(f,u,to)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...[2,3,4].map(j=>z[j]==null?null:z[j]*f),z[5],z[6]==null?null:z[6]*f,to||z[7],z[8],z[9]]:z):h.filter((_,k)=>k!==i),false,f&&(to?'Moved to '+MEAL[to]+'.':'Changed.')),del:()=>setOther(h.filter((_,k)=>k!==i),false)})}
+  const U=unitsOf(String(r[0]),+r[1],PL.F[r[5]]&&stateOf(r[0])===stateOf(PL.F[r[5]][0])?ownG(r[5])*r[6]:0);openEd({t:String(r[0]),c:+r[1],f:1,units:U,move:[...(mealsOf(sel).length<2?[2]:[1,2]),3].filter(q=>q!==(mealsOf(sel).length<2&&rowMeal(r)!==3?2:rowMeal(r))),save:(f,u,to)=>setOther(f?h.map((z,k)=>k===i?[textIn(String(z[0]),f,u,U),z[1]*f,...[2,3,4].map(j=>z[j]==null?null:z[j]*f),z[5],z[6]==null?null:z[6]*f,to||z[7],z[8],z[9]]:z):h.filter((_,k)=>k!==i),false,f&&(to?'Moved to '+MEAL[to]+'.':'Changed.')),del:()=>setOther(h.filter((_,k)=>k!==i),false)})}
 {let tm=0,at=null,held=false;const stop=()=>{clearTimeout(tm);tm=0};
   for(const id of['plan','ol']){const el=$(id);
     el.addEventListener('pointerdown',e=>{stop();held=false;const li=e.target.closest(id==='plan'?'li[data-x],li[data-o]':'[data-i]');if(!li||e.button>0||e.target.closest('.x:not(li)'))return;at=[e.clientX,e.clientY];
