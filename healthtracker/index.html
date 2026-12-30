@@ -103,7 +103,7 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #eb{display:flex;justify-content:space-around;margin-top:6px}#eb button{height:46px;padding:0 12px;font-size:16px;color:light-dark(#1c46c9,#9db4ff)}
 #plan li.x{font-weight:800}#plan li.more>:first-child{color:var(--good)}#plan li.less>:first-child,#plan li.less summary{color:var(--bad)}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
-#plan summary{cursor:pointer;color:var(--good);text-decoration:underline;text-underline-offset:3px}
+#plan .ing{display:inline-block;margin:0 6px 6px 0;padding:7px 11px;min-height:36px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-weight:400;color:var(--ink);text-align:left}#plan .ing[aria-pressed=false]{color:var(--mute);background:var(--key)}#plan details p small{display:block;color:var(--mute);font-size:14px}#plan summary{cursor:pointer;color:var(--good);text-decoration:underline;text-underline-offset:3px}
 #plan details p{margin-top:6px}#plan details s{color:var(--bad);text-decoration-thickness:2px}#plan details p b{font-weight:700;color:var(--ink)}
 #plan h2{display:flex;justify-content:space-between;align-items:center}
 #plan li:has(.ck){display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}
@@ -367,12 +367,12 @@ function review(){
 // One day's food in numbers: calories, [protein, net carbs, fat], the 11 vitamins and minerals, and what came from supplements. Same sums as the bars.
 function dayFood(k){
   const was=sel;sel=k;
-  try{const X=D['macro/main'],m=X?.m||{},e=eaten(k),R={cal:sum(e),m:[0,0,0],n:Array(17).fill(0),su:Array(17).fill(0),liver:0,ra:0},NU=nut,am=(l,f)=>l?.forEach((v,i)=>R.m[i]+=(+v||0)*f),an=(g,f)=>R.n=R.n.map((q,i)=>q+(+g(i)||0)*f);
-    const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return i=>l?.[i]??n?.[i]};
+  try{const X=D['macro/main'],m=dayM(X?.m||{}),e=eaten(k),R={cal:sum(e),m:[0,0,0],n:Array(17).fill(0),su:Array(17).fill(0),liver:0,ra:0},NU=nut,am=(l,f)=>l?.forEach((v,i)=>R.m[i]+=(+v||0)*f),an=(g,f)=>R.n=R.n.map((q,i)=>q+(+g(i)||0)*f);
+    const vec=x=>{const n=NU(x==='salad'?saladTxt():PL.F[x][0],cal0(x),m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return i=>l?.[i]??n?.[i]};
     for(const x in e){if(x==='oth')continue;const f=part(x);am(m[x]||SU[x]?.m,f);if(SU[x]){an(i=>SU[x].n?.[i],f);if(!SU[x].bc)R.ra+=(+SU[x].n?.[5]||0)*f;R.su=R.su.map((q,i)=>q+(+SU[x].n?.[i]||0)*f)}else if(PL.F[x])an(vec(x),f)}
     if('salad'in e)R.n[10]-=cutNa(left0(k))*part('salad');
     for(const o of others(k)){const x=PL.F[o[5]]?null:NU(o[0],+o[1],false,o[4]);if(x)an(i=>x.n[i],1);else if(PL.F[o[5]])an(vec(o[5]),o[6]);am(o[2]!=null?o.slice(2,5):x?.m,1);if(/liver/i.test(o[0]))R.liver+=x?.n[5]||0}
-    R.plan=mealsOf(k).flatMap(x=>x[1]).reduce((t,x)=>t+cal0(x),0);return R}finally{sel=was}}
+    R.plan=mealsOf(k).flatMap(x=>x[1]).reduce((t,x)=>t+base0(x),0);return R}finally{sel=was}}
 // A week, Sunday to Saturday. Days with under 800 calories written down are fasts or not filled in, so averages leave them out.
 let wkEnd='';
 function weekOf(end){
@@ -523,12 +523,25 @@ function planned(){if(sel<today())return[];const ms=mealsOf(sel),e=eaten(sel),di
   return allOthers(sel).filter(q=>q[9]&&(rowMeal(q)===3||(ms.length<2||rowMeal(q)===2?!shut(2):!late)))}
 async function setOther(list,done,note){
   const o=list.map(r=>{const m=r[2]!=null,k=PL.F[r[5]];return[String(r[0]).slice(0,80),Math.round(+r[1]||0),...(m?r.slice(2,5).map(r1x):[null,null,null]),k?String(r[5]):null,k?Math.round(r[6]*1e4)/1e4:null,r[7]||null,r[9]?null:r[8]||null,r[9]?1:null]}),n={...eaten(sel)},E=o.filter(r=>!r[9]);E.length?n.oth=E.reduce((a,r)=>a+r[1],0):delete n.oth;
-  busy=true;try{const d=store.doc('eaten/'+sel),z={...D['eaten/'+sel],i:n};if(o.length)z.o=o;else delete z.o;Object.keys(n).length||z.q||z.cl||z.o?await d.set(z):await d.delete();
+  busy=true;try{const d=store.doc('eaten/'+sel),z={...D['eaten/'+sel],i:n};if(o.length)z.o=o;else delete z.o;Object.keys(n).length||z.q||z.cl||z.o||z.sx?await d.set(z):await d.delete();
     if(done){view='plan';mode='kg';od=[];os=-1;msg=note||'Food added.'}else msg=note||'Removed.';buf=null}catch(e){fail()}
   busy=false;draw()}
 // Food eaten beyond the plan before dinner makes today's dinner smaller by itself, so the day still ends on its calories.
 // Portions a food can shrink to: [calories, text]. The full portion comes first; [0, ''] leaves it out.
-const FR4=['','¼','½','¾'],cal0=x=>+PL.F[x]?.[1]||0;
+const FR4=['','¼','½','¾'],base0=x=>+PL.F[x]?.[1]||0,cal0=x=>x==='salad'?Math.max(5,base0(x)-saladLess().c):base0(x);
+// The salad is one line that opens into its ingredients. The ones left out that day, eaten/DATE {sx: names}, take their calories and nutrients with them.
+const ingMemo={},ingOf=t=>ingMemo[t]||(ingMemo[t]=(()=>{const k=bare(t).toLowerCase(),g=window.estimate?estimate(t.replace(/^.*\((\d+ g)\).*/,'$1 '+k)):[],c=g.reduce((a,y)=>a+(y.c||0),0);return{t,k,c:Math.round(c/5)*5,m:[0,1,2].map(i=>g.reduce((a,y)=>a+(+y.m?.[i]||0),0))}})());
+const saladAll=()=>PL.salad.replace(/\.\s*$/,'').split(',').map(y=>y.trim()).filter(Boolean).map(ingOf),saladOut=(k=sel)=>D['eaten/'+k]?.sx||[];
+const saladLess=()=>{const o=saladOut();if(!o.length)return{c:0,m:[0,0,0]};const l=saladAll().filter(q=>o.includes(q.k));return{c:l.reduce((a,q)=>a+q.c,0),m:[0,1,2].map(i=>l.reduce((a,q)=>a+q.m[i],0))}};
+const saladTxt=()=>{const o=saladOut();return o.length?saladAll().filter(q=>!o.includes(q.k)).map(q=>q.t).join(', ')||'lettuce':PL.salad};
+const dayM=m=>m.salad&&saladOut().length?{...m,salad:m.salad.map((v,i)=>Math.max(0,v-saladLess().m[i]))}:m;
+async function leaveOut(k){
+  const d={...D['eaten/'+sel]},on=saladOut().includes(k),f='salad'in(d.i||{})?part('salad'):null,cut=(d.s||[]).filter(x=>!String(x).startsWith(k+':')&&x!==k);tapped='salad';
+  // One the app had left out for sodium, in a salad already eaten: a tap says he had it.
+  if(!on&&(d.s||[]).length!==cut.length&&f!=null){if(cut.length)d.s=cut;else delete d.s}
+  else{const l=on?saladOut().filter(x=>x!==k):[...saladOut(),k];if(l.length)d.sx=l;else delete d.sx;if(cut.length)d.s=cut;else delete d.s}
+  if(f!=null){const c=Math.max(5,base0('salad')-(d.sx||[]).reduce((a,x)=>a+(saladAll().find(q=>q.k===x)?.c||0),0));d.i={...d.i,salad:Math.round(c*f/5)*5}}
+  d.i=d.i||{};msg='';undo=null;try{const z=store.doc('eaten/'+sel);Object.keys(d.i).length||d.q||d.cl||d.o||d.sx?await z.set(d):await z.delete()}catch(e){fail()}draw()}
 // A changed amount for one day: eaten/DATE {q: {id: share of the plan's portion}}. The app never changes a portion set by hand.
 const HV={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3};
 const nq=v=>{const w=Math.floor(v+.001),f=v-w,k=Object.keys(HV).find(h=>Math.abs(HV[h]-f)<.02);return k?(w||'')+k:String(Math.round(v*100)/100)};
@@ -565,8 +578,8 @@ const cust=(x,k=sel)=>{const f=D['eaten/'+k]?.q?.[x];return f===undefined||!PL.F
 const skp=x=>cust(x)?.[2]===0;
 function portions(x,main){
   if(cust(x))return[cust(x)];
-  const[t,c]=PL.F[x],out=[[c,t]],put=(f,q)=>out.push([Math.round(c*f/5)*5,q]);let q;
-  if(x==='salad'){const g=k=>{const p=PL.salad.split(',').find(y=>y.includes(k));return p&&window.nutrients?Math.round(estimate(p.replace(/.*\((\d+ g)\).*/,'$1 '+k)).reduce((a,y)=>a+(y.c||0),0)/5)*5:0},a=g('avocado'),o=g('olive oil');
+  const t=PL.F[x][0],c=cal0(x),out=[[c,t]],put=(f,q)=>out.push([Math.round(c*f/5)*5,q]);let q;
+  if(x==='salad'){const g=k=>{const p=saladTxt().split(',').find(y=>y.includes(k));return p&&window.nutrients?Math.round(estimate(p.replace(/.*\((\d+ g)\).*/,'$1 '+k)).reduce((a,y)=>a+(y.c||0),0)/5)*5:0},a=g('avocado'),o=g('olive oil');
     if(a)out.push([c-a,'Salad, no avocado']);if(a&&o)out.push([c-a-Math.round(o/10)*5,'Salad, no avocado, half the oil']);return out}
   if(q=t.match(/^(\d+) g (.*)/))for(const f of[.75,.5]){const g=Math.round(q[1]*f/10)*10;put(g/q[1],g+' g '+q[2])}
   else if(q=t.match(/^([¼½¾]) cup (?:\(.*?\) )?(.*)/)){const k=FR4.indexOf(q[1]);for(let n=k-1;n>0;n--)put(n/k,FR4[n]+' cup '+q[2]);if(k===1)put(.5,'2 tbsp '+q[2])}
@@ -595,7 +608,7 @@ function makeUpText(){
   const was=x=>{const u=amount(PL.F[x][0]).units[0];return nq(u.v)+' '+(u.v>1&&u.u==='can'?'cans':u.u)},why='You skipped '+esc(and(k.miss.map(([x,g])=>nm(x)+' ('+Math.round(g)+' g)')))+' in Meal 1',sh=k.short>=MINP?Math.round(k.short)+' g':'';
   return'<div><b>Protein make-up:</b> '+why+(k.l.length?', so dinner has '+esc(and(k.l.map(q=>q.p[1]+' instead of '+was(q.x))))+'.'+(sh?' You stay '+sh+' short.':''):'. Dinner has no room for more, so you stay '+sh+' short.')+'</div>'}
 function adjust(extra=0){
-  const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),B=ids.reduce((t,x)=>t+cal0(x),0),now=sum(e)+extra,Q=planned().reduce((t,q)=>t+(+q[1]||0),0);
+  const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),B=ids.reduce((t,x)=>t+base0(x),0),now=sum(e)+extra,Q=planned().reduce((t,q)=>t+(+q[1]||0),0);
   if(sel!==today()||ms.length<2||B<1000||!now&&!Q)return null; // short days, such as the evening after a fast, have no real budget
   const din=ms[ms.length-1][1].filter(x=>!SU[x]),late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e),left=shut(2)?[]:din.filter(x=>!(x in e));
   // Earlier foods still unchecked by 3 pm were not eaten.
@@ -610,7 +623,7 @@ function adjust(extra=0){
   for(const q of best.a)R.o[q.x]=q.p;R.end-=best.cut;return R}
 // Says that the food so far breaks the plan and what happened to dinner. extra: food typed but not saved yet.
 function warning(extra=0){
-  const pc=(v,B)=>Math.round((v/B-1)*100)+'% over',B0=mealsOf(sel).flatMap(m=>m[1]).reduce((t,x)=>t+cal0(x),0),n0=sum(eaten(sel))+extra;
+  const pc=(v,B)=>Math.round((v/B-1)*100)+'% over',B0=mealsOf(sel).flatMap(m=>m[1]).reduce((t,x)=>t+base0(x),0),n0=sum(eaten(sel))+extra;
   if(sel!==today())return sel>today()||B0<1000||n0<=B0*1.1?'':'<b>You ate too much this day.</b> '+num(n0)+' of '+num(B0)+' cal, '+pc(n0,B0)+'.';
   const d=adjust(extra);if(!d)return'';const e=eaten(sel),big=d.now>d.B*1.1,din=mealsOf(sel).slice(-1)[0][1].filter(x=>!SU[x]);
   // Smaller portions already eaten stay in the message; once nothing is left to eat it goes away.
@@ -624,13 +637,13 @@ function warning(extra=0){
 // Sodium: dinner absorbs what the day has already brought, so that it ends near 2,300 mg. The salad's salt goes first, then its kimchi and sauerkraut, by half or whole.
 // Only if that is not enough do other salty dinner foods get smaller, never the main protein. Portions set by hand stay.
 // eaten/DATE {s: ['kimchi:0.5']} keeps the share left out of a salad that was eaten.
-const SALTY=['salt','kimchi','sauerkraut'],saladPart=k=>PL.salad.split(',').find(y=>y.includes(k))?.trim().replace(/\.$/,''),naOf=k=>{const p=saladPart(k);return p&&window.nutrients?estimate(p).reduce((a,y)=>a+(y.n?.[10]||0),0):0};
+const SALTY=['salt','kimchi','sauerkraut'],saladPart=k=>PL.salad.split(',').find(y=>y.includes(k))?.trim().replace(/\.$/,''),naOf=k=>{const p=saladPart(k);return p&&window.nutrients&&!saladOut().some(x=>x.includes(k))?estimate(p).reduce((a,y)=>a+(y.n?.[10]||0),0):0};
 const left0=k=>(D['eaten/'+k]?.s||[]).map(x=>{const[n,f]=String(x).split(':');return[n,f===undefined?1:+f]}),cutNa=l=>l.reduce((a,[k,f])=>a+naOf(k)*f,0);
 // The salad's ingredients: what to leave out is struck through, and a smaller amount follows the struck one.
-const saladList=l=>PL.salad.replace(/\.\s*$/,'').split(',').map(y=>{const t=y.trim(),q=l.find(([k])=>t===saladPart(k));return q?`<s>${esc(t)}</s>${q[1]<1?' <b>'+esc(halfOf(q[0]))+'</b>':''}`:esc(t)}).join(', ')+'.';
+const saladList=l=>saladAll().map(z=>{const o=saladOut().includes(z.k),q=!o&&l.find(([k])=>z.t===saladPart(k)),off=o||q&&q[1]===1;return`<button class="ing" data-ing="${esc(z.k)}" aria-pressed="${!off}">${off?`<s>${esc(z.t)}</s>`:q?`<s>${esc(z.t)}</s> <b>${esc(halfOf(q[0]))}</b>`:esc(z.t)}</button>`}).join('')+'<small>Tap what you leave out</small>';
 const halfOf=k=>{const p=saladPart(k);return/^¼ cup /.test(p)?'2 tbsp '+p.slice(6):scaled(p,.5)},saladNote=l=>l.map(([k,f])=>', '+(f<1?'only '+halfOf(k):'no '+k)).join('');
 const drink=x=>SU[x]?.n?.[10]>=200;
-const naFood=x=>+(D['macro/main']?.n?.[x]?.[10]??window.nutrients?.(x==='salad'?PL.salad:PL.F[x][0],cal0(x))?.n?.[10])||0;
+const naFood=x=>+(D['macro/main']?.n?.[x]?.[10]??window.nutrients?.(x==='salad'?saladTxt():PL.F[x][0],cal0(x))?.n?.[10])||0;
 function sodium(){
   if(sel!==today()||PL===NOP)return null;const ms=mealsOf(sel),e=eaten(sel),ids=ms.flatMap(m=>m[1]),din=(ms[ms.length-1]?.[1]||[]).filter(x=>!SU[x]),o=adjust()?.o||{},late=shut(1)||new Date().getHours()>=15||din.some(x=>x in e);
   let t='salad'in e?-cutNa(left0(sel))*part('salad'):0;
@@ -739,11 +752,11 @@ function avgHTML(od,at){
     return`<div${at(k+4)}><span>${n.replace('Vitamin','Vit.').replace('Saturated','Sat.')}</span><i${plan&&A.n?' class="two"':''}>${A.n?`<u><s style="width:${W(a)}%;background:${bad(A)?'var(--bad)':'var(--good)'}"></s></u>`:''}${plan?`<u><s style="width:${W(p)}%;background:${bad(P)?'var(--bad)':'var(--plan)'}"></s></u>`:''}</i><b>${A.n?`<em${bad(A)?' class="b"':''}>${pc(a)}</em>`:''}${plan?`<small${bad(P)?' class="b"':''}>${A.n?' → ':''}${pc(p)}%</small>`:A.n?'%':''}</b></div>`+((k%2||k===L.length-1)&&j>=0&&(j>>1)===(k>>1)?srcHTML(4+L[j][2],{wk:1,ate:plan?P.S:A.S,to:[],no:[],more:!isLim(L[j][2])&&(plan?P:A).v[L[j][2]]/L[j][1]<.9&&RICH[L[j][2]]},L[j][1],UNIT[L[j][2]],L[j][0].replace(/^[MNPCIZSF]/,q=>q.toLowerCase()).replace(/^V/,'v')):'')}).join('')+'</div><p class="wk7">'+[A.n?`Green: eaten, ${A.n===1?'only 1 full day':A.n+' full days'} in the last 7`:'No full day eaten yet in the last 7',plan?`Pink: planned, ${short(sel)} to ${short(add(sel,6))}`:''].filter(Boolean).join('. ')+'.</p>'}
 function bars4(ms,only){
   const S={ate:[],to:[],no:[]},nm=x=>x==='salad'?'salad':bare(plainName(SU[x]?pieces(x)?.name||PL.F[x][0]:PL.F[x][0]).replace(/^(tsp|tbsp|scoops?|capsules?|tablets?|softgels?|sticks?|pinch(es)?|slices?|pieces?) (of )?/i,''));
-  const X=D['macro/main'],m=X?.m||{},ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
+  const X=D['macro/main'],m=dayM(X?.m||{}),ids=ms.flatMap(x=>x[1]),e=eaten(sel),all=ids.reduce((t,x)=>t+(+PL.F[x]?.[1]||0),0);
   const add=(a,b)=>a.map((v,i)=>v+(+b?.[i]||0)),pl=ids.reduce((a,x)=>add(a,m[x]),[0,0,0]);
   let v=Object.keys(e).filter(x=>x!=='oth').reduce((a,x)=>add(a,(m[x]||SU[x]?.m||[]).map(v=>v*part(x))),[0,0,0]),no=0;
   let mi=Array(17).fill(0),su=Array(17).fill(0),rest=Array(17).fill(0);const NU=nut,addN=(x,l,f=1)=>{if(x||l)mi=mi.map((q,i)=>q+(+(l?.[i]??x?.n[i])||0)*f)}; // l: amounts from the food's own label, macro/main {n: {id: [...]}}; null where the label is silent
-  const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
+  const vec=x=>{const n=NU(x==='salad'?saladTxt():PL.F[x][0],cal0(x),m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
   for(const x of Object.keys(e))if(SU[x]){su=su.map((q,i)=>q+(+SU[x].n?.[i]||0)*part(x));S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*part(x))),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*part(x))],1])}else if(x!=='oth'&&PL.F[x]){const n=vec(x),f=part(x);mi=mi.map((q,i)=>q+n[i]*f);S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
   // What is still to come if the plan is followed: foods not checked yet, in today's portions. Supplements and drinks like Liquid I.V. are left out of the forecast: he decides on them from what the food gives.
   if(sel>=today()){const din=ms[ms.length-1]?.[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
@@ -794,7 +807,7 @@ async function takeN(x,k){
   tapped=x;const n=pieces(x).n,c=taken(x)===k?k-1:k,d=D['eaten/'+sel]||{},i={...d.i},q={...d.q},ts={...d.ts};
   if(c){i[x]=Math.round(cal0(x)*c/n);c===n?delete q[x]:q[x]=Math.round(c/n*1e4)/1e4;if(sel===today()&&!ts[x])ts[x]=clock()}else{delete i[x];delete q[x];delete ts[x]}
   const z={...d,i,q,ts};if(!Object.keys(q).length)delete z.q;if(!Object.keys(ts).length)delete z.ts;msg='';undo=null;
-  try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl||z.o?await st.set(z):await st.delete()}catch(e){fail()}draw()}
+  try{const st=store.doc('eaten/'+sel);Object.keys(i).length||z.q||z.cl||z.o||z.sx?await st.set(z):await st.delete()}catch(e){fail()}draw()}
 // After dinner: which vitamins and minerals the day's food left short, and what could cover them within the calories that are left.
 // Gaps are found from food alone (p). A supplement that was taken then fills what it can (q = food + supplements): what reaches 90% is ticked, and the food ideas go for the rest.
 // The check comes once dinner is over, so only what is ready to eat: nothing to cook, and no vegetables to wash and prepare.
@@ -863,11 +876,11 @@ function plan(){
     $('plan').innerHTML='<div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+(fut?'':'<button id="todo" hidden></button>'+card('w','<button class="ad1" data-gym aria-label="Open workouts">+</button>','Workout','','<div id="act"><button id="wk"></button><ul class="lv">'+Object.keys(SU).filter(drink).map(x=>row(x)).join('')+'</ul><div id="sa"></div></div>',mealOpen('w')))+ms.map(([h,z,n],j)=>{const k=mealNo(ms,j),off=shut(k),a=off?z.filter(x=>x in ate):z.filter(x=>!(AD[x]&&!AD[x][0])),rows=mealRows(sel,k).filter(([x])=>!off||!x[9]),t=mealTime(sel,k,z),sk=k===2&&!fut?'<div id="pmk" class="warnbox tip" hidden></div><div id="skw" class="warnbox tip" hidden></div>':'',op=mealOpen(k,ms);
       // The meal's totals: today's portions and what was added; for a closed meal, what was eaten.
       const T=[0,0,0,0],put=(c,m,f)=>{T[0]+=c;m?.forEach((v,i)=>T[i+1]+=(+v||0)*f)};
-      for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,D['macro/main']?.m?.[x],c?v/c:cust(x)?.[2]??1)}
+      for(const x of a){const c=cal0(x),v=x in ate?+ate[x]:now(x)[0];put(v,dayM(D['macro/main']?.m||{})[x],c?v/c:cust(x)?.[2]??1)}
       for(const[x]of rows)put(+x[1]||0,x[2]!=null?x.slice(2,5):window.nutrients?.(x[0],+x[1])?.m,1);
       return`${sk}<section class="meal${off?' off':''}" data-m="${k}"><div class="hd">${fut?'':`<button class="ad1" data-add="${k}" aria-label="Add food to ${h}">+</button>`}<button class="mh" data-tog="${k}" aria-expanded="${op}"><span><b>${h}</b>${t||off?`<small class="tm">${[t&&hour12(t),off&&'closed'].filter(Boolean).join(', ')}</small>`:''}<small>${num(Math.round(T[0]))} cal${D['macro/main']?`, ${['protein','carbs','fat'].map((w,i)=>Math.round(T[i+1])+' g '+w).join(', ')}`:''}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div><div class="mb"${op?'':' hidden'}><ul>${a.map(x=>row(x,z.indexOf(x)<n)).join('')}${rows.map(adRow).join('')}</ul>${fut?'':`<div class="mf">${off?`<button data-open="${k}">Reopen ${h}</button>`:`${rows.length||a.some(x=>!skp(x))?`<button class="ck all" data-ids="${a.filter(x=>!skp(x)).join(' ')}" data-ads="${rows.map(q=>q[1]).join(' ')}"><i></i><span>Ate all</span></button>`:''}${rows.length||z.some(x=>x in ate||skp(x))?`<button data-close="${k}">Done with ${h}</button>`:''}`}</div>`}</div></section>`}).join('')+extra()+(()=>{const wide=x=>(SU[x].n||[]).filter(v=>+v>0).length>3,inMeal=new Set(ms.flatMap(m=>m[1])),l=Object.keys(SU).filter(x=>!drink(x)&&!inMeal.has(x)&&!AFTER.includes(x)).sort((a,b)=>wide(b)-wide(a)),none=!l.length||sel<(D['supp/main'].from||'');
       SB=none?null:{ids:l.filter(x=>!skp(x)),html:'<ul>'+l.map(x=>{const p=pieces(x);return p&&!skp(x)?unitRow(x,p):row(x)}).join('')+'</ul>'};return''})()+gapCard(ms);const sd=$('plan').querySelector('details');if(sd&&hold.open)sd.open=true}
-  bars4(ms);warnIn($('warn'),warning());warnIn($('pmk'),fut?'':makeUpText());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z){z.textContent=saladNote(o);z.closest('details').querySelector('p').innerHTML=saladList(o)}}paintSauna();review();paintLog();paintAct();
+  bars4(ms);warnIn($('warn'),warning());warnIn($('pmk'),fut?'':makeUpText());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z){z.textContent=saladOut().map(k=>', no '+k).join('')+saladNote(o.filter(([k])=>!saladOut().some(x=>x.includes(k))));z.closest('details').querySelector('p').innerHTML=saladList(o)}}paintSauna();review();paintLog();paintAct();
   paintCk();
   hold.back();return[wd?'':w.s,'']}
 // Press and hold a food to change its amount for that day.
@@ -889,7 +902,7 @@ async function setAmt(x,f,u){
   tapped=x;const d=D['eaten/'+sel]||{},q={...d.q},qu={...d.qu},i={...d.i};delete qu[x];if(f===null)delete q[x];else{q[x]=Math.round(f*1e4)/1e4;if(u)qu[x]=u}
     const ts={...d.ts};if(f===0||f===null&&d.q?.[x]===0){delete i[x];delete ts[x]}
     if(x in i)i[x]=f===null?cal0(x):Math.round(cal0(x)*f/5)*5;const n={...d,i,q,qu,ts};if(!Object.keys(ts).length)delete n.ts;if(!Object.keys(q).length)delete n.q;if(!Object.keys(qu).length)delete n.qu;msg='';undo=null;
-    try{const s=store.doc('eaten/'+sel);Object.keys(i).length||n.q||n.cl||n.o?await s.set(n):await s.delete()}catch(e){fail()}draw()}
+    try{const s=store.doc('eaten/'+sel);Object.keys(i).length||n.q||n.cl||n.o||n.sx?await s.set(n):await s.delete()}catch(e){fail()}draw()}
 function editFood(x){
   tapped=x;const put=(f,u)=>setAmt(x,f,u);
   const c=cal0(x),v=cust(x)?.[2]??(c?(x in eaten(sel)?grow(x).find(p=>p[0]===eaten(sel)[x])?.[2]??eaten(sel)[x]/c:adjust()?.o[x]?.[2]??(adjust()?.o[x]?.[0]??c)/c):1);
@@ -912,9 +925,9 @@ async function tick(b){
   for(const x of a)if(on)delete n[x];else if(part.includes(x))n[x]=cal0(x);else if(!(x in n))n[x]=AD[x]?AD[x][0]:full(x);
   const ts={...D['eaten/'+sel]?.ts};for(const x of a)if(on)delete ts[x];else if(sel===today()&&!ts[x])ts[x]=clock();
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);const z={...D['eaten/'+sel],i:n,ts};if(ad.length){z.o=R.map((q,i)=>{if(!ad.includes(i)||!!q[9]===on)return q;const w=[...q];while(w.length<10)w.push(null);w[8]=!on&&sel===today()?clock():null;w[9]=on?1:null;return w});const E=z.o.filter(q=>!q[9]);if(E.length)n.oth=E.reduce((t,q)=>t+(+q[1]||0),0);else delete n.oth}if(part.length&&!on){z.q={...z.q};for(const x of part)delete z.q[x];if(!Object.keys(z.q).length)delete z.q}if(!Object.keys(ts).length)delete z.ts;if(!('salad'in n))delete z.s;else if(a.includes('salad')&&!on&&!z.s&&sk.length)z.s=sk;
-    Object.keys(n).length||z.q||z.cl||z.o?await d.set(z):await d.delete()}catch(e){fail()}draw()}
+    Object.keys(n).length||z.q||z.cl||z.o||z.sx?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 async function closeMeal(i,on){mealTap[sel+i]=!on;const z={...D['eaten/'+sel]},c={...z.cl};z.i=z.i||{};if(on)c[i]=1;else delete c[i];Object.keys(c).length?z.cl=c:delete z.cl;msg='';undo=null;
-  try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl||z.o?await d.set(z):await d.delete()}catch(e){fail()}draw()}
+  try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl||z.o||z.sx?await d.set(z):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;document.body.dataset.when=view==='gym'||view==='res'||sel===today()?'now':sel<today()?'past':'next'; // header: green today, gray past, black ahead
   $('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
@@ -1075,6 +1088,7 @@ $('plan').addEventListener('click',e=>{if(e.target.closest('#wk,[data-gym]'))ret
   const gs=e.target.closest('[data-gapsup]');if(gs){gapSup=gs.dataset.gapsup==='1'?sel:'';mealTap[sel+'g']=true;delete $('plan').dataset.k;return draw()}
   if(e.target.closest('[data-gapnext]')){gapNo++;mealTap[sel+'g']=true;delete $('plan').dataset.k;return draw()}
   const c=e.target.closest('[data-close],[data-open]');if(c)return closeMeal(c.dataset.close||c.dataset.open,!!c.dataset.close);
+  const ig=e.target.closest('[data-ing]');if(ig)return leaveOut(ig.dataset.ing);
   const us=e.target.closest('[data-unskip]');if(us)return setAmt(us.dataset.unskip,null);
   const x=e.target.closest('[data-rm]');if(x)return setOther(allOthers(sel).filter((_,k)=>k!==+x.dataset.rm),false);
   const b=e.target.closest('.ck');if(b&&!b.disabled)b.dataset.un?takeN(b.dataset.ids,+b.dataset.un):tick(b)});
