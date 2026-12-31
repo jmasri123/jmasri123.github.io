@@ -233,7 +233,15 @@ let PL=NOP,SU={},AFTER=[];const usePlan=()=>{const p=D['plan/main'];PL=p&&p.F&&p
       if(T.length&&!(x in z.i)){z.i[x]=Math.round(c*T.length/2);if(T.length<2)z.q[x]=.5;if(t)z.ts[x]=t}if(!Object.keys(z.q).length)delete z.q;if(!Object.keys(z.ts).length)delete z.ts;D[k]=z}}};
 usePlan();
 // Food texts keep RAW, COOKED or DRY before the name; on the screen it follows in brackets: 270 g chicken breast (raw).
-const brk=v=>String(v).replace(/\b(RAW|COOKED|DRY) ([^,;(<]*[^,;(<\s])(?: \(half portion\))?/g,(z,a,b)=>b+' ('+a.toLowerCase()+(/half portion/.test(z)?', half portion':'')+')'),esc=v=>brk(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Cups and spoons always show their grams too: "¾ cup (170 g) cottage cheese". From the food's own label when the plan has it, else from the food list.
+let gramMemo={},gramFor=null;
+function grams(t){
+  const q=/^([\d¼½¾⅓⅔⅛. ]+)(cups?|tbsp|tsp) (?!\()(?!.*\(\d[\d.]* ?g\))([^,+]+)$/.exec(t);if(!q||typeof PL==='undefined'||!window.estimate)return t;
+  if(gramFor!==PL.F){gramMemo={};gramFor=PL.F}if(gramMemo[t])return gramMemo[t];
+  const st=stateOf(t),nm=bare(t),x=Object.keys(PL.F).find(i=>ownG(i)&&bare(PL.F[i][0])===nm&&unitsOf(PL.F[i][0],+PL.F[i][1],ownG(i)).some(u=>u.u.replace(/s$/,'')===q[2].replace(/s$/,''))),a=amount(t);
+  let w=0;if(a){if(x){const u=unitsOf(PL.F[x][0],+PL.F[x][1],ownG(x)).find(u=>u.u.replace(/s$/,'')===q[2].replace(/s$/,''));w=ownG(x)*a.v/u.v}else w=unitsOf(t,0,0).find(u=>u.u==='g')?.v||0}
+  return gramMemo[t]=w>=.4?q[1].trim()+' '+q[2]+' ('+(w<5?Math.round(w*2)/2:Math.round(w))+' g) '+q[3]:t}
+const brk=v=>grams(String(v)).replace(/\b(RAW|COOKED|DRY) ([^,;(<]*[^,;(<\s])(?: \(half portion\))?/g,(z,a,b)=>b+' ('+a.toLowerCase()+(/half portion/.test(z)?', half portion':'')+')'),esc=v=>brk(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(Array.from(new TextEncoder().encode(JSON.stringify((()=>{let g=null;try{g=JSON.parse(localStorage.getItem('workout.v1')||'null')}catch(e){}return g?{...D,'workout/main':{...g,cur:null}}:D})())),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>{usePlan();delete document.getElementById('plan').dataset.k;subs.forEach(f=>f())};
 const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
@@ -292,7 +300,7 @@ const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.fl
   const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(o.d||d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
   // A food replaced from a date on, plan/main {swap: {old id: [new id, or a list of them, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
   const now=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to.flatMap(y=>y===x?y:now(y)):[x]};
-  const m1=pk(d.m).flatMap(now);
+  const m1=pk(o.m||d.m).flatMap(now);
   return[['Meal 1',[...m1,...PL.D1.flatMap(now).filter(x=>!GONE(x)||x in ate)],m1.length],['Dinner',[...din,...(o.e||PL.D2)].flatMap(now),din.flatMap(now).length]]};
 // What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap.
 const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
@@ -833,7 +841,7 @@ const mealOpen=k=>!!mealTap[sel+k];
 // Workout and Supplements are cards too. Left of the title: + opens the workouts, the circle takes every supplement.
 const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
 // Share a meal: foods and amounts only. No calories, macros, date or supplements.
-const SHARE={},shareText=(h,ids,rows,name)=>{const up=t=>brk(t).replace(/^./,c=>c.toUpperCase()),l=ids.filter(x=>!skp(x)&&!SU[x]).map(x=>x==='salad'?'Salad: '+saladTxt().replace(/\.\s*$/,''):up(name(x))).concat(rows.map(([x])=>up(String(x[0]))));return l.length?'*'+h+'*\n'+l.map(t=>'• '+t).join('\n'):''};
+const SHARE={},shareText=(h,ids,rows,name)=>{const up=t=>brk(t).replace(/^./,c=>c.toUpperCase()),l=ids.filter(x=>!skp(x)&&!SU[x]).map(x=>x==='salad'?'Salad: '+saladTxt().replace(/\.\s*$/,'').split(', ').map(brk).join(', '):up(name(x))).concat(rows.map(([x])=>up(String(x[0]))));return l.length?'*'+h+'*\n'+l.map(t=>'• '+t).join('\n'):''};
 const shareBtn=(k,h,wide)=>SHARE[k]?`<button class="${wide?'':'sh'}" data-share="${k}" aria-label="Share ${h}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>${wide?'<span>Share</span>':''}</button>`:'';
 async function share(b){const t=SHARE[b.dataset.share];if(!t)return;
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}

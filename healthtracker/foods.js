@@ -15,7 +15,7 @@ salt,sea salt,table salt,kosher salt|0|1.2|230.4|.6
 arugula,rocket|25|20|20
 shallot|72|40
 garlic,garlic clove|149|3|136
-sauerkraut|19|70|240
+sauerkraut|19|70|142
 kimchi|15|75|150
 balsamic vinegar|88|16|255
 zucchini,courgette|17|120|124
