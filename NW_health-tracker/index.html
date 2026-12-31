@@ -132,8 +132,8 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .ck:disabled{opacity:1}.ck:disabled i{display:none}
 #plan .ml .mh{padding-left:14px}#plan .mh em{font-style:normal;font-size:17px;font-weight:700;color:var(--mute);margin-left:auto;padding:0 4px}#plan .mh i.ok{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:var(--good);vertical-align:-3px}#plan .mh i.ok::after,#plan .fr.on i::after{content:'';width:5px;height:10px;margin-top:-3px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #plan li:has(.fr){padding:0}#plan .fr{display:flex;width:100%;align-items:center;gap:10px;min-height:46px;padding:5px 0;text-align:left;font-size:17px;line-height:1.25}#plan .fr:disabled{opacity:1}#plan .fr span{flex:1}#plan .fr small{display:block;margin-top:2px;font-size:14px;color:var(--mute)}#plan .fr b{font-size:15px;font-weight:600;color:var(--mute)}#plan .fr i{display:none}#plan .fr.on i{display:grid;flex:none;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--good)}
-#plan .two{display:flex;gap:8px;padding:10px 0 4px}#plan .two button{flex:1;height:52px;border-radius:12px;font-size:18px;font-weight:800;background:var(--key)}#plan .two .eat{background:var(--good);color:var(--bg)}#plan .mn{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:46px;margin:4px 0;padding:0 12px;border-radius:10px;background:var(--key);font-size:16px;font-weight:700}#plan .mn svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}#plan .mn[aria-expanded=true] svg{transform:rotate(180deg)}#plan .og li{display:flex;gap:10px;min-height:38px;align-items:center;font-size:16px;color:var(--mute)}#plan .og span{flex:1}#plan .og b{font-size:15px;font-weight:600}
-#plan .lk{display:flex;justify-content:center;gap:22px}#plan .lk button{min-height:44px;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+#plan .two{display:flex;gap:8px;padding:10px 0 4px}#plan .two button{flex:1;height:52px;border-radius:12px;font-size:18px;font-weight:800;background:var(--key)}#plan .two .eat{background:var(--good);color:var(--bg)}#plan .mn{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:46px;margin:4px 0;padding:0 12px;border-radius:10px;background:var(--key);font-size:16px;font-weight:700}#plan .mn svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}#plan .mn[aria-expanded=true] svg{transform:rotate(180deg)}.seg{display:flex!important;gap:4px;margin:12px 0 6px;padding:4px;border:0!important;border-radius:12px;background:var(--key)}.seg button{flex:1;height:42px;border-radius:9px;font-size:16px;font-weight:700;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0003}#plan .og li{display:flex;gap:10px;min-height:38px;align-items:center;font-size:16px;color:var(--mute)}#plan .og span{flex:1}#plan .og b{font-size:15px;font-weight:600}
+#ol .lk{border:0}:is(#plan,#ol) .lk{display:flex;justify-content:center;gap:22px}:is(#plan,#ol) .lk button{min-height:44px;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 #ea{display:flex;gap:8px;margin-top:8px}#ea button{flex:1;height:50px;border-radius:12px;background:var(--key);font-size:17px;font-weight:700}
 body:not(.other) #odw,.other #pad,.other #read,.other nav button{display:none!important}#odw{flex:none;padding-block:8px;order:5}#od{width:100%;height:52px;border-radius:12px;background:var(--band);color:#fff;font-size:18px;font-weight:700}.other nav{justify-content:center}.other #day{font-size:20px;font-weight:800}
 #gym{flex:1;width:100%;border:0;display:block}
@@ -281,9 +281,9 @@ const workMeal=(k,x)=>{
 const active=x=>sel>=(SU[x].on||'')&&!(SU[x].off&&sel>=SU[x].off);
 // Supplements are a choice for each day: only those ticked count, and none is ever expected.
 const due=x=>false;
-const rawPlan=k=>{// Breakfast and Dinner: a plan's day is {m, d} and nm {1: name, 2: name}; an older plan's snacks s and s2 join them. Days before PL.start have no plan.
+const rawPlan=k=>{// Breakfast and Dinner: a plan's day is {m, d} and nm {1: name, 2: name}; an older plan's snacks s and s2 join them. Days before PL.start have no plan. hist: [{to: date, week}] is the menu as it was up to that date, before an edit.
   if(PL.start&&k<PL.start)return{1:[],2:[]};
-  const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>(a||[]).flatMap(x=>Array.isArray(x)?x[odd]:x);
+  const H=(PL.hist||[]).find(h=>k<=h.to)||PL,o=PL.once[k]||{},d=H.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>(a||[]).flatMap(x=>Array.isArray(x)?x[odd]:x);
   return{1:[...pk(d.m),...pk(d.s),...PL.D1],2:[...pk(d.d),...pk(d.s2),...(o.e||PL.D2)],nm:d.nm}};
 // For one day a food can be swapped, eaten/DATE {sw: {id: other id}}, or left out, {q: {id: 0}}.
 const mealsPlan=k=>{const r=rawPlan(k),d=D['eaten/'+k]||{},v=a=>a.map(x=>d.sw?.[x]||x).filter(x=>PL.F[x]&&d.q?.[x]!==0);return ORDER.map(i=>[MEAL[i],v(r[i]),v(r[i]).length,i])};
@@ -369,13 +369,38 @@ const weekText=()=>{const{w,G}=weekRows(wkEnd);return'Weekly report '+weekName(w
 const r1x=v=>Math.round((+v||0)*10)/10;
 const others=k=>{const e=D['eaten/'+k],x=Number(e?.i?.oth)||0;return Array.isArray(e?.o)?e.o.filter(q=>Array.isArray(q)):x?[['Other food',x]]:[]};
 // Adding food, or swapping one of the menu (swapX). A tap on a line adds it at once.
-let forMeal=1,swapX='',picks=[];
+let forMeal=1,swapX='',picks=[],menuK=0,menuAll=false,menuX=''; // menuK: the meal whose weekly menu is being edited; menuX: the food being changed
 const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function other(){
+  if(menuK)return menu();
   $('day').textContent=swapX?'Swap '+plainName(PL.F[swapX]?.[0]||''):'Add to '+MEAL[forMeal]+(sel===today()?'':', '+nice(sel));$('note').textContent=msg;
   $('od').textContent=swapX?'Cancel':'Done';$('oq').placeholder=swapX?'Or type another food':'Type a food, like 2 eggs';suggest();
   const l=$('ol');l.innerHTML='';if(swapX)return;
   const R=mealRows(sel,forMeal);if(R.length)l.innerHTML='<p>Added to '+MEAL[forMeal]+'</p>'+R.map(([r,i])=>`<div data-i="${i}"><button class="r" data-ed="${i}"><span>${esc(cap1(String(r[0])))}</span><b>${num(+r[1]||0)}</b></button><button class="x" data-del="${i}" aria-label="Remove ${esc(String(r[0]))}">×</button></div>`).join('')}
+// The lasting menu: one weekday, or every day. Past days keep the menu they had.
+const dayName=()=>dt(sel).toLocaleDateString('en-US',{weekday:'long'}),menuIds=()=>rawPlan(sel)[menuK].filter(x=>PL.F[x]&&!SU[x]);
+function menu(){
+  $('day').textContent=menuX?'Change '+(PL.F[menuX]?.[0]||'').replace(/^(Smoothie):.*/,'smoothie'):MEAL[menuK]+' menu';$('note').textContent=msg;$('od').textContent=menuX?'Cancel':'Done';$('oq').placeholder=menuX?'Type the new food or amount':'Add a food to the menu';suggest();
+  const l=$('ol');l.innerHTML='';if(menuX)return;
+  l.innerHTML=`<div class="seg" role="group" aria-label="Change the menu of"><button data-all="0" aria-pressed="${!menuAll}">${dayName()}s</button><button data-all="1" aria-pressed="${menuAll}">Every day</button></div>`+menuIds().map(x=>{const t=PL.F[x][0],m=t.match(/^([^:]{3,30}): /);return`<div><button class="r" data-chg="${x}"><span>${esc(m?m[1]:cap1(t))}</span><b>${num(cal0(x))}</b></button><button class="x" data-out="${x}" aria-label="Remove ${esc(m?m[1]:t)}">×</button></div>`}).join('')+(menuBack?'<div class="lk"><button data-back>Undo</button></div>':'')}
+let menuBack=null; // the menu and today's entries before the last edit
+function openMenu(k){menuBack=null;forMeal=k;menuK=k;menuAll=false;menuX='';swapX='';view='other';mode='o';buf=null;$('oq').value='';msg='';undo=null;draw();$('of').scrollTop=0}
+// out: the id to take out; ins: foods [{t, c, m, id}] to put in its place, or at the end.
+function menuEdit(out,ins){
+  const now=today(),old=D['plan/main'],keys=['plan/main','macro/main','eaten/'+now];menuBack=Object.fromEntries(keys.map(k=>[k,D[k]]));const P=old&&old.F&&old.week?JSON.parse(JSON.stringify(old)):{start:now,from:NOP.from,F:{},D1:[],D2:[],salad:'',week:JSON.parse(JSON.stringify(NOP.week)),once:{}},X=JSON.parse(JSON.stringify(D['macro/main']||{})),n={...D},K=menuK===1?['m','s','D1']:['d','s2','D2'],outT=out&&PL.F[out][0],was=rawPlan(now);
+  if(!P.start||P.start<now){P.hist=[...(P.hist||[]).filter(h=>h.to<add(now,-1)),{to:add(now,-1),week:JSON.parse(JSON.stringify(P.week)).map(d=>({...d,m:[...(P.D1||[]),...(d.m||[])],d:[...(P.D2||[]),...(d.d||[])]}))}]}
+  if(P.D1?.length||P.D2?.length){P.week.forEach(d=>{d.m=[...(d.m||[]),...(P.D1||[])];d.d=[...(d.d||[]),...(P.D2||[])]});P.D1=[];P.D2=[]}
+  const txt=x=>P.F[x]?.[0],news=(ins||[]).map(f=>{const id='m'+menuK+[...f.t+f.c].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);P.F[id]=[f.t,f.c];const l=f.id&&PL.F[f.id]?f.id:null;X.m={...X.m,...(l&&X.m?.[l]?{[id]:X.m[l]}:f.m?{[id]:f.m.map(r1x)}:{})};if(l&&X.n?.[l])X.n[id]=X.n[l];return id});
+  P.week.forEach((d,i)=>{if(!menuAll&&i!==dt(sel).getDay())return;
+    let l=[...(d[K[0]]||[]),...(d[K[1]]||[])].flatMap(x=>Array.isArray(x)?x[0]:x);const at=out?l.findIndex(x=>x===out||txt(x)===outT):-1;if(out&&at<0&&news.length)return;
+    if(at>=0)l.splice(at,1);const add1=news.filter(x=>!l.some(y=>txt(y)===txt(x)));l.splice(at>=0?at:l.length,0,...add1);d[K[0]]=l;delete d[K[1]];
+    if(at>=0&&d.nm?.[menuK]){const w=foodKey(outT).split(' ').filter(q=>q.length>3);if(w.some(q=>d.nm[menuK].toLowerCase().includes(q)))delete d.nm[menuK]}});
+  // Eaten today and now out of the menu: it stays in the day as an entry of its own.
+  const e=n['eaten/'+now];
+  if(out&&e&&(menuAll||dt(sel).getDay()===dt(now).getDay())){const src=was[menuK].find(x=>x===out||PL.F[x]?.[0]===outT),y=src&&(e.sw?.[src]||src);
+    if(y&&y in(e.i||{})&&PL.F[y]){const z={...e,i:{...e.i},q:{...e.q},ts:{...e.ts},sw:{...e.sw}},c=+PL.F[y][1]||0,f=z.q[y]??1,m=X.m?.[y],r=[PL.F[y][0].slice(0,160),z.i[y],...(m?m.map(v=>v*f):[null,null,null]),y,f,menuK,z.ts[y]||null];
+      z.o=[...others(now),r];delete z.i[y];delete z.q[y];delete z.ts[y];delete z.sw[src];z.i.oth=z.o.reduce((a,x)=>a+(+x[1]||0),0);n['eaten/'+now]=z}}
+  n['plan/main']=P;n['macro/main']=X;keep(n);menuX='';$('oq').value='';msg=out&&news.length?'Changed.':out?'Removed.':'Added.';told();draw()}
 const foodKey=t=>bare(t).toLowerCase().replace(/\b(cooked|raw|dry|whole)\b/g,'').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
 const HANDFUL={pecan:'8 pecan halves'}; // offered as a handful: one piece is too small to count on its own
 const known=t=>{const e=window.estimate?estimate(t):[];return e.length&&e.every(x=>x.c!==null)?{t,c:e.reduce((a,x)=>a+x.c,0),m:[0,1,2].map(j=>e.reduce((a,x)=>a+(x.m?.[j]||0),0))}:null};
@@ -401,6 +426,8 @@ function suggest(){
   const el=$('sg'),raw=$('oq').value.trim();picks=[];let head='';$('ol').hidden=!!raw;
   if(!raw){
     if(swapX){const t=PL.F[swapX]?.[0]||'',k=foodKey(t),day=new Set(mealsOf(sel).flatMap(m=>m[1]).map(x=>foodKey(PL.F[x][0])));picks=SWAP.find(g=>g[0].test(t))[1].filter(x=>foodKey(x)!==k&&!day.has(foodKey(x))).map(known).filter(Boolean)}
+    else if(menuK){const h=new Set(menuIds().map(x=>foodKey(PL.F[x][0]))),in1=new Set(PL.week.flatMap(d=>[...(d.m||[]),...(d.d||[])]).flat()),s0=x=>{const k=foodKey(x.t);return!h.has(k)&&h.add(k)};
+      if(menuX){const t=PL.F[menuX]?.[0]||'';picks=SWAP.find(g=>g[0].test(t))[1].map(known).filter(x=>x&&s0(x))}else{head='Often in the menu';picks=[...myFoods().filter(x=>in1.has(x.id)).filter(s0).slice(0,12),...QUICK.map(known).filter(x=>x&&s0(x))]}}
     else{const has=new Set(mealRows(sel,forMeal).map(([r])=>foodKey(String(r[0])))),b=before().filter(x=>!has.has(foodKey(x.t))).slice(0,8),h=new Set([...has,...b.map(x=>foodKey(x.t))]);if(b.length)head='Your usual foods';picks=[...b,...QUICK.map(known).filter(x=>x&&!h.has(foodKey(x.t)))]}}
   else if(/^\d{2,4}$/.test(raw))picks=[{t:'Other food',c:+raw,m:null,sub:raw+' calories'}];
   else{
@@ -410,19 +437,19 @@ function suggest(){
       if(window.estimate){const db=new Set(),term=w.join(' ');for(const f of [...FOODS].sort((a,b)=>b.n.startsWith(term)-a.n.startsWith(term)||a.n.length-b.n.length)){if(picks.length>=9)break;const k=f.k+'|'+f.g+'|'+f.cup;if(!hit(f.n)||db.has(k)||[...have].some(h=>(' '+h+' ').includes(' '+foodKey(f.n)+' ')))continue;db.add(k);const x=known(HANDFUL[f.n]||(/berr(y|ies)$/.test(f.n)?'100 g '+f.n.replace(/y$/,'ies'):f.n));if(x)picks.push(x)}}}
     if(g.length&&g.every(x=>x.c!==null)){if(many||sized||!picks.length)picks.unshift({...known(raw),g:many?g:null,sub:many?g.map(x=>cap1(x.t)+' '+num(x.c)).join(', '):''})}
     else if(!picks.length||many||sized)picks.unshift({t:raw,ask:true,sub:many?'I do not know '+g.filter(x=>x.c===null).map(x=>x.t).join(', '):''})}
-  el.innerHTML=(head?`<p>${head}</p>`:'')+picks.map((x,i)=>`<button data-pick="${i}"><span>${esc(cap1(x.t))}${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><b>${x.ask?'cal?':num(x.c)}</b><i>${swapX?'':'+'}</i></button>`).join('')}
+  el.innerHTML=(head?`<p>${head}</p>`:'')+picks.map((x,i)=>`<button data-pick="${i}"><span>${esc(cap1(x.t))}${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><b>${x.ask?'cal?':num(x.c)}</b><i>${swapX||menuX?'':'+'}</i></button>`).join('')}
 function pick1(i){
   const x=picks[i];if(!x)return;$('oq').blur();
   if(x.ask)return askCal(x.t,c=>put1({t:x.t,c,m:null}));put1(x)}
 function put1(x){
-  if(swapX)return swapFood(swapX,x);$('oq').value='';
+  if(menuK)return menuEdit(menuX,x.g?x.g.map(r=>({t:r.t,c:r.c,m:r.m})):[x]);if(swapX)return swapFood(swapX,x);$('oq').value='';
   setOther(others(sel).concat(x.g?x.g.map(r=>addedRow(r.t,r.c,r.m,null,0,forMeal)):[addedRow(x.t,x.c,x.m,x.id,1,forMeal)]),false,'Added.')}
 function askCal(t,go){
   const c=document.createElement('div');c.id='ed';c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Calories"><p><b>${esc(cap1(t))}</b><br>How many calories?</p><input id="ei" type="number" inputmode="numeric" min="1" max="3000" aria-label="Calories"><button class="es" style="margin-top:12px">Add</button><div id="eb"><button id="ex">Cancel</button></div></div>`;
   document.body.append(c);const q=c.querySelector('#ei');q.focus();
   c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='ex')return c.remove();if(!b)return;const v=Math.round(+q.value);if(!(v>0&&v<=3000)){q.style.borderColor='var(--bad)';return q.focus()}c.remove();go(v)}}
-function openAdd(m,x){forMeal=+m||1;swapX=x||'';view='other';mode='o';buf=null;$('oq').value='';msg='';undo=null;draw();$('of').scrollTop=0}
-function closeAdd(){view='plan';mode='kg';swapX='';$('oq').value='';msg='';draw()}
+function openAdd(m,x){forMeal=+m||1;menuK=0;menuX='';swapX=x||'';view='other';mode='o';buf=null;$('oq').value='';msg='';undo=null;draw();$('of').scrollTop=0}
+function closeAdd(){if(menuX){menuX='';$('oq').value='';msg='';return draw()}menuK=0;view='plan';mode='kg';swapX='';$('oq').value='';msg='';draw()}
 // Changes to the menu for this day only.
 const saveDay=async z=>{for(const k of['q','qu','ts','sw','cl'])if(z[k]&&!Object.keys(z[k]).length)delete z[k];z.i=z.i||{};msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(z.i).length||z.q||z.cl||z.sw?await d.set(z):await d.delete()}catch(e){fail()}draw()};
 const dayCopy=()=>{const d=D['eaten/'+sel]||{};return{...d,i:{...d.i},q:{...d.q},qu:{...d.qu},ts:{...d.ts},sw:{...d.sw},cl:{...d.cl}}};
@@ -692,7 +719,7 @@ function plan(){
   if($('plan').dataset.k!==dk){
     $('plan').dataset.k=dk;
     // One line per food; a tap opens its choices. A name before a colon stands alone, with what it is made of below.
-    const row=x=>{const t=now(x)[1],m=t.match(/^([^:]{3,30}): (.*)$/),on=x in ate;return`<li data-x="${x}"><button class="fr${on?' on':''}" data-fd="${x}"${fut?' disabled':''}><i></i><span>${esc(m?m[1]:t)}${m?`<small>${esc(m[2])}</small>`:''}</span><b>${num(now(x)[0])}</b></button></li>`};
+    const row=x=>{const t=now(x)[1],m=t.match(/^([^:]{3,30}): (.*)$/),on=x in ate;return`<li data-x="${x}"><button class="fr${on?' on':''}" data-fd="${x}"${fut?' disabled':''}><i></i><span>${esc(m?m[1]:cap1(t))}${m?`<small>${esc(m[2])}</small>`:''}</span><b>${num(now(x)[0])}</b></button></li>`};
     const names=rawPlan(sel).nm||{},left0s=rawPlan(sel);
     $('plan').innerHTML='<div id="kc"></div><div id="bars"></div><div id="warn" class="warnbox" role="alert" hidden></div><div id="wr" role="button" hidden></div>'+ms.map(([h,z])=>{const k=h===MEAL[2]?2:1,off=shut(k),z1=z.filter(x=>!SU[x]),a=off?z.filter(x=>x in ate):z,rows=mealRows(sel,k),done=mealDone(k,ms),op=mealOpen(k,ms),was=left0s[k].some(x=>D['eaten/'+sel]?.sw?.[x]||D['eaten/'+sel]?.q?.[x]===0);
       const c=a.reduce((t,x)=>t+(x in ate?+ate[x]:rows.length?0:now(x)[0]),0)+rows.reduce((t,[x])=>t+(+x[1]||0),0),todo=!off&&z1.length>0&&!done;
@@ -702,7 +729,7 @@ function plan(){
           eaten1=mine.length||rows.length?`<ul>${mine.map(row).join('')}${rows.map(([x,i])=>`<li data-o="${i}"><button class="fr on" data-ot="${i}"><i></i><span>${esc(cap1(String(x[0])).replace(/^(Smoothie): .*/,'$1'))}</span><b>${num(+x[1]||0)}</b></button></li>`).join('')}</ul>`:'',
           btn=chg&&(off||was||left.length)?`<button class="mn" ${off?`data-open="${k}"`:was?`data-orig="${k}"`:`data-close="${k}"`} aria-expanded="${!hid}">${hid?'Show':'Hide'} ${was&&!off?'original ':''}menu${CHEV}</button>`:'';
         if(was&&!off)return eaten1+ul(left)+btn+(hid?'':`<ul class="og">${left0s[k].filter(x=>PL.F[x]).map(x=>`<li><span>${esc(PL.F[x][0].replace(/^(Smoothie): .*/,'$1'))}</span><b>${num(cal0(x))}</b></li>`).join('')}</ul><div class="lk"><button data-reset="${k}">Use this menu</button></div>`);
-        return eaten1+btn+ul(left)+(done&&!off&&!fut?`<div class="lk"><button data-uneat="${k}">Not eaten</button></div>`:'')})()}</div></section>`}).join('')
+        return eaten1+btn+ul(left)+(done&&!off&&!fut?`<div class="lk"><button data-uneat="${k}">Not eaten</button></div>`:'')})()}${sel>=today()?`<div class="lk"><button data-menu="${k}">${left0s[k].length?'Edit menu':'Make a menu'}</button></div>`:''}</div></section>`}).join('')
       +suppCard(ate,fut)+(fut?'':'<section class="meal" data-m="w"><div class="hd"><button class="mh" data-gym><span><b>Workout</b><small id="lw"></small></span><em>›</em></button></div></section><button id="todo" hidden></button>')}
   bars4(ms);warnIn($('warn'),warning());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z)z.textContent=saladNote(o)}review();paintLog();paintAct();
   const e=eaten(sel);
@@ -896,7 +923,7 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{mode=mode==='goal'?'kg':'goal';go(sel)};
-$('plan').addEventListener('click',e=>{const su=e.target.closest('[data-su]');if(su)return askSupp(su.dataset.su);if(e.target.closest('#tk'))return takeAll();if(e.target.closest('[data-me]'))return askMe();if(e.target.closest('#wk,[data-gym]'))return openGym();const B=e.target.closest('button')?.dataset||{};if(B.add)return openAdd(B.add);if(B.eat)return eatMeal(+B.eat,true);if(B.uneat)return eatMeal(+B.uneat,false);if(B.reset)return resetMeal(+B.reset);if(B.orig){const y=sel+B.orig+'o';mealTap[y]=!mealTap[y];delete $('plan').dataset.k;return draw()}if(B.fd)return editFood(B.fd);if(B.ot)return editOther(+B.ot);
+$('plan').addEventListener('click',e=>{const su=e.target.closest('[data-su]');if(su)return askSupp(su.dataset.su);if(e.target.closest('#tk'))return takeAll();if(e.target.closest('[data-me]'))return askMe();if(e.target.closest('#wk,[data-gym]'))return openGym();const B=e.target.closest('button')?.dataset||{};if(B.menu)return openMenu(+B.menu);if(B.add)return openAdd(B.add);if(B.eat)return eatMeal(+B.eat,true);if(B.uneat)return eatMeal(+B.uneat,false);if(B.reset)return resetMeal(+B.reset);if(B.orig){const y=sel+B.orig+'o';mealTap[y]=!mealTap[y];delete $('plan').dataset.k;return draw()}if(B.fd)return editFood(B.fd);if(B.ot)return editOther(+B.ot);
   if(e.target.closest('[data-more]')){moreN=!moreN;src=['',-1];return bars4(mealsOf(sel))}
   const sr=e.target.closest('[data-src]');if(sr){const k=+sr.dataset.src;src=src[0]===sel&&src[1]===k?['',-1]:[sel,k];bars4(mealsOf(sel));return $('plan').querySelector(`[data-src="${k}"]`)?.focus({preventScroll:true})}
   const tg=e.target.closest('[data-tog]');if(tg){const on=tg.getAttribute('aria-expanded')!=='true';mealTap[sel+tg.dataset.tog]=on;if(tg.dataset.tog==='n'){mealTap.n=on;try{localStorage.setItem(NUT,on?'1':'0')}catch(x){}}tg.setAttribute('aria-expanded',on);tg.closest('.meal').querySelector('.mb').hidden=!on;return}
@@ -910,7 +937,8 @@ $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
 $('oq').addEventListener('input',suggest);$('oq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pick1(0)}});$('od').onclick=closeAdd;
 $('sg').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pick1(+b.dataset.pick)});
-$('ol').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),r=e.target.closest('[data-ed]');if(d)setOther(others(sel).filter((_,k)=>k!==+d.dataset.del),false);else if(r)editOther(+r.dataset.ed)});
+$('ol').addEventListener('click',e=>{const b=e.target.closest('button')?.dataset||{};if(b.all){menuAll=b.all==='1';return draw()}if(b.out)return menuEdit(b.out);if('back'in b&&menuBack){const n={...D};for(const k in menuBack)if(menuBack[k])n[k]=menuBack[k];else delete n[k];menuBack=null;keep(n);msg='Undone.';told();return draw()}if(b.chg){menuX=b.chg;msg='';draw();$('of').scrollTop=0;return}
+  const d=e.target.closest('[data-del]'),r=e.target.closest('[data-ed]');if(d)setOther(others(sel).filter((_,k)=>k!==+d.dataset.del),false);else if(r)editOther(+r.dataset.ed)});
 $('tr').onclick=()=>{view='res';wkEnd='';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
 addEventListener('keydown',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)||view==='plan'||view==='gym'||view==='res'||view==='other'||e.metaKey||e.ctrlKey||e.altKey)return;
