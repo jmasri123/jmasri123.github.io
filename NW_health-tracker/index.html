@@ -546,8 +546,9 @@ function bars4(ms){
   const vec=x=>{const n=NU(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n,l=X?.n?.[x];return rest.map((_,i)=>+(l?.[i]??n?.[i])||0)};
   for(const x of Object.keys(e))if(SU[x]){su=su.map((q,i)=>q+(+SU[x].n?.[i]||0)*part(x));S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*part(x))),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*part(x))]])}else if(x!=='oth'&&PL.F[x]){const n=vec(x),f=part(x);mi=mi.map((q,i)=>q+n[i]*f);S.ate.push([nm(x),[e[x],...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
   // What is still to come if the plan is followed: foods not checked yet, in today's portions, and the daily supplements. An electrolyte drink counts once it is checked.
-  if(sel>=today()){const din=dinOf(ms)[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts();
-    for(const x of ids)if(!SU[x]&&!(x in e)&&(din.includes(x)?!shut(2):!late)){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f);S.to.push([nm(x),[c*f,...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
+  if(sel>=today()){const din=dinOf(ms)[1]||[],late=shut(1)||sel===today()&&(new Date().getHours()>=15||din.some(x=>x in e)),o=dinnerCuts(),eve=sel===today()&&new Date().getHours()>=20,own=k=>mealRows(sel,k).length>0; // not after 8 pm, nor in a meal where something else was logged
+    const open=x=>!eve&&ms.some(m=>m[1].includes(x)&&!shut(m[3])&&!own(m[3])&&(m[3]===2||m[3]===4||!late));
+    for(const x of ids)if(!SU[x]&&!(x in e)&&open(x)){const n=vec(x),c=cal0(x),f=c?(o[x]?.[0]??full(x))/c:cust(x)?.[2]??1;rest=rest.map((q,i)=>q+n[i]*f);S.to.push([nm(x),[c*f,...add([0,0,0],(m[x]||[]).map(v=>v*f)),...n.map(q=>q*f)]])}
     for(const x in SU)if(!(x in e)&&due(x)&&sel>=(D['supp/main'].from||'')){const f=cust(x)?.[2]??1;rest=rest.map((q,i)=>q+(+SU[x].n?.[i]||0)*f);S.to.push([nm(x),[full(x),...add([0,0,0],(m[x]||SU[x].m||[]).map(v=>v*f)),...rest.map((_,i)=>(+SU[x].n?.[i]||0)*f)]])}}
   if('salad'in e){const q=cutNa(left0(sel))*part('salad'),a=S.ate.find(z=>z[0]==='salad');mi[10]-=q;if(a)a[1][14]-=q}
   for(const o of others(sel)){const x=PL.F[o[5]]?{n:vec(o[5]).map(q=>q*o[6])}:NU(o[0],+o[1],false,o[4]);addN(x);if(o[2]!=null)v=add(v,o.slice(2,5));else if(x)v=add(v,x.m);else no+=+o[1]||0;
@@ -559,7 +560,7 @@ function bars4(ms){
   const od=src[0]===sel?src[1]:-1,at=k=>` data-src="${k}" role="button" tabindex="0" aria-expanded="${od===k}"`;const df=deficit(sel);
   const over=[],mac=L.map(([n,a,t,u,c,cap],j)=>{const q=t?Math.round(a/t*100):0;const w=cap&&q>105?'b':'';if(w&&j)over.push(n.toLowerCase());return(j?`<div${at(j)}><b>${n}</b><span class="${w}"${t?'':' style="text-align:left"'}>${num(Math.round(a))}${t?'/'+num(Math.round(t)):''}${u&&' '+u}</span>${t?`<i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i>`:''}</div>`:`<div class="kc"${at(0)}><span><b>Eaten ${num(Math.round(a))}</b>${t?' of '+num(Math.round(t)):''} cal</span>${t?`<b class="${w}">${num(Math.abs(Math.round(t)-Math.round(a)))} ${a>t?'over':'left'}</b><i><s style="width:${Math.min(q,100)}%;background:${c}"></s></i>`:'<button class="go" data-me>Set target</button><i></i>'}</div>`)+(od===j&&!j||j===3&&od>0&&od<4?srcHTML(od,S,L[od][2],L[od][3]||'cal',L[od][0].toLowerCase()):'')});
     // Bars run to 150% so that going past 100%, the line, shows. Upper one: so far, supplements lighter. Lower one: the whole day if the plan is followed, red over the safe limit.
-  dayN={food:mi.map((q,i)=>q+rest[i]),su,ret};
+  dayN={togo:rest.some(q=>q>0),food:mi.map((q,i)=>q+rest[i]),su,ret};
   let lowN=0;const mic=byKey.map(([n,t,i],k,A)=>{const W=v=>Math.min(100,Math.max(0,v/t/1.5*100)),top=i===5?ret>TOP[5]:i===0?su[0]>350:(SUPONLY(i)?su:on)[i]>TOP[i],c=top?'var(--bad)':'var(--good)',q=Math.round(on[i]/t*100),p=Math.round(pn[i]/t*100),plan=!noPlan()&&sel>=today(),hi=(i===5?ret:SUPONLY(i)?su[i]:pn[i])>TOP[i]||i===0&&su[0]+Object.keys(SU).reduce((a,x)=>a+(x in e||!due(x)?0:+SU[x].n?.[0]||0),0)>350;
       if(plan?hi:top)over.push(lcN(n));if(k>11&&on[i]/t<.9)lowN++;
       if(k>11&&!moreN)return'';
@@ -633,19 +634,19 @@ function suppCard(ate,fut){
     return p?`<li data-x="${x}">${nm(x,p.name,p.u)}${Array.from({length:p.n},(_,i)=>`<button class="ck un" data-ids="${x}" data-un="${i+1}" aria-label="${i+1} ${i?p.u:p.u.slice(0,-1)} ${esc(p.name)}"><i>${i+1}</i></button>`).join('')}</li>`
       :`<li data-x="${x}">${nm(x,cust(x)?.[1]||SU[x].t)}<button class="ck" data-ids="${x}" aria-label="${esc('Took '+SU[x].t)}"><i></i></button></li>`}).join('')+'</ul>',tapOr('s',sel===today()))}
 // Food first: what the day's food, eaten and still planned, and the supplements taken leave under 90% of a goal, and the fewest pieces of her own supplements that fill it
-// without passing a safe limit. Omega-3 is left out: fish twice a week covers it.
+// without passing a safe limit. What yesterday left short is added to today, up to half a goal. One product is better than two. Omega-3 is left out: fish twice a week covers it.
 function toTake(){
-  const N=dayN,A=MIN.filter(([,,i])=>i!==13),L=Object.keys(SU).filter(x=>!drink(x)&&active(x)&&SU[x].n).map(x=>{const p=pieces(x),q=p?.n||1;return{x,max:q-(x in eaten(sel)?p?taken(x):1:0),v:SU[x].n.map(y=>(+y||0)/q)}});
-  const lack=a=>A.reduce((t,[,g,i])=>t+Math.max(0,.9-(N.food[i]+N.su[i]+a[i])/g)*100,0),safe=a=>a.every((y,i)=>!y||isLim(i)||(i===0?N.su[0]+y<=350:i===5?N.ret+y<=TOP[5]:(SUPONLY(i)?0:N.food[i])+N.su[i]+y<=TOP[i]));
+  const N=dayN,A=MIN.filter(([,,i])=>i!==13&&i!==1),yk=add(sel,-1),Y=sum(eaten(yk))>=800?dayFood(yk)?.n:null,owe=A.map(([,g,i])=>Y?Math.min(.5*g,Math.max(0,.9*g-(+Y[i]||0))):0),L=Object.keys(SU).filter(x=>!drink(x)&&active(x)&&SU[x].n).map(x=>{const p=pieces(x),q=p?.n||1;return{x,max:q-(x in eaten(sel)?p?taken(x):1:0),v:SU[x].n.map(y=>(+y||0)/q)}}).filter(o=>A.some(([,g,i])=>o.v[i]/g>=.05));
+  const lack=a=>A.reduce((t,[,g,i],k)=>t+Math.max(0,.9-(N.food[i]+N.su[i]+a[i]-owe[k])/g)*100,0),safe=a=>a.every((y,i)=>!y||isLim(i)||(i===0?N.su[0]+y<=350:i===5?N.ret+y<=TOP[5]:(SUPONLY(i)?0:N.food[i])+N.su[i]+y<=TOP[i]));
   const none=Array(NN).fill(0);let best={c:lack(none),l:[],a:none};
-  const go=(k,a,l,n)=>{const c=lack(a)+n;if(c<best.c-1e-6)best={c,l,a};for(let j=k;j<L.length;j++){let b=a;for(let m=1;m<=L[j].max;m++){b=b.map((y,i)=>y+L[j].v[i]);if(!safe(b))break;go(j+1,b,[...l,[L[j].x,m]],n+m)}}};go(0,none,[],0);
-  return best.l}
+  const go=(k,a,l,n)=>{const c=lack(a)+n+Math.max(0,l.length-1)*30;if(c<best.c-1e-6)best={c,l,a};for(let j=k;j<L.length;j++){let b=a;for(let m=1;m<=L[j].max;m++){b=b.map((y,i)=>y+L[j].v[i]);if(!safe(b))break;go(j+1,b,[...l,[L[j].x,m]],n+m)}}};go(0,none,[],0);
+  const low=A.map(([n,g,i])=>[n,(N.food[i]+N.su[i])/g,i]).filter(x=>x[1]<.75).sort((a,b)=>a[1]-b[1])[0];return{l:best.l,low}}
 // One line above Add food: how many of what. A tap ticks them.
 let takeL=[];
 function paintTake(ms){
   const el=$('tk');if(!el)return;el.hidden=true;takeL=[];if(sel!==today()||!dayN||!Object.keys(SU).some(x=>!drink(x)&&active(x))||noPlan()&&!dinnerOver(ms))return;
-  takeL=toTake();el.hidden=false;el.disabled=!takeL.length;
-  el.innerHTML=takeL.length?`<span>${takeL.map(([x,m])=>`Take <b>${pieces(x)?m:SU[x].q}</b> ${esc(SU[x].name)}`).join('<br>')}</span><i></i>`:`<span>${Object.keys(SU).some(x=>x in eaten(sel)&&!drink(x))?'Vitamins done':'No vitamins needed'}</span><i class="ok"></i>`;
+  const T=toTake();takeL=T.l;el.hidden=false;el.disabled=!takeL.length;
+  el.innerHTML=takeL.length?`<span>${takeL.map(([x,m])=>`Take <b>${pieces(x)?m:SU[x].q}</b> ${esc(SU[x].name)}`).join('<br>')}</span><i></i>`:T.low?`<span>Low in ${esc(lcN(T.low[0]).replace('Vitamin','vitamin'))}: eat ${esc(RICH[T.low[2]].split(',').slice(0,2).join(' or'))}</span>`:`<span>${Object.keys(SU).some(x=>x in eaten(sel)&&!drink(x))?'Vitamins done':dayN.togo?'Planned meals cover today':'No vitamins needed'}</span><i class="ok"></i>`;
   if(takeL.length)el.setAttribute('aria-label','Take '+takeL.map(([x,m])=>(pieces(x)?m:SU[x].q)+' '+SU[x].name).join(', ')+'. Tap when taken');else el.removeAttribute('aria-label')}
 async function takeAll(){
   if(!takeL.length)return;const d=D['eaten/'+sel]||{},i={...d.i},q={...d.q},ts={...d.ts};
