@@ -354,7 +354,7 @@ const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];let NX={};
 const bBar=()=>bRun?`<div style="height:140px"></div><div class="bbar"><div><b>Burpees</b><div class="mut"><span id="btime">0:00</span>${S.song&&ytReady?' · song playing':''}</div></div><span class="bend"><button class="big" data-act="bend">Done</button><button class="ghost" data-act="bcancel">Cancel</button></span></div>`:'';
 const segBest=c=>c.segs.length?Math.max(...c.segs.map(x=>x.n)):0;
 // The day's burpee target comes from HealthTracker's data on this phone; other sessions saved the same day count toward it.
-function burpLeft(c){try{const B=JSON.parse(localStorage.getItem('weight-v1')||'{}')['plan/main'].burp,k=dstr(new Date(c.start));if(!(B.n>0)||k<B.from)return null;
+function burpLeft(c){try{const B=JSON.parse(localStorage.getItem('weight-v1')||'{}')['plan/main'].burp,k=dstr(new Date(c.start));if(!(B.n>0)||k<B.from||[].concat(B.pause||[]).includes(k))return null;
   return B.n-burpeeTotal(c)-S.sessions.filter(x=>x.date===k).reduce((a,x)=>a+(+x.burpees||0)+(x.sets||[]).reduce((q,e)=>q+(/burpee/i.test(e.name||'')?(+e.reps||0)*(+e.done||0):0),0),0)}catch(e){return null}}
 const leftTxt=c=>{const n=burpLeft(c);return n==null?'':n>0?` · ${n} to go`:' · day done ✓'};
 window.startBurpees=()=>{if(!S.cur||S.cur.sim)newBurpees();else{view='session';render()}};

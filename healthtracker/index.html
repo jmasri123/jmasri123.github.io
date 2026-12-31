@@ -367,19 +367,20 @@ const burpOf=x=>(+x.burpees||0)+(x.sets||[]).reduce((a,e)=>a+(/burpee/i.test(e?.
 function streak(k){
   const B=PL.burp,T=today();if(!(B?.n>0)||!B.from||k<B.from||k>T)return null;
   const m={};let run=0,best=0;for(const x of gyms())m[x.date]=(m[x.date]||0)+burpOf(x);
-  for(let d=B.from;d<k;d=add(d,1)){run=m[d]>=B.n?run+1:0;best=Math.max(best,run)}
-  const n=m[k]||0,ok=n>=B.n;let now=0;
+  const off=d=>[].concat(B.pause||[]).includes(d); // paused days neither add to the streak nor end it
+  for(let d=B.from;d<k;d=add(d,1)){run=m[d]>=B.n?run+1:off(d)?run:0;best=Math.max(best,run)}
+  const n=m[k]||0,ok=n>=B.n,pause=!ok&&off(k);let now=0;
   if(k===T&&!ok)try{const c=JSON.parse(localStorage.getItem('workout.v1'))?.cur;if(c&&!c.sim)now=c.segs||c.brs?(c.segs||c.brs).reduce((a,x)=>a+(+x.n||0),0):c.bsets?Math.max(0,c.bsets*(c.bper||10)+(c.boff||0)):0}catch(e){}
-  return{n,of:B.n,ok,now,day:ok||k===T?run+1:0,best}}
+  return{n,of:B.n,ok,now,pause,day:pause?run:ok||k===T?run+1:0,best}}
 const plainGym=k=>streak(k)?gymDay(k).filter(x=>x.cat!=='burpee'):gymDay(k); // with a streak on, burpee sessions show in its line
 function paintBurp(){
   const b=$('bu');if(!b)return;const s=streak(sel);b.hidden=!s;if(!s)return;
   const l=gymDay(sel).filter(x=>x.cat==='burpee'),d=l.reduce((a,x)=>a+(+x.dur||0),0),c=l.reduce((a,x)=>a+(+(x.acal||x.tcal)||0),0);
   b.classList.toggle('yes',s.ok);b.innerHTML='<span><b></b><small></small></span><span class="go"></span>';
   b.querySelector('b').textContent='Burpees '+num(s.n)+'/'+num(s.of);
-  b.querySelector('small').textContent=[s.day?'🔥 Day '+s.day:'Missed',s.best>s.day&&'best '+s.best,s.now&&s.now+' more in progress',d&&d+' min',c&&num(c)+' cal'].filter(Boolean).join(' · ');
-  b.lastChild.textContent=s.ok?'Done':sel===today()?num(Math.max(0,s.of-s.n-s.now))+' to go ›':'Open';
-  b.onclick=()=>{openGym();if(s.ok||sel!==today())return;const f=$('gym'),go=()=>{try{f.contentWindow.startBurpees()}catch(e){}};if(f.contentWindow?.startBurpees)go();else f.addEventListener('load',go,{once:true})}}
+  b.querySelector('small').textContent=[s.pause?'Paused today'+(s.day?', streak stays at '+s.day:''):s.day?'🔥 Day '+s.day:'Missed',s.best>s.day&&'best '+s.best,s.now&&s.now+' more in progress',d&&d+' min',c&&num(c)+' cal'].filter(Boolean).join(' · ');
+  b.lastChild.textContent=s.ok?'Done':s.pause?'Rest':sel===today()?num(Math.max(0,s.of-s.n-s.now))+' to go ›':'Open';
+  b.onclick=()=>{openGym();if(s.ok||s.pause||sel!==today())return;const f=$('gym'),go=()=>{try{f.contentWindow.startBurpees()}catch(e){}};if(f.contentWindow?.startBurpees)go();else f.addEventListener('load',go,{once:true})}}
 function paintLog(){
   paintBurp();
   const z=$('todo'),h=new Date().getHours(),t=today();
@@ -920,7 +921,7 @@ function gapCard(ms){
 function addGap(i){const G=gaps(),x=G.ideas[gapNo%(G.ideas.length||1)]?.l[i];if(x)setOther(allOthers(sel).concat([addedRow(x.t,x.c,x.m,x.id||null,x.id?1:0,2)]),false,'Added to Dinner.')}
 function paintAct(){
   const el=$('lw');if(!el)return;const g=plainGym(sel),st=streak(sel),v=D['sauna/'+sel]?.min,e=eaten(sel),a=g.map(w=>[String(w.name||CAT[w.cat]||'Workout'),w.dur&&w.dur+' min'].filter(Boolean).join(' '));
-  if(!g.length)a.push(sel===today()?trainOf(sel).t:'None logged');if(st)a.push('burpees '+num(st.n)+'/'+num(st.of));if(v)a.push('sauna '+num(v)+' min');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
+  if(!g.length)a.push(sel===today()?trainOf(sel).t:'None logged');if(st)a.push(st.pause&&!st.n?'burpees paused':'burpees '+num(st.n)+'/'+num(st.of));if(v)a.push('sauna '+num(v)+' min');for(const x in SU)if(drink(x)&&x in e)a.push(plainName(PL.F[x][0]).replace(/^sticks? /,''));
   el.textContent=a.join(' · ')}
 function plan(){
   if(PL===NOP){$('read').className='';$('read').firstChild.textContent='No plan yet';$('plan').innerHTML='';return['Copy your data, then tap Results, Add results','']}
