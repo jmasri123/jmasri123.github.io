@@ -141,6 +141,8 @@ body.store #sv{display:block}body.store #home{display:none}
 .row:before{content:"";flex:none;width:22px;height:22px;border-radius:99px;border:2px solid var(--bd)}
 .row small{margin-left:auto;font-size:13px;color:var(--mut)}
 @keyframes remflash{0%,100%{background:#fde9c8;border-color:#f0c27a;box-shadow:0 0 0 0 rgba(229,72,77,0)}50%{background:#ffb02e;border-color:#e5484d;box-shadow:0 0 0 5px rgba(229,72,77,.55)}}
+.viewer #items,.viewer #recipes,.viewer #add,.viewer .clear,.viewer [data-x],.viewer .addpk,.viewer #remadd,.viewer #ckdone,.viewer .rem,.viewer .pbar,.viewer [data-t=HOME],.viewer [data-t=SHARE]{display:none!important}
+.vstamp{color:var(--mut);font-size:13px;margin:0 4px 10px}
 .rem{animation:remflash .9s ease-in-out infinite;color:#1d1b16;display:flex;align-items:center;gap:10px;background:#fde9c8;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600}.rem span{flex:1}.rem button{background:var(--ac);color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}@media (prefers-color-scheme:dark){.rem{background:#3d2c10;border-color:#7a5a20}}
 .remadd{display:block;margin:22px auto 0;color:var(--mut);font-size:14px;text-decoration:underline}
 .sub{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
@@ -161,7 +163,7 @@ body.store #sv{display:block}body.store #home{display:none}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:99px;padding:11px 8px 11px 18px;display:none;align-items:center;gap:12px;font-size:15px;z-index:6;white-space:nowrap}
 #toast.on{display:flex}
 #toast button{color:var(--ac);font-weight:700;padding:0 10px}
-</style><script>try{const m=location.hash.match(/^#mv=([\w-]+)$/);if(m){const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));for(const k of ["shop.v1"])if(typeof o[k]==='string'&&!localStorage.getItem(k))localStorage.setItem(k,o[k])}}catch(e){}</script><script src="../paste.js" data-tag="mv" data-keys="shop.v1"></script></head><body><main>
+</style><script>try{const m=location.hash.match(/^#mv=([\w-]+)$/);if(m){const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));for(const k of ["shop.v1"])if(typeof o[k]==='string'&&!localStorage.getItem(k))localStorage.setItem(k,o[k])}}catch(e){}</script><script>try{if(/^#view=/.test(location.hash)||localStorage.getItem('shop.viewurl'))localStorage.setItem('paste-done:shop.v1','1')}catch(e){}</script><script src="../paste.js" data-tag="mv" data-keys="shop.v1"></script></head><body><main>
 <div id="home">
   <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="recipes">Recipes</button><button class="pin" id="here">📍 I'm at…</button></div>
   <form id="add"><textarea id="in" rows="1" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"></textarea><button type="button" id="browse" aria-label="Browse pictures"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></button><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><div class="sug" id="sug"></div></form>
@@ -176,7 +178,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261230152135'; // bumped on every publish
+const VER='20270101200249'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -248,9 +250,12 @@ const CAT=[
 ];
 // known branches (approximate spots, wider radius); "I'm here" adds exact ones
 const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81.406,r:500}];
-const KEY='shop.v1';
+const VH=location.hash.match(/^#view=(.+)$/);if(VH)try{const u=decodeURIComponent(VH[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))localStorage.setItem('shop.viewurl',u)}catch(e){}
+let VIEW=null;try{VIEW=localStorage.getItem('shop.viewurl')}catch(e){}
+const KEY=VIEW?'shop.view.v1':'shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};st.al=st.al||{};st.rem=st.rem||[];
+if(VIEW)st.fix5=1;
 if(!st.fix5){st.rem.push({id:'r1',t:'Bring the returns from the trunk',s:['CW','CB']});st.fix5=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const remFor=s=>st.rem.filter(r=>r.s.includes(s));
 const remBox=s=>remFor(s).map(r=>`<div class="rem">📝 <span>${esc(r.t)}</span><button data-rd="${r.id}">Done</button></div>`).join('');
@@ -261,7 +266,13 @@ st.lists=st.lists||[{id:'home',name:'Home'}];st.cl=st.cl||'home';if(!st.lists.so
 const LID=x=>x.l||'home';const N=()=>st.needs.filter(x=>LID(x)===st.cl);
 if(st.lists.length>1||st.needs.some(x=>LID(x)!=='home')){const seen=new Set();st.needs=st.needs.filter(x=>{const k=String(x.name).toLowerCase().trim();if(seen.has(k))return false;seen.add(k);delete x.l;return true});st.lists=[{id:'home',name:'Home'}];st.cl='home';try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const pushNow=()=>{if(VIEW||!st.sync)return;const d={needs:st.needs.filter(x=>LID(x)==='home').map(x=>({id:x.id,name:x.name,t:x.t,qty:x.qty,got:x.got,gs:x.gs})),cat:st.cat,nm:st.nm,al:st.al,cg:st.cg,at:Date.now()};try{fetch(st.sync.url,{method:'POST',body:JSON.stringify({key:st.sync.key,data:d})}).catch(()=>{})}catch(e){}};
+let pushT;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(st.sync&&!VIEW){clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}};
+// view-only copy: pull the owner's list; this phone keeps only its own ticks (st.vt)
+function pull(){if(!VIEW)return;fetch(VIEW+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(!d||!Array.isArray(d.needs))return;st.vt=st.vt||{};
+  st.needs=d.needs.map(x=>x.id in st.vt?Object.assign({},x,{got:st.vt[x.id]||undefined}):x);['cat','nm','al','cg'].forEach(k=>{if(d[k])st[k]=d[k]});st.vat=d.at;save();
+  if(typeof render==='function'){render();if(document.body.classList.contains('chk'))renderShop()}}).catch(()=>{})}
+if(VIEW){document.documentElement.classList.add('viewer');pull();setInterval(()=>{if(!document.hidden)pull()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -420,14 +431,14 @@ const dur=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(
 function render(){
   const {out}=plan();
   const sw=st.lists.length>1?`<div class="pills lists">${st.lists.map(l=>`<button data-l="${l.id}" class="${l.id===st.cl?'on':''}">${esc(l.name)} <span>${st.needs.filter(x=>LID(x)===l.id&&!x.got).length}</span></button>`).join('')}</div>`:'';
-  if(!N().length){$('#plan').innerHTML=sw+'<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>'+(st.cl!=='home'?'<button class="clear">Remove this list</button>':'');if(cur)renderStore();return}
+  if(!N().length){$('#plan').innerHTML=sw+'<div class="empty">'+(VIEW?(st.vat?'The list is empty.':'Loading the list…'):'Nothing needed. Tap the field and dictate what\'s missing.')+'</div>'+(st.cl!=='home'?'<button class="clear">Remove this list</button>':'');if(cur)renderStore();return}
   const base=out.filter(o=>o.kind==='t'&&o.s!=='AZ'&&!o.isAlt).map(o=>o.s);
   let r=route(base);
   out.filter(o=>o.isAlt).forEach(a=>{const t=out.find(z=>z.s===a.alt);if(t&&t.pair&&a.pair&&a.pair.length<t.pair.length)return;const r2=route(base.map(s=>s===a.alt?a.s:s));if(r2&&(!r||r2.ok.length>r.ok.length||(r2.ok.length===r.ok.length&&r2.end<r.end)))r=r2});
   if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.forEach(o=>{if(o.alt&&!(o.s in pos)&&o.alt in pos)pos[o.s]=pos[o.alt]+.5});out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
   const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home ${clock(r.end)}${st.homes.length>1?` <button type="button" class="via">via ${esc(homeName(homeA()))} ⇄</button>`:''}</span><em>Start ↗</em></a>`:'';
   let prevAlt=null;
-  $('#plan').innerHTML=sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
+  $('#plan').innerHTML=(VIEW&&st.vat?`<div class="vstamp">View only · updated ${clock(st.vat)}</div>`:'')+sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
@@ -483,7 +494,7 @@ function renderStore(){
 }
 function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
 {const _rs=renderStore;renderStore=function(){_rs();$('#sv').insertAdjacentHTML('beforeend','<button class="remadd" id="remadd">📝 Reminder for next visit</button>')}}
-function openStore(s){if(cur!==s){gotNow={};clearGot()}cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
+function openStore(s){if(VIEW)return startShop(s);if(cur!==s){gotNow={};clearGot()}cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
 let autoOpened=null;
 function closeStore(){if(autoOpened&&autoOpened===cur){st.snooze={s:cur,until:Date.now()+3*3600e3};save()}autoOpened=null;clearGot();cur=null;document.body.classList.remove('store');render()}
 
@@ -555,12 +566,17 @@ function storesSheet(){
 }
 function hereSheet(){
   const box=$('#sheet>div');
-  box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button></div>`;
+  box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button><button data-t="SHARE">🔗 Share list</button></div>`;
   $('#sheet').classList.add('on');
-  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.homes[0]||'');if(a===null)return;st.homes=a.trim()?[a.trim()]:[];st.hi=0;save();render();return}openStore(t.dataset.t)};
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='SHARE'){let u=st.sync&&st.sync.url;if(!u){u=(prompt('Paste the Google script link (ends in /exec)')||'').trim();if(!u)return;if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))return alert('That is not a Google script link.');st.sync={url:u,key:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))};save();pushNow()}
+    const link=location.origin+location.pathname+'#view='+encodeURIComponent(u);try{navigator.clipboard.writeText(link)}catch(e){}prompt('View-only link, copied. Send it by text:',link);return}
+  if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.homes[0]||'');if(a===null)return;st.homes=a.trim()?[a.trim()]:[];st.hi=0;save();render();return}openStore(t.dataset.t)};
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 }
 $('#here').onclick=hereSheet;
+document.addEventListener('click',e=>{if(!VIEW)return;
+  if(e.target.closest('[data-x],.clear,#plan [data-id],#cv [data-id],[data-pk],.addpk,#remadd,[data-rd],#ckdone,[data-cx]')){e.stopPropagation();e.preventDefault();return}
+  const c=e.target.closest('#cv [data-ck]');if(c){const it=st.needs.find(x=>x.id===c.dataset.ck);if(it){st.vt=st.vt||{};st.vt[it.id]=it.got?0:Date.now()}}},true);
 
 // ---------- items page ----------
 function centerPill(on){if(!on)return;const r=on.parentElement;r.scrollLeft=on.offsetLeft-r.offsetLeft-(r.clientWidth-on.offsetWidth)/2}
@@ -767,7 +783,7 @@ function renderShop(){
   const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
   const onL=new Set(N().map(x=>kOf(x.name)));
   const freq=k=>(st.hist[k]&&st.hist[k][shopAt])||0;
-  const extra=catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0||((shopAt==='SP'||shopAt==='WF')&&x.stores.every(y=>y==='SP'||y==='WF'))))
+  const extra=VIEW?[]:catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0||((shopAt==='SP'||shopAt==='WF')&&x.stores.every(y=>y==='SP'||y==='WF'))))
     .sort((a,b)=>freq(b.k)-freq(a.k)||a.n.localeCompare(b.n));
   const sorted=[...its.filter(x=>storesOf(x).length===1),...its.filter(x=>storesOf(x).length>1)];
   $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+remBox(shopAt)+
