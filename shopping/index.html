@@ -178,7 +178,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20270101201852'; // bumped on every publish
+const VER='20270101203153'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -284,6 +284,9 @@ async function sync(){const U=SURL();if(!U)return;if(syncing){again=true;return}
     if(ops.length||body.meta||body.full){const r=await fetch(U,{method:'POST',body:JSON.stringify(body)});if(!VIEW)lastMeta=mj;try{d=await r.json()}catch(e){}}
     if(!d||!Array.isArray(d.needs))d=await(await fetch(U+'?t='+Date.now(),{cache:'no-store'})).json();
     if(!d||!Array.isArray(d.needs))return;
+    const has=id=>d.needs.some(x=>x.id===id);
+    if(ops.some(o=>o.a==='add'?!has(o.it.id):o.a==='del'?has(o.id):false)){if(!sync.warned){sync.warned=1;note('Couldn\'t save to the shared list — will keep trying')}return} // keep local changes, retry later
+    sync.warned=0;
     const pend=diff(cur,homeNeeds());
     st.needs=applyOps(JSON.parse(JSON.stringify(d.needs)),pend).map(x=>Object.assign({},x));
     if(VIEW)['cat','nm','al','cg'].forEach(k=>{if(d[k])st[k]=d[k]});
