@@ -175,6 +175,7 @@ nav{position:relative}nav #ar{display:none;position:absolute;right:0;top:4px;wid
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
 #pad{padding-bottom:8px!important}
 .res .st,.res #cw,.res #pad,.res #read,.res nav button,body:not(.res) #res,.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
+.plan #read.ch{cursor:pointer}.plan #read.ch::after{content:'';display:inline-block;width:.24em;height:.24em;border:solid;border-width:0 .07em .07em 0;transform:rotate(45deg);margin:0 0 .22em .38em}#tk{display:grid;gap:8px}#tk button{height:54px;border-radius:12px;background:var(--key);font-size:19px;font-weight:600;color:var(--ink)}#tk button[aria-pressed=true]{background:#0b7a3e;color:#fff}#tk small{margin-left:8px;font-size:14px;font-weight:400;opacity:.75}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
 <div class="in" id="of"><textarea id="oq" aria-label="Describe what you ate" placeholder="Search or describe: collagen, 2 slices of pizza"></textarea><div id="sg"></div><button id="oe">Estimate calories</button><div id="ow" class="warnbox" role="alert" hidden></div><div id="ol"></div></div>
@@ -189,7 +190,7 @@ nav{position:relative}nav #ar{display:none;position:absolute;right:0;top:4px;wid
 const LS='weight-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
-const OKKEY=/^(usda\/main$|(weights|moves|eaten|sauna|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
+const OKKEY=/^(usda\/main$|(weights|moves|eaten|sauna|train|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next|plan\/main|macro\/main|supp\/main|icon\/main)$/;
 // The workout app keeps its own data under workout.v1. A pasted copy brings its workouts and adds sessions that are missing; sessions already here stay.
 let gymMsg='';
 function takeGym(g,paste){
@@ -362,7 +363,9 @@ const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' ca
 // when the day before had the same one, early in the week and on Saturday the other kind takes its place; from Wednesday to Friday the day is a rest, which puts the week back in step.
 // Days not done yet count as what they call for. A one-time easy walk does not replace training.
 const TURN={Strength:'HIIT',HIIT:'Strength'};
-const trainOf=k=>{const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
+// train/DATE {t} is his own choice for that day, made by tapping the day's title. It comes before the plan, and the days after it follow from it.
+const KINDS=['HIIT','Strength','Rest day'],picked=k=>KINDS.includes(D['train/'+k]?.t)?D['train/'+k].t:'';
+const trainOf=(k,plan)=>{const c=plan?'':picked(k);if(c)return{t:c,s:TURN[c]?'Before Meal 1':'Or an easy walk'};const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
   const y=add(k,-1),was=gymDay(y).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||(y>=today()?trainOf(y).t:'');
   return was!==w.t?w:n>2&&n<6?{t:'Rest day',s:'Easy walk if you like'}:{...w,t:TURN[w.t]}};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
@@ -879,7 +882,7 @@ const foodN=x=>{const m=D['macro/main']?.m||{},l=D['macro/main']?.n?.[x],n=nut(x
 const planN=k=>mealsOf(k).flatMap(m=>m[1]).filter(x=>!SU[x]&&PL.F[x]).reduce((a,x)=>{const n=foodN(x);return a.map((q,i)=>q+n[i])},Array(17).fill(0));
 let wkC={};
 function planAvg(k){
-  const a=add(k,-((dt(k).getDay()+6)%7)),key=a+JSON.stringify([PL.F,PL.week,PL.swap,PL.once,D['macro/main']])+gyms().length+today();if(wkC.key===key)return wkC.v;
+  const a=add(k,-((dt(k).getDay()+6)%7)),key=a+JSON.stringify([PL.F,PL.week,PL.swap,PL.once,D['macro/main'],Array.from({length:15},(_,i)=>picked(add(a,i)))])+gyms().length+today();if(wkC.key===key)return wkC.v;
   const v=Array(17).fill(0);for(let i=0;i<14;i++)planN(add(a,i)).forEach((q,j)=>v[j]+=q/14);wkC={key,v};return v}
 function bigChange(k){
   if(others(k).reduce((a,o)=>a+(+o[1]||0),0)>=BIG)return true;const ms=mealsOf(k),e=eaten(k);
@@ -934,7 +937,7 @@ function plan(){
   const now=x=>cust(x)||AD[x]||(x in ate&&ate[x]!==cal0(x)&&portions(x,true).concat(portions(x),grow(x)).find(p=>p[0]===ate[x]))||[cal0(x),PL.F[x][0]],dk=sel+fut+JSON.stringify(ms.flatMap(m=>m[1]).concat(Object.keys(SU)).map(now));
   const hold=keepPlace();
   const wd=gymDay(sel).filter(x=>!LIGHT.includes(x.cat))[0];
-  $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
+  {const q=$('read'),on=sel>=today()&&!wd;q.className=on?'ch':'';q.firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;}
   if($('plan').dataset.k!==dk){
     $('plan').dataset.k=dk;
     const pill=(a,l,x0=0)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${a.every(x=>!now(x)[0])&&!x0?'':num(a.reduce((t,x)=>t+now(x)[0],x0))}</span></button>`;
@@ -955,6 +958,14 @@ function plan(){
   bars4(ms);warnIn($('warn'),warning());warnIn($('pmk'),fut?'':makeUpText());warnIn($('skw'),SK?.t?thumb(SK.good)+'<div>'+SK.t+'</div>':'');{const z=$('plan').querySelector('.sk'),o='salad'in ate?left0(sel):SK?.sal||[];if(z){z.textContent=saladOut().map(k=>', no '+k).join('')+saladNote(o.filter(([k])=>!saladOut().some(x=>x.includes(k))));z.closest('details').querySelector('p').innerHTML=saladList(o)}}paintSauna();review();paintLog();paintAct();
   paintCk();
   hold.back();return[wd?'':w.s,'']}
+// Tapping the day's title changes its workout, today and later, until a workout is logged.
+$('read').addEventListener('click',()=>{
+  if(view!=='plan'||!$('read').classList.contains('ch')||$('ed'))return;
+  const k=sel,now=trainOf(k).t,pl=trainOf(k,true).t,c=document.createElement('div');c.id='ed';
+  c.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Change workout"><p><b>${esc(nice(k))}</b></p><div id="tk">${[...new Set([...KINDS,pl])].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===now}">${esc(t)}${t===pl?'<small>plan</small>':''}</button>`).join('')}</div><div id="eb"><button>Cancel</button></div></div>`;
+  c.onclick=async e=>{const b=e.target.closest('button');if(!b&&e.target!==c)return;c.remove();const t=b?.dataset.t;if(!t||t===now)return;msg='';undo=null;
+    try{const d=store.doc('train/'+k);t===pl?await d.delete():await d.set({t})}catch(x){fail()}draw()};
+  document.body.append(c);c.querySelector('[aria-pressed=true]')?.focus()});
 // Press and hold a food to change its amount for that day.
 let ed=null;
 function openEd(o){
