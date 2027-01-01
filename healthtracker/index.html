@@ -294,14 +294,14 @@ const workMeal=(k,x)=>{
 const due=x=>{if(drink(x)||skp(x))return false;if(!AFTER.includes(x))return true;const n=workMeal(sel,x);return!!n&&!shut(n)};
 // Foods dropped from the plan. A day on which one was checked still shows it.
 const GONE=x=>/salt in water/i.test(PL.F[x]?.[0]);
-const mealsPlan=k=>{const o=PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
+const mealsPlan=k=>{const o=!usual&&PL.once[k]||{},d=PL.week[dt(k).getDay()],odd=Math.floor(diff(PL.from,k)/7)&1,pk=a=>a.flatMap(x=>Array.isArray(x)?x[odd]:x);
   // One product per item, never two joined.
   // Two meals a day, whatever the hours: Meal 1, then Dinner. The plan may put a small one between them.
   if(o.M)return o.M.length>1?[['Meal 1',o.M.slice(0,-1).flatMap(m=>m[1])],['Dinner',o.M[o.M.length-1][1]]]:[['Dinner',o.M[0][1]]];
-  const ev=eveFood(),ate=D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(o.d||d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
+  const ev=eveFood(),ate=!usual&&D['eaten/'+k]?.i||{},hi=trainOf(add(k,1)).t==='HIIT',din=pk(o.d||d.d).filter(x=>!ev.includes(x)||hi||x in ate);if(hi)din.push(...ev.filter(x=>!din.includes(x)));
   // A food replaced from a date on, plan/main {swap: {old id: [new id, or a list of them, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
   // Foods that stand in for each other, same protein, plan/main {alt: {id: id}}: eaten/DATE {w: {planned id: eaten id}} says which was chosen for that day.
-  const W=D['eaten/'+k]?.w||{},alt=y=>PL.F[W[y]]?W[y]:y,now=x=>now0(x).map(alt),now0=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to.flatMap(y=>y===x?y:now0(y)):[x]};
+  const W=!usual&&D['eaten/'+k]?.w||{},alt=y=>PL.F[W[y]]?W[y]:y,now=x=>now0(x).map(alt),now0=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to.flatMap(y=>y===x?y:now0(y)):[x]};
   const m1=pk(o.m||d.m).flatMap(now);
   // A small meal between the two, from a day on: plan/main {mid: {from, l: its foods, week: {weekday: other foods}, out: foods that leave Meal 1 for it}}. Foods already eaten that day stay where they are.
   const Q=PL.mid&&k>=PL.mid.from?PL.mid:null,ql=Q?(Q.week?.[new Date(k+'T12:00').getDay()]||Q.l).flatMap(now):[],keep=x=>(!GONE(x)||x in ate)&&(!Q||!Q.out.includes(x)||x in ate&&!ql.includes(x)),a=m1.filter(keep);
@@ -365,7 +365,8 @@ const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' ca
 const TURN={Strength:'HIIT',HIIT:'Strength'};
 // train/DATE {t} is his own choice for that day, made by tapping the day's title. It comes before the plan, and the days after it follow from it.
 const KINDS=['HIIT','Strength','Rest day'],picked=k=>KINDS.includes(D['train/'+k]?.t)?D['train/'+k].t:'';
-const trainOf=(k,plan)=>{const c=plan?'':picked(k);if(c)return{t:c,s:TURN[c]?'Before Meal 1':'Or an easy walk'};const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
+let usual=false; // true while the usual week is worked out: no day's own changes, workouts or food count
+const trainOf=(k,plan)=>{if(usual)return PL.week[dt(k).getDay()].w;const c=plan?'':picked(k);if(c)return{t:c,s:TURN[c]?'Before Meal 1':'Or an easy walk'};const o=PL.once[k]?.w,n=dt(k).getDay(),d=PL.week[n].w,w=o&&!(TURN[d.t]&&/walk/i.test(o.t))?o:d;if(!TURN[w.t])return w;
   const y=add(k,-1),was=gymDay(y).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||(y>=today()?trainOf(y).t:'');
   return was!==w.t?w:n>2&&n<6?{t:'Rest day',s:'Easy walk if you like'}:{...w,t:TURN[w.t]}};
 window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[trainOf(today()).t]||'';
@@ -881,9 +882,10 @@ const BIG=400,HOLE=.5,ONEDAY=.4;
 const foodN=x=>{const m=D['macro/main']?.m||{},l=D['macro/main']?.n?.[x],n=nut(x==='salad'?PL.salad:PL.F[x][0],+PL.F[x][1],m[x]&&m[x][0]*100/PL.F[x][1]>10,m[x]?.[2])?.n;return Array.from({length:17},(_,i)=>+(l?.[i]??n?.[i])||0)};
 const planN=k=>mealsOf(k).flatMap(m=>m[1]).filter(x=>!SU[x]&&PL.F[x]).reduce((a,x)=>{const n=foodN(x);return a.map((q,i)=>q+n[i])},Array(17).fill(0));
 let wkC={};
+// The average is that of the usual two weeks, so moving a workout, and the food that goes with it, never changes the advice.
 function planAvg(k){
-  const a=add(k,-((dt(k).getDay()+6)%7)),key=a+JSON.stringify([PL.F,PL.week,PL.swap,PL.once,D['macro/main'],Array.from({length:15},(_,i)=>picked(add(a,i)))])+gyms().length+today();if(wkC.key===key)return wkC.v;
-  const v=Array(17).fill(0);for(let i=0;i<14;i++)planN(add(a,i)).forEach((q,j)=>v[j]+=q/14);wkC={key,v};return v}
+  const a=add(k,-((dt(k).getDay()+6)%7)),key=a+JSON.stringify([PL.F,PL.week,PL.swap,D['macro/main']]);if(wkC.key===key)return wkC.v;
+  const v=Array(17).fill(0);usual=true;try{for(let i=0;i<14;i++)planN(add(a,i)).forEach((q,j)=>v[j]+=q/14)}finally{usual=false}wkC={key,v};return v}
 function bigChange(k){
   if(others(k).reduce((a,o)=>a+(+o[1]||0),0)>=BIG)return true;const ms=mealsOf(k),e=eaten(k);
   return ms.some(([,z],j)=>{const f=z.filter(x=>!SU[x]&&cal0(x)),all=f.reduce((a,x)=>a+cal0(x),0),got=f.reduce((a,x)=>a+(+e[x]||0),0)+mealRows(k,mealNo(ms,j)).reduce((a,[o])=>a+(+o[1]||0),0);return all>=300&&got<all/2&&(shut(mealNo(ms,j),k)||f.every(x=>skp(x)))})}
