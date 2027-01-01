@@ -103,7 +103,7 @@ body.store #sv{display:block}body.store #home{display:none}
 .ck.lt.xo{background:#fef9e3}.ck.lt.xa{background:#f1f8f4}@media (prefers-color-scheme:dark){.ck.lt{color:#b5b2a8}.ck.lt.xo{background:#2c2610}.ck.lt.xa{background:#16241c}}
 .ck.xo{background:#fdf3c8;border-color:#ead58a}.ck.xa{background:#e6f3ec;border-color:#bcdcc9}@media (prefers-color-scheme:dark){.ck.xo{background:#3d3412}.ck.xa{background:#1a2e23}}
 #rv{display:none}body.rec #rv{display:block}body.rec #home{display:none}
-#home .sh .pin{padding:7px 10px;font-size:14px}#home .sh{gap:6px}
+#home .sh .pin{padding:6px 9px;font-size:13.5px;white-space:nowrap;flex:none}#home .sh{gap:6px}#home .sh h1{flex:1;min-width:0;font-size:24px!important;white-space:nowrap}#refresh{font-size:17px!important;padding:5px 10px!important;color:var(--ac)!important}
 .rc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:8px;font-size:18px}
 .rc i{font-style:normal;font-size:28px}.rc small{margin-left:auto;color:var(--mut);font-size:14px}
 .ri{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:6px;font-size:17px}
@@ -142,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 .row small{margin-left:auto;font-size:13px;color:var(--mut)}
 @keyframes remflash{0%,100%{background:#fde9c8;border-color:#f0c27a;box-shadow:0 0 0 0 rgba(229,72,77,0)}50%{background:#ffb02e;border-color:#e5484d;box-shadow:0 0 0 5px rgba(229,72,77,.55)}}
 .viewer #items,.viewer #recipes,.viewer .clear,.viewer #remadd,.viewer .rem,.viewer [data-t=HOME],.viewer [data-t=SHARE]{display:none!important}
-.vstamp{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;margin:0 4px 10px;padding:4px 0}.vstamp b{font-size:17px;color:var(--ac);display:inline-block}.vstamp.spin b{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
 .rem{animation:remflash .9s ease-in-out infinite;color:#1d1b16;display:flex;align-items:center;gap:10px;background:#fde9c8;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600}.rem span{flex:1}.rem button{background:var(--ac);color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}@media (prefers-color-scheme:dark){.rem{background:#3d2c10;border-color:#7a5a20}}
 .remadd{display:block;margin:22px auto 0;color:var(--mut);font-size:14px;text-decoration:underline}
 .sub{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
@@ -165,7 +165,7 @@ body.store #sv{display:block}body.store #home{display:none}
 #toast button{color:var(--ac);font-weight:700;padding:0 10px}
 </style><script>try{const m=location.hash.match(/^#mv=([\w-]+)$/);if(m){const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));for(const k of ["shop.v1"])if(typeof o[k]==='string'&&!localStorage.getItem(k))localStorage.setItem(k,o[k])}}catch(e){}</script><script>try{if(/^#view=/.test(location.hash)||localStorage.getItem('shop.viewurl'))localStorage.setItem('paste-done:shop.v1','1')}catch(e){}</script><script src="../paste.js" data-tag="mv" data-keys="shop.v1"></script></head><body><main>
 <div id="home">
-  <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="recipes">Recipes</button><button class="pin" id="here">📍 I'm at…</button></div>
+  <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="recipes">Recipes</button><button class="pin" id="here">I'm at…</button><button class="pin" id="refresh" hidden aria-label="Update the list">↻</button></div>
   <form id="add"><textarea id="in" rows="1" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"></textarea><button type="button" id="browse" aria-label="Browse pictures"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></button><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><div class="sug" id="sug"></div></form>
   <div id="plan"></div>
 </div>
@@ -178,7 +178,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20270101234855'; // bumped on every publish
+const VER='20270101235225'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -456,14 +456,14 @@ const dur=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(
 function render(){
   const {out}=plan();
   const sw=st.lists.length>1?`<div class="pills lists">${st.lists.map(l=>`<button data-l="${l.id}" class="${l.id===st.cl?'on':''}">${esc(l.name)} <span>${st.needs.filter(x=>LID(x)===l.id&&!x.got).length}</span></button>`).join('')}</div>`:'';
-  if(!N().length){$('#plan').innerHTML=stamp()+sw+'<div class="empty">'+(VIEW?(st.vat?'The list is empty.':'Loading the list…'):'Nothing needed. Tap the field and dictate what\'s missing.')+'</div>'+(st.cl!=='home'?'<button class="clear">Remove this list</button>':'');if(cur)renderStore();return}
+  if(!N().length){$('#plan').innerHTML=sw+'<div class="empty">'+(VIEW?(st.vat?'The list is empty.':'Loading the list…'):'Nothing needed. Tap the field and dictate what\'s missing.')+'</div>'+(st.cl!=='home'?'<button class="clear">Remove this list</button>':'');if(cur)renderStore();return}
   const base=out.filter(o=>o.kind==='t'&&o.s!=='AZ'&&!o.isAlt).map(o=>o.s);
   let r=route(base);
   out.filter(o=>o.isAlt).forEach(a=>{const t=out.find(z=>z.s===a.alt);if(t&&t.pair&&a.pair&&a.pair.length<t.pair.length)return;const r2=route(base.map(s=>s===a.alt?a.s:s));if(r2&&(!r||r2.ok.length>r.ok.length||(r2.ok.length===r.ok.length&&r2.end<r.end)))r=r2});
   if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.forEach(o=>{if(o.alt&&!(o.s in pos)&&o.alt in pos)pos[o.s]=pos[o.alt]+.5});out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
   const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home ${clock(r.end)}${st.homes.length>1?` <button type="button" class="via">via ${esc(homeName(homeA()))} ⇄</button>`:''}</span><em>Start ↗</em></a>`:'';
   let prevAlt=null;
-  $('#plan').innerHTML=stamp()+sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
+  $('#plan').innerHTML=sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
@@ -540,7 +540,6 @@ function addText(t){
   save();render();nextUnknown();
   if(no.length)note('Not in the products list: '+no.join(', '));
 }
-function stamp(){return SURL()?`<button class="vstamp${syncing?' spin':''}" id="refresh"><b>↻</b>${st.vat?'Shared list · updated '+clock(st.vat):'Shared list · tap to refresh'}</button>`:''}
 function note(t){const T=$('#toast');T.querySelector('span').textContent=t;T.querySelector('button').style.display='none';T.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>{T.classList.remove('on');T.querySelector('button').style.display=''},4000)}
 function nextUnknown(){
   if($('#sheet').classList.contains('on'))return;
@@ -603,7 +602,8 @@ function hereSheet(){
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 }
 $('#here').onclick=hereSheet;
-document.addEventListener('click',e=>{const r=e.target.closest('#refresh');if(!r)return;e.stopPropagation();r.classList.add('spin');const t0=Date.now();sync().finally(()=>setTimeout(()=>{const x=$('#refresh');if(x)x.classList.remove('spin')},Math.max(0,600-(Date.now()-t0))))},true);
+$('#refresh').hidden=!SURL();
+$('#refresh').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await sync()}finally{b.disabled=false}note(base?'List is up to date':'Couldn\'t reach the shared list');try{checkUpdate()}catch(_){}};
 document.addEventListener('click',e=>{if(!VIEW)return;
   if(!e.target.closest('[data-x],[data-ck]')&&e.target.closest('.clear,#plan [data-id],#cv [data-id],#remadd,[data-rd]')){e.stopPropagation();e.preventDefault()}},true);
 
