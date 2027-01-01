@@ -141,7 +141,7 @@ body.store #sv{display:block}body.store #home{display:none}
 .row:before{content:"";flex:none;width:22px;height:22px;border-radius:99px;border:2px solid var(--bd)}
 .row small{margin-left:auto;font-size:13px;color:var(--mut)}
 @keyframes remflash{0%,100%{background:#fde9c8;border-color:#f0c27a;box-shadow:0 0 0 0 rgba(229,72,77,0)}50%{background:#ffb02e;border-color:#e5484d;box-shadow:0 0 0 5px rgba(229,72,77,.55)}}
-.viewer #items,.viewer #recipes,.viewer #add,.viewer .clear,.viewer [data-x],.viewer .addpk,.viewer #remadd,.viewer #ckdone,.viewer .rem,.viewer .pbar,.viewer [data-t=HOME],.viewer [data-t=SHARE]{display:none!important}
+.viewer #items,.viewer #recipes,.viewer .clear,.viewer #remadd,.viewer .rem,.viewer [data-t=HOME],.viewer [data-t=SHARE]{display:none!important}
 .vstamp{color:var(--mut);font-size:13px;margin:0 4px 10px}
 .rem{animation:remflash .9s ease-in-out infinite;color:#1d1b16;display:flex;align-items:center;gap:10px;background:#fde9c8;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600}.rem span{flex:1}.rem button{background:var(--ac);color:#fff;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:700}@media (prefers-color-scheme:dark){.rem{background:#3d2c10;border-color:#7a5a20}}
 .remadd{display:block;margin:22px auto 0;color:var(--mut);font-size:14px;text-decoration:underline}
@@ -178,7 +178,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20270101200249'; // bumped on every publish
+const VER='20270101201852'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -266,13 +266,35 @@ st.lists=st.lists||[{id:'home',name:'Home'}];st.cl=st.cl||'home';if(!st.lists.so
 const LID=x=>x.l||'home';const N=()=>st.needs.filter(x=>LID(x)===st.cl);
 if(st.lists.length>1||st.needs.some(x=>LID(x)!=='home')){const seen=new Set();st.needs=st.needs.filter(x=>{const k=String(x.name).toLowerCase().trim();if(seen.has(k))return false;seen.add(k);delete x.l;return true});st.lists=[{id:'home',name:'Home'}];st.cl='home';try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
-const pushNow=()=>{if(VIEW||!st.sync)return;const d={needs:st.needs.filter(x=>LID(x)==='home').map(x=>({id:x.id,name:x.name,t:x.t,qty:x.qty,got:x.got,gs:x.gs})),cat:st.cat,nm:st.nm,al:st.al,cg:st.cg,at:Date.now()};try{fetch(st.sync.url,{method:'POST',body:JSON.stringify({key:st.sync.key,data:d})}).catch(()=>{})}catch(e){}};
-let pushT;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(st.sync&&!VIEW){clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}};
-// view-only copy: pull the owner's list; this phone keeps only its own ticks (st.vt)
-function pull(){if(!VIEW)return;fetch(VIEW+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(!d||!Array.isArray(d.needs))return;st.vt=st.vt||{};
-  st.needs=d.needs.map(x=>x.id in st.vt?Object.assign({},x,{got:st.vt[x.id]||undefined}):x);['cat','nm','al','cg'].forEach(k=>{if(d[k])st[k]=d[k]});st.vat=d.at;save();
-  if(typeof render==='function'){render();if(document.body.classList.contains('chk'))renderShop()}}).catch(()=>{})}
-if(VIEW){document.documentElement.classList.add('viewer');pull();setInterval(()=>{if(!document.hidden)pull()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+// ---------- shared list: both phones send their changes (diffs) to the Google script and pull the merged list ----------
+const SURL=()=>VIEW||(st.sync&&st.sync.url);
+let base=null,lastMeta='';try{base=JSON.parse(localStorage.getItem(KEY+'.base')||'null')}catch(e){}
+const slim=x=>({id:x.id,name:x.name,t:x.t,qty:x.qty,got:x.got,gs:x.gs,extra:x.extra});
+const homeNeeds=()=>st.needs.filter(x=>LID(x)==='home').map(slim).map(x=>JSON.parse(JSON.stringify(x)));
+function diff(from,to){const F=new Map(from.map(x=>[x.id,JSON.stringify(x)])),T=new Set(to.map(x=>x.id)),ops=[];
+  to.forEach(x=>{const f=F.get(x.id);if(f===undefined)ops.push({a:'add',it:x});else if(f!==JSON.stringify(x))ops.push({a:'upd',it:x})});
+  from.forEach(x=>{if(!T.has(x.id))ops.push({a:'del',id:x.id})});return ops}
+function applyOps(list,ops){list=list.slice();ops.forEach(o=>{const id=o.id||o.it.id,i=list.findIndex(x=>x.id===id);if(o.a==='del'){if(i>=0)list.splice(i,1)}else if(i>=0)list[i]=o.it;else if(o.a==='add')list.push(o.it)});return list}
+const rawSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let syncing=false,again=false,syncT;
+async function sync(){const U=SURL();if(!U)return;if(syncing){again=true;return}syncing=true;
+  try{const cur=homeNeeds(),ops=base?diff(base,cur):[],body={ops};let mj='';
+    if(!VIEW){body.key=st.sync.key;mj=JSON.stringify({cat:st.cat,nm:st.nm,al:st.al,cg:st.cg||{}});if(mj!==lastMeta)body.meta=JSON.parse(mj);if(!base)body.full={needs:cur}}
+    let d=null;
+    if(ops.length||body.meta||body.full){const r=await fetch(U,{method:'POST',body:JSON.stringify(body)});if(!VIEW)lastMeta=mj;try{d=await r.json()}catch(e){}}
+    if(!d||!Array.isArray(d.needs))d=await(await fetch(U+'?t='+Date.now(),{cache:'no-store'})).json();
+    if(!d||!Array.isArray(d.needs))return;
+    const pend=diff(cur,homeNeeds());
+    st.needs=applyOps(JSON.parse(JSON.stringify(d.needs)),pend).map(x=>Object.assign({},x));
+    if(VIEW)['cat','nm','al','cg'].forEach(k=>{if(d[k])st[k]=d[k]});
+    st.vat=d.at;base=JSON.parse(JSON.stringify(d.needs));try{localStorage.setItem(KEY+'.base',JSON.stringify(base))}catch(e){}rawSave();
+    if(pend.length)again=true;
+    if(typeof render==='function'){render();if(document.body.classList.contains('chk'))renderShop()}
+  }catch(e){}finally{syncing=false;if(again){again=false;setTimeout(sync,400)}}}
+const save=()=>{rawSave();if(SURL()){clearTimeout(syncT);syncT=setTimeout(sync,800)}};
+const pushNow=()=>sync();
+if(SURL()){setTimeout(sync,50);setInterval(()=>{if(!document.hidden)sync()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}
+if(VIEW)document.documentElement.classList.add('viewer');
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -438,7 +460,7 @@ function render(){
   if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.forEach(o=>{if(o.alt&&!(o.s in pos)&&o.alt in pos)pos[o.s]=pos[o.alt]+.5});out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
   const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home ${clock(r.end)}${st.homes.length>1?` <button type="button" class="via">via ${esc(homeName(homeA()))} ⇄</button>`:''}</span><em>Start ↗</em></a>`:'';
   let prevAlt=null;
-  $('#plan').innerHTML=(VIEW&&st.vat?`<div class="vstamp">View only · updated ${clock(st.vat)}</div>`:'')+sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
+  $('#plan').innerHTML=(VIEW&&st.vat?`<div class="vstamp">Shared list · updated ${clock(st.vat)}</div>`:'')+sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
@@ -501,9 +523,10 @@ function closeStore(){if(autoOpened&&autoOpened===cur){st.snooze={s:cur,until:Da
 // ---------- adding ----------
 let queue=[];
 function addText(t){
-  const names=parse(t);if(!names.length)return;
+  const names=parse(t);if(!names.length)return;const no=[];
   for(const n0 of names){
     const sq=splitQty(n0),n=sq.name,q=sq.qty;
+    if(VIEW&&!lookup(n)){no.push(cap(n));continue}
     const key=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
     const ex=N().find(x=>!x.got&&key(x.name)===key(n));if(ex){if(q>1)ex.qty=q;continue}
     let k0=norm(n);for(let i=0;i<5&&st.al[k0];i++)k0=st.al[k0];
@@ -512,7 +535,9 @@ function addText(t){
     if(!lookup(n))queue.push(it);
   }
   save();render();nextUnknown();
+  if(no.length)note('Not in the products list: '+no.join(', '));
 }
+function note(t){const T=$('#toast');T.querySelector('span').textContent=t;T.querySelector('button').style.display='none';T.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>{T.classList.remove('on');T.querySelector('button').style.display=''},4000)}
 function nextUnknown(){
   if($('#sheet').classList.contains('on'))return;
   const it=queue.shift();if(it&&st.needs.includes(it))editSheet(it,true);
@@ -575,8 +600,7 @@ function hereSheet(){
 }
 $('#here').onclick=hereSheet;
 document.addEventListener('click',e=>{if(!VIEW)return;
-  if(e.target.closest('[data-x],.clear,#plan [data-id],#cv [data-id],[data-pk],.addpk,#remadd,[data-rd],#ckdone,[data-cx]')){e.stopPropagation();e.preventDefault();return}
-  const c=e.target.closest('#cv [data-ck]');if(c){const it=st.needs.find(x=>x.id===c.dataset.ck);if(it){st.vt=st.vt||{};st.vt[it.id]=it.got?0:Date.now()}}},true);
+  if(!e.target.closest('[data-x],[data-ck]')&&e.target.closest('.clear,#plan [data-id],#cv [data-id],#remadd,[data-rd]')){e.stopPropagation();e.preventDefault()}},true);
 
 // ---------- items page ----------
 function centerPill(on){if(!on)return;const r=on.parentElement;r.scrollLeft=on.offsetLeft-r.offsetLeft-(r.clientWidth-on.offsetWidth)/2}
@@ -783,7 +807,7 @@ function renderShop(){
   const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
   const onL=new Set(N().map(x=>kOf(x.name)));
   const freq=k=>(st.hist[k]&&st.hist[k][shopAt])||0;
-  const extra=VIEW?[]:catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0||((shopAt==='SP'||shopAt==='WF')&&x.stores.every(y=>y==='SP'||y==='WF'))))
+  const extra=catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0||((shopAt==='SP'||shopAt==='WF')&&x.stores.every(y=>y==='SP'||y==='WF'))))
     .sort((a,b)=>freq(b.k)-freq(a.k)||a.n.localeCompare(b.n));
   const sorted=[...its.filter(x=>storesOf(x).length===1),...its.filter(x=>storesOf(x).length>1)];
   $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+remBox(shopAt)+
