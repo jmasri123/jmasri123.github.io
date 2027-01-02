@@ -302,11 +302,11 @@ const mealsPlan=k=>{const o=!usual&&PL.once[k]||{},d=PL.week[dt(k).getDay()],odd
   // A food replaced from a date on, plan/main {swap: {old id: [new id, or a list of them, first day]}}. Days before it, and days on which the old one was eaten, keep the old one.
   // Foods that stand in for each other, same protein, plan/main {alt: {id: id}}: eaten/DATE {w: {planned id: eaten id}} says which was chosen for that day.
   const W=!usual&&D['eaten/'+k]?.w||{},alt=y=>PL.F[W[y]]?W[y]:y,now=x=>now0(x).map(alt),now0=x=>{const w=PL.swap?.[x],to=w?[].concat(w[0]):[];return to.length&&to.every(y=>PL.F[y])&&k>=w[1]&&!(x in ate)?to.flatMap(y=>y===x?y:now0(y)):[x]};
-  const m1=pk(o.m||d.m).flatMap(now);
-  // Foods only for days with a workout: plan/main {rest: {from, out: [ids]}} names what a rest day leaves out. Logging a workout brings them back.
-  const rest=PL.rest&&k>=PL.rest.from&&!TURN[trainOf(k).t]&&!gymDay(k).some(x=>TURN[CAT[x.cat]])?PL.rest.out:[];
+  // Foods of Meal 1 that go by the type of day, not the weekday: plan/main {type: {from, all: [ids], HIIT: [ids], Strength: [ids]}}. A rest day has none of them. One already eaten stays, and no other joins it.
+  const T=PL.type&&k>=PL.type.from?PL.type:null,had=T?T.all.filter(x=>x in ate):[],kind=T&&(!usual&&gymDay(k).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||trainOf(k).t),m0=pk(o.m||d.m),
+    m1=(T?[...(had.length?had:T[kind]||[]),...m0.filter(x=>!T.all.includes(x))]:m0).flatMap(now);
   // A small meal between the two, from a day on: plan/main {mid: {from, l: its foods, week: {weekday: other foods}, out: foods that leave Meal 1 for it}}. Foods already eaten that day stay where they are.
-  const Q=PL.mid&&k>=PL.mid.from?PL.mid:null,ql=Q?(Q.week?.[new Date(k+'T12:00').getDay()]||Q.l).flatMap(now):[],keep=x=>(!GONE(x)||x in ate)&&(!Q||!Q.out.includes(x)||x in ate&&!ql.includes(x))&&(!rest.includes(x)||x in ate),a=m1.filter(keep);
+  const Q=PL.mid&&k>=PL.mid.from?PL.mid:null,ql=Q?(Q.week?.[new Date(k+'T12:00').getDay()]||Q.l).flatMap(now):[],keep=x=>(!GONE(x)||x in ate)&&(!Q||!Q.out.includes(x)||x in ate&&!ql.includes(x)),a=m1.filter(keep);
   return[['Meal 1',[...a,...PL.D1.flatMap(now).filter(keep)],a.length],...(Q?[[MEAL[4],ql,0]]:[]),['Dinner',[...din,...(o.e||PL.D2)].flatMap(now),din.flatMap(now).length]]};
 // What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap.
 const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
