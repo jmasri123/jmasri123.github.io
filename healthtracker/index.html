@@ -308,7 +308,7 @@ const mealsPlan=k=>{const o=!usual&&PL.once[k]||{},d=PL.week[dt(k).getDay()],odd
   const T=PL.type&&k>=PL.type.from?PL.type:null,had=T?T.all.filter(x=>x in ate):[],kind=T&&(!usual&&gymDay(k).map(x=>CAT[x.cat]).filter(t=>TURN[t]).pop()||trainOf(k).t),m0=pk(o.m||d.m),
     m1=(T?[...(had.length?had:T[kind]||[]),...m0.filter(x=>!T.all.includes(x))]:m0).flatMap(now);
   // A small meal between the two, from a day on: plan/main {mid: {from, l: its foods, week: {weekday: other foods}, out: foods that leave Meal 1 for it}}. Foods already eaten that day stay where they are.
-  const Q=PL.mid&&k>=PL.mid.from?PL.mid:null,ql=Q?(Q.week?.[new Date(k+'T12:00').getDay()]||Q.l).flatMap(now):[],keep=x=>(!GONE(x)||x in ate)&&(!Q||!Q.out.includes(x)||x in ate&&!ql.includes(x)),a=m1.filter(keep);
+  const Q=PL.mid&&k>=PL.mid.from?PL.mid:null,ql=Q?(o.mid||Q.week?.[new Date(k+'T12:00').getDay()]||Q.l).flatMap(now):[],keep=x=>(!GONE(x)||x in ate)&&(!Q||!Q.out.includes(x)||x in ate&&!ql.includes(x)),a=m1.filter(keep);
   return[['Meal 1',[...a,...PL.D1.flatMap(now).filter(keep)],a.length],...(Q?[[MEAL[4],ql,0]]:[]),['Dinner',[...din,...(o.e||PL.D2)].flatMap(now),din.flatMap(now).length]]};
 // What the plan serves at dinner only before a HIIT morning: in every such dinner of the week and in no other. It follows the training when days swap. From plan/main {eve: {from, before: [types]}} on, it comes before those types of day.
 const eveFood=()=>{const W=PL.week,f=i=>W[i].d.flat(9),E=[0,1,2,3,4,5,6].filter(i=>W[(i+1)%7].w.t==='HIIT');return E.length?[...new Set(f(E[0]))].filter(x=>W.every((_,i)=>f(i).includes(x)===E.includes(i))):[]};
