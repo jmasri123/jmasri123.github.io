@@ -1114,15 +1114,15 @@ function chart(){
   if(S.start){const y=Y(S.start.kg);o+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="var(--bad)" stroke-dasharray="3 4"/><text x="0" y="${y-6}" fill="var(--bad)">${f1(S.start.kg)} start</text>`;
     // A steady pace to compare with: 0.7% of the starting weight a week, a rate that kept muscle in trained people (Garthe 2011), down to the goal.
     const pace=r1(S.start.kg*.007),n=Math.min(diff(S.start.date,x1),g?Math.max(0,(S.start.kg-g.hi)/pace*7):999),k0=X(S.start.date),kx=k0+n/diff(x0,x1)*(w-16),y1=Y(S.start.kg-pace*n/7);
-    if(n>0)o+=`<line class="pace" x1="${k0}" y1="${y}" x2="${kx}" y2="${y1}" stroke="var(--good)" stroke-width="2" stroke-dasharray="6 5"/><text x="${Math.min(k0+(kx-k0)*.45+8,w-138)}" y="${y+(y1-y)*.45-4}" fill="var(--good)">Ideal −${pace} kg a week</text>`}
+    if(n>0)o+=`<line class="pace" x1="${k0}" y1="${y}" x2="${kx}" y2="${y1}" stroke="var(--good)" stroke-width="1.25" stroke-dasharray="6 5"/><text x="${Math.min(k0+(kx-k0)*.45+8,w-138)}" y="${y+(y1-y)*.45-4}" fill="var(--good)">Ideal −${pace} kg a week</text>`}
   const R=S.ref;
   if(R){const q=ks.filter(k=>k>=R.from&&k<=R.to&&!W[k].skip);
     if(q.length){const m=q.reduce((s,k)=>s+W[k].kg,0)/q.length,y=Y(m);
       o+=`<line x1="${X(R.from)}" x2="${w}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="${w}" y="${y+15}" text-anchor="end" fill="var(--mute)">${f1(m)} reference</text>`}}
   const pts=ks.filter(k=>!W[k].skip&&k>=x0).map(k=>X(k)+','+Y(avgAt(k)));
-  if(pts.length>1)o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(pts.length>1)o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   const many=ks.length>60;
-  for(const k of ks)if(k>=x0)o+=`<circle cx="${X(k)}" cy="${Y(W[k].kg)}" r="${k===sel?5.5:many?2:3.5}" fill="${W[k].skip?'var(--bg)':k===sel?'var(--ink)':'var(--mute)'}" stroke="var(--mute)" stroke-width="${W[k].skip?2:0}"/>`;
+  for(const k of ks)if(k>=x0)o+=`<circle cx="${X(k)}" cy="${Y(W[k].kg)}" r="${k===sel?3.5:many?1.5:2.25}" fill="${W[k].skip?'var(--bg)':k===sel?'var(--ink)':'var(--mute)'}" stroke="var(--mute)" stroke-width="${W[k].skip?1.25:0}"/>`;
   // Daily deficit under the weights, on the same dates. Green is a deficit, red a surplus.
   if(DF.length){const mx=Math.max(1000,...DF.map(q=>Math.abs(q[1].v))),bw=Math.max(2,Math.min(12,(w-16)/diff(x0,x1)-2)),f=DF.filter(q=>q[1].n>=800),a=f.length?Math.round(f.reduce((s,q)=>s+q[1].v,0)/f.length/10)*10:null;
     for(const[k,d]of DF){const H=Math.max(2,Math.abs(d.v)/mx*28);o+=`<rect class="db" x="${X(k)-bw/2}" y="${B0-H}" width="${bw}" height="${H}" rx="2" fill="${d.v<0?'var(--bad)':'var(--good)'}" opacity="${k===sel?1:.6}"/>`}
